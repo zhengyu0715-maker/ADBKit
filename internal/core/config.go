@@ -23,7 +23,26 @@ type AppConfig struct {
 	AutoRefreshDevices   bool                   `json:"auto_refresh_devices"`
 	DeviceRefreshSeconds int                    `json:"device_refresh_seconds"`
 	AuditEnabled         bool                   `json:"audit_enabled"`
+
+	// AutoInstallEnabled / AutoInstallAPKPath control the optional
+	// "install this APK right after a wireless connect" step.
+	AutoInstallEnabled bool   `json:"auto_install_enabled"`
+	AutoInstallAPKPath string `json:"auto_install_apk_path"`
+
+	// BatFolder is the folder whose .bat files become dispatch buttons.
+	BatFolder string `json:"bat_folder"`
+
+	// ColorModeReadCommand / ColorModeSetCommand are user-supplied shell
+	// commands for reading and switching the display color mode
+	// (standard / vivid / natural). Empty means "not configured yet".
+	// The set command may contain the placeholder {mode}.
+	ColorModeReadCommand string `json:"color_mode_read_command"`
+	ColorModeSetCommand  string `json:"color_mode_set_command"`
 }
+
+// DefaultAutoInstallAPKPath is the ShowPattern build the auto-install step
+// targets out of the box.
+const DefaultAutoInstallAPKPath = `E:\ShowPattern\tpyrced_ShowPattern_debug_v2.9.4_202611101442.apk`
 
 type WirelessHistoryEntry struct {
 	Address string `json:"address"`
@@ -52,6 +71,7 @@ func DefaultConfig() *AppConfig {
 		DefaultTerminalMode:  DefaultTerminalMode,
 		AutoRefreshDevices:   true,
 		DeviceRefreshSeconds: DefaultDeviceRefreshSeconds,
+		AutoInstallAPKPath:   DefaultAutoInstallAPKPath,
 	}
 }
 

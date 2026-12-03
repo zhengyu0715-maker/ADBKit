@@ -1,6 +1,7 @@
 import {
   ListPackages,
   InstallPackage,
+  InstallPackageToSerial,
   InspectAPK,
   UninstallPackage,
   UninstallMultiplePackages,
@@ -36,6 +37,14 @@ export async function listPackages(filter: PackageFilter): Promise<PackageInfo[]
 
 export async function installPackage(filePath: string): Promise<string> {
   return InstallPackage(filePath)
+}
+
+export async function installPackageToSerial(
+  serial: string,
+  filePath: string,
+  replace: boolean,
+): Promise<string> {
+  return InstallPackageToSerial(serial, filePath, replace)
 }
 
 export async function inspectAPK(filePath: string): Promise<APKPreview> {

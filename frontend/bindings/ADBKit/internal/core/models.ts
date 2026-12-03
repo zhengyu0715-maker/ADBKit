@@ -19,6 +19,15 @@ export interface AppConfigSnapshot {
 }
 
 /**
+ * AutoInstallSettings controls the optional APK install that runs right
+ * after a successful wireless connection.
+ */
+export interface AutoInstallSettings {
+    "enabled": boolean;
+    "apk_path": string;
+}
+
+/**
  * BinaryInfo describes a discovered binary candidate.
  */
 export interface BinaryInfo {
@@ -43,6 +52,16 @@ export enum BinaryStatus {
     BinaryInvalid = "invalid_path",
     BinaryReady = "ready",
 };
+
+/**
+ * ColorModeCommands holds the user-supplied shell commands for reading
+ * and switching the display color mode. Empty strings mean the commands
+ * have not been configured yet. The set command may contain {mode}.
+ */
+export interface ColorModeCommands {
+    "read_command": string;
+    "set_command": string;
+}
 
 export interface PreferencesPayload {
     "theme": string;

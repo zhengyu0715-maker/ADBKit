@@ -113,6 +113,50 @@ func (a *App) PairWireless(address string, code string) (string, error) {
 	})
 }
 
+// ConnectWirelessAutoPort connects using the auto-port scheme (9900 + IP
+// last octet, four attempts, get-state verified). The serial identifies
+// the USB-attached device that receives the tcpip restarts; when empty,
+// the active serial is used.
+func (a *App) ConnectWirelessAutoPort(ip string, serial string) (device.AutoConnectResult, error) {
+	return auditAction(a, "connect_wireless_auto_port", func() (device.AutoConnectResult, error) {
+		resolved := serial
+		if resolved == "" {
+			a.mu.Lock()
+			resolved = a.activeSerial
+			a.mu.Unlock()
+		}
+		return a.wireSvc.ConnectAutoPort(a.ctx, resolved, ip)
+	})
+}
+
+// BackToUSBWireless switches the device back to wired USB mode and drops
+// all wireless connections.
+func (a *App) BackToUSBWireless(serial string) (string, error) {
+	return auditAction(a, "back_to_usb", func() (string, error) {
+		return a.wireSvc.BackToUSB(a.ctx, serial)
+	})
+}
+
+// GetDeviceWlanIP reads the Wi-Fi IPv4 address of a USB-attached device.
+func (a *App) GetDeviceWlanIP(serial string) (string, error) {
+	return auditAction(a, "get_wlan_ip", func() (string, error) {
+		resolved := serial
+		if resolved == "" {
+			a.mu.Lock()
+			resolved = a.activeSerial
+			a.mu.Unlock()
+		}
+		return a.wireSvc.GetWlanIP(a.ctx, resolved)
+	})
+}
+
+// GetDeviceState returns the adb state ("device", "offline", ...) for a serial.
+func (a *App) GetDeviceState(serial string) (string, error) {
+	return auditAction(a, "get_device_state", func() (string, error) {
+		return a.wireSvc.GetState(a.ctx, serial)
+	})
+}
+
 func (a *App) GetWirelessHistory() []core.WirelessHistoryEntry {
 	a.mu.Lock()
 	defer a.mu.Unlock()

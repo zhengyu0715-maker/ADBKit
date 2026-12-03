@@ -3,6 +3,7 @@ import {
   IconCpu,
   IconDeviceSdCard,
   IconLoader2,
+  IconWaveSine,
   IconWifi,
 } from '@tabler/icons-react'
 import { Heading } from '@astryxdesign/core/Heading'
@@ -11,6 +12,7 @@ import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
 import { useMetricsHistoryStore } from '@/stores/metricsHistoryStore'
 import { useDevices } from '@/hooks/useDevices'
+import { useDisplayStatus } from '@/hooks/useDisplayStatus'
 import { useMonitor } from '@/hooks/useMonitor'
 
 const WIDTH = 320
@@ -115,6 +117,7 @@ export function LiveTelemetry() {
   const { activeSerial, deviceInfo } = useDevices()
   const online = deviceInfo?.state === 'device'
   const { snapshot, polling, error } = useMonitor(activeSerial, online)
+  const { status: displayStatus } = useDisplayStatus(activeSerial, online)
   const cpuHistory = useMetricsHistoryStore((state) => state.cpuHistory)
   const uptime = formatUptime(snapshot?.uptimeSeconds)
 
@@ -174,6 +177,23 @@ export function LiveTelemetry() {
               <HStack gap={4} wrap="wrap">
                 <Text type="body" hasTabularNumbers>↓ {formatRate(snapshot.networkRxSec)}</Text>
                 <Text type="body" color="secondary" hasTabularNumbers>↑ {formatRate(snapshot.networkTxSec)}</Text>
+              </HStack>
+            </VStack>
+
+            <VStack gap={2}>
+              <HStack gap={2} vAlign="center">
+                <IconWaveSine size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
+                <Text type="body" color="secondary">Refresh rate</Text>
+              </HStack>
+              <HStack gap={4} wrap="wrap">
+                <Text type="body" hasTabularNumbers>
+                  {displayStatus && displayStatus.refreshRateHz > 0
+                    ? `${Math.round(displayStatus.refreshRateHz)} Hz`
+                    : '—'}
+                </Text>
+                {displayStatus?.resolution && (
+                  <Text type="body" color="secondary" hasTabularNumbers>{displayStatus.resolution}</Text>
+                )}
               </HStack>
             </VStack>
 

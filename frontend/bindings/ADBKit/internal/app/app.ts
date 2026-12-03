@@ -16,6 +16,9 @@ import * as binary$0 from "../binary/models.js";
 import * as core$0 from "../core/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as customcmd$0 from "../customcmd/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as debloater$0 from "../debloater/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -38,6 +41,14 @@ import * as scrcpy$0 from "../scrcpy/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as shell$0 from "../shell/models.js";
+
+/**
+ * BackToUSBWireless switches the device back to wired USB mode and drops
+ * all wireless connections.
+ */
+export function BackToUSBWireless(serial: string): $CancellablePromise<string> {
+    return $Call.ByID(629311137, serial);
+}
 
 export function CancelFileTransfer(): $CancellablePromise<void> {
     return $Call.ByID(3540445436);
@@ -73,6 +84,16 @@ export function CompleteSetup(): $CancellablePromise<binary$0.SetupState | null>
 
 export function ConnectWireless(address: string): $CancellablePromise<string> {
     return $Call.ByID(1774714983, address);
+}
+
+/**
+ * ConnectWirelessAutoPort connects using the auto-port scheme (9900 + IP
+ * last octet, four attempts, get-state verified). The serial identifies
+ * the USB-attached device that receives the tcpip restarts; when empty,
+ * the active serial is used.
+ */
+export function ConnectWirelessAutoPort(ip: string, serial: string): $CancellablePromise<device$0.AutoConnectResult> {
+    return $Call.ByID(3523001903, ip, serial);
 }
 
 export function CreateDirectory(remotePath: string): $CancellablePromise<string> {
@@ -191,12 +212,33 @@ export function GetAuditLogs(limit: number): $CancellablePromise<audit$0.Entry[]
     return $Call.ByID(229985055, limit);
 }
 
+/**
+ * GetAutoInstallSettings returns the post-connect APK install settings.
+ */
+export function GetAutoInstallSettings(): $CancellablePromise<core$0.AutoInstallSettings> {
+    return $Call.ByID(3334629700);
+}
+
+/**
+ * GetBatFolder returns the persisted .bat import folder.
+ */
+export function GetBatFolder(): $CancellablePromise<string> {
+    return $Call.ByID(3411000176);
+}
+
 export function GetBinaryStatus(): $CancellablePromise<binary$0.BinarySetupResult | null> {
     return $Call.ByID(2536319202);
 }
 
 export function GetCapabilities(): $CancellablePromise<{ [_ in string]?: boolean } | null> {
     return $Call.ByID(1642500355);
+}
+
+/**
+ * GetColorModeCommands returns the configured color-mode shell commands.
+ */
+export function GetColorModeCommands(): $CancellablePromise<core$0.ColorModeCommands> {
+    return $Call.ByID(1295014997);
 }
 
 export function GetDebloaterCatalogMeta(): $CancellablePromise<debloater$0.CatalogMeta> {
@@ -215,12 +257,34 @@ export function GetDeviceNicknames(): $CancellablePromise<{ [_ in string]?: stri
     return $Call.ByID(2510226532);
 }
 
+/**
+ * GetDeviceState returns the adb state ("device", "offline", ...) for a serial.
+ */
+export function GetDeviceState(serial: string): $CancellablePromise<string> {
+    return $Call.ByID(1956624144, serial);
+}
+
+/**
+ * GetDeviceWlanIP reads the Wi-Fi IPv4 address of a USB-attached device.
+ */
+export function GetDeviceWlanIP(serial: string): $CancellablePromise<string> {
+    return $Call.ByID(3984054786, serial);
+}
+
 export function GetDevices(): $CancellablePromise<device$0.Summary[] | null> {
     return $Call.ByID(1839259332);
 }
 
 export function GetDirectorySize(remotePath: string): $CancellablePromise<string> {
     return $Call.ByID(1427428581, remotePath);
+}
+
+/**
+ * GetDisplayStatus returns refresh rate, resolution, screen state and
+ * color mode for the device. Unknown readings come back empty/zero.
+ */
+export function GetDisplayStatus(serial: string): $CancellablePromise<device$0.DisplayStatus> {
+    return $Call.ByID(1071644907, serial);
 }
 
 export function GetFastbootDevices(): $CancellablePromise<flasher$0.FastbootDeviceInfo[] | null> {
@@ -304,12 +368,28 @@ export function InstallPackage(filePath: string): $CancellablePromise<string> {
     return $Call.ByID(3740894366, filePath);
 }
 
+/**
+ * InstallPackageToSerial installs an APK to an explicitly named device.
+ * replace=true passes -r; replace=false runs a plain install (the retry
+ * step after the user removes the old version by hand).
+ */
+export function InstallPackageToSerial(serial: string, filePath: string, replace: boolean): $CancellablePromise<string> {
+    return $Call.ByID(2948045639, serial, filePath, replace);
+}
+
 export function IsUserspaceFastboot(serial: string): $CancellablePromise<boolean> {
     return $Call.ByID(1179464884, serial);
 }
 
 export function LaunchPackage(packageName: string): $CancellablePromise<string> {
     return $Call.ByID(3595758248, packageName);
+}
+
+/**
+ * ListBatFiles lists the dispatchable .bat files in the given folder.
+ */
+export function ListBatFiles(folder: string): $CancellablePromise<customcmd$0.BatEntry[] | null> {
+    return $Call.ByID(2437910261, folder);
 }
 
 export function ListFiles(remotePath: string, showHidden: boolean): $CancellablePromise<file$0.Entry[] | null> {
@@ -380,8 +460,36 @@ export function RetryBinaryDetection(): $CancellablePromise<binary$0.BinarySetup
     return $Call.ByID(2288452565);
 }
 
+/**
+ * RunBatFile dispatches the adb commands of one .bat file to the device.
+ */
+export function RunBatFile(serial: string, path: string): $CancellablePromise<customcmd$0.BatRunResult> {
+    return $Call.ByID(752115549, serial, path);
+}
+
 export function RunCustomFastbootCommand(serial: string, args: string): $CancellablePromise<string> {
     return $Call.ByID(990074562, serial, args);
+}
+
+/**
+ * SaveAutoInstallSettings persists the post-connect APK install settings.
+ */
+export function SaveAutoInstallSettings(settings: core$0.AutoInstallSettings): $CancellablePromise<void> {
+    return $Call.ByID(2088992501, settings);
+}
+
+/**
+ * SaveBatFolder persists the .bat import folder.
+ */
+export function SaveBatFolder(folder: string): $CancellablePromise<void> {
+    return $Call.ByID(2599754349, folder);
+}
+
+/**
+ * SaveColorModeCommands persists the color-mode shell commands.
+ */
+export function SaveColorModeCommands(commands: core$0.ColorModeCommands): $CancellablePromise<void> {
+    return $Call.ByID(1394116800, commands);
 }
 
 export function SaveLogcatToFile(content: string, defaultFilename: string): $CancellablePromise<void> {
@@ -464,6 +572,14 @@ export function SetActiveSlot(serial: string, slot: string): $CancellablePromise
     return $Call.ByID(2955476459, serial, slot);
 }
 
+/**
+ * SetColorMode switches the display color mode using the configured set
+ * command. It errors cleanly while no command is configured.
+ */
+export function SetColorMode(serial: string, mode: string): $CancellablePromise<string> {
+    return $Call.ByID(3427862307, serial, mode);
+}
+
 export function SetCustomBinary(name: string, path: string): $CancellablePromise<void> {
     return $Call.ByID(4143077919, name, path);
 }
@@ -478,6 +594,14 @@ export function SetPackageAppOp(packageName: string, opName: string, mode: strin
 
 export function SetPackagePermission(packageName: string, permissionName: string, granted: boolean): $CancellablePromise<string> {
     return $Call.ByID(1528454068, packageName, permissionName, granted);
+}
+
+/**
+ * SetRefreshRateOverlay shows or hides the SurfaceFlinger refresh-rate
+ * overlay (transaction 1034).
+ */
+export function SetRefreshRateOverlay(serial: string, show: boolean): $CancellablePromise<string> {
+    return $Call.ByID(519605062, serial, show);
 }
 
 /**

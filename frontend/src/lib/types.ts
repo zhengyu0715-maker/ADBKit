@@ -136,6 +136,51 @@ export interface WirelessHistoryEntry {
   name: string
 }
 
+export interface AutoConnectResult {
+  address: string
+  port: number
+  attempts: number
+  message: string
+}
+
+export interface DisplayStatus {
+  serial: string
+  refreshRateHz: number
+  resolution: string
+  screenState: string
+  colorMode: string
+  colorModeConfigured: boolean
+}
+
+export interface AutoInstallSettings {
+  enabled: boolean
+  apk_path: string
+}
+
+export interface ColorModeCommands {
+  read_command: string
+  set_command: string
+}
+
+export interface BatEntry {
+  name: string
+  path: string
+  commandCount: number
+}
+
+export interface BatCommandResult {
+  command: string
+  stdout: string
+  stderr: string
+  exitCode: number
+}
+
+export interface BatRunResult {
+  name: string
+  success: boolean
+  results: BatCommandResult[]
+}
+
 export type PackageFilter = 'user' | 'system' | 'all'
 
 export type PackageStatusFilter = 'all' | 'enabled' | 'disabled'

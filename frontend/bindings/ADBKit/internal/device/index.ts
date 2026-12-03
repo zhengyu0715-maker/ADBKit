@@ -7,6 +7,8 @@ export {
 } from "./models.js";
 
 export type {
+    AutoConnectResult,
+    DisplayStatus,
     Info,
     PerformanceSnapshot,
     Summary

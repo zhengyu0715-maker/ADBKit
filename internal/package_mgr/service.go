@@ -51,29 +51,51 @@ func (s *Service) requireActiveSerial(ctx context.Context) (string, error) {
 }
 
 func (s *Service) InstallPackage(ctx context.Context, filePath string) (string, error) {
-	trimmedPath := strings.TrimSpace(filePath)
-	if err := core.ValidateAPKFile(trimmedPath); err != nil {
-		return "", err
-	}
-
 	serial, err := s.requireActiveSerial(ctx)
 	if err != nil {
+		return "", err
+	}
+	return s.InstallPackageToSerial(ctx, serial, filePath, true)
+}
+
+// InstallPackageToSerial installs an APK to an explicitly named device
+// (never an implicit "active" one). With replace=true it passes -r;
+// with replace=false it runs a plain install, matching the retry step of
+// the classic batch flow after the user removes the old version.
+func (s *Service) InstallPackageToSerial(ctx context.Context, serial string, filePath string, replace bool) (string, error) {
+	trimmedSerial := strings.TrimSpace(serial)
+	if trimmedSerial == "" {
+		return "", core.NewOperationError("install_package", "device serial is required", "serial must not be empty", false)
+	}
+
+	trimmedPath := strings.TrimSpace(filePath)
+	if err := core.ValidateAPKFile(trimmedPath); err != nil {
 		return "", err
 	}
 
 	installCtx, cancel := context.WithTimeout(ctx, installPackageTimeout)
 	defer cancel()
 
+	args := []string{"-s", trimmedSerial, "install"}
+	if replace {
+		args = append(args, "-r")
+	}
+	args = append(args, trimmedPath)
+
 	result, err := core.RunCommand(installCtx, core.ExecRequest{
 		Command: s.getBinPath().Adb,
-		Args:    []string{"-s", serial, "install", "-r", trimmedPath},
+		Args:    args,
 		Timeout: installPackageTimeout,
 	})
 	if err != nil {
 		return "", core.NewOperationError("install_package", "Failed to install APK", err.Error(), true)
 	}
 	if result.ExitCode != 0 {
-		return "", core.NewOperationError("install_package", "Failed to install APK", strings.TrimSpace(result.Stderr), true)
+		detail := strings.TrimSpace(result.Stderr)
+		if detail == "" {
+			detail = strings.TrimSpace(result.Stdout)
+		}
+		return "", core.NewOperationError("install_package", "Failed to install APK", detail, true)
 	}
 
 	message := extractFirstLine(result.Stdout)

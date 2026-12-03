@@ -6,9 +6,11 @@ interface MetricsHistoryState {
   cpuHistory: number[]
   ramHistory: number[]
   rxHistory: number[]
+  refreshHistory: number[]
   pushCPU: (value: number) => void
   pushRAM: (value: number) => void
   pushRX: (value: number) => void
+  pushRefresh: (value: number) => void
   reset: () => void
 }
 
@@ -16,6 +18,7 @@ export const useMetricsHistoryStore = create<MetricsHistoryState>()((set) => ({
   cpuHistory: [],
   ramHistory: [],
   rxHistory: [],
+  refreshHistory: [],
 
   pushCPU: (value) =>
     set((state) => ({
@@ -32,5 +35,10 @@ export const useMetricsHistoryStore = create<MetricsHistoryState>()((set) => ({
       rxHistory: [...state.rxHistory.slice(-(MAX_HISTORY - 1)), value],
     })),
 
-  reset: () => set({ cpuHistory: [], ramHistory: [], rxHistory: [] }),
+  pushRefresh: (value) =>
+    set((state) => ({
+      refreshHistory: [...state.refreshHistory.slice(-(MAX_HISTORY - 1)), value],
+    })),
+
+  reset: () => set({ cpuHistory: [], ramHistory: [], rxHistory: [], refreshHistory: [] }),
 }))

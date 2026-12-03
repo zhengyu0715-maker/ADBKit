@@ -4,6 +4,7 @@ import (
 	"ADBKit/internal/audit"
 	"ADBKit/internal/binary"
 	"ADBKit/internal/core"
+	"ADBKit/internal/customcmd"
 	"ADBKit/internal/debloater"
 	"ADBKit/internal/device"
 	"ADBKit/internal/dialog"
@@ -31,6 +32,8 @@ type App struct {
 	devSvc   *device.Service
 	wireSvc  *device.WirelessService
 	monSvc   *device.MonitorService
+	dispSvc  *device.DisplayService
+	batSvc   *customcmd.Service
 	diaSvc     *dialog.Service
 	pkgSvc     *packagemgr.Service
 	debloatSvc *debloater.Service
@@ -80,6 +83,8 @@ func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) 
 	a.devSvc = device.NewService(a.dataDir, getBinPath)
 	a.wireSvc = device.NewWirelessService(a.dataDir, getBinPath)
 	a.monSvc = device.NewMonitorService(a.dataDir, getBinPath)
+	a.dispSvc = device.NewDisplayService(a.dataDir, getBinPath, a.colorModeCommands)
+	a.batSvc = customcmd.NewService(getBinPath)
 	a.diaSvc = dialog.New(ctx)
 	a.pkgSvc = packagemgr.NewService(a.resolveActiveSerial, a.diaSvc.SelectSaveFile, getBinPath)
 	debloatSvc, err := debloater.NewService(a.dataDir, a.pkgSvc, a.devSvc, a.resolveActiveSerial)

@@ -71,6 +71,21 @@ type AppConfigSnapshot struct {
 	AuditEnabled         bool              `json:"audit_enabled"`
 }
 
+// AutoInstallSettings controls the optional APK install that runs right
+// after a successful wireless connection.
+type AutoInstallSettings struct {
+	Enabled bool   `json:"enabled"`
+	APKPath string `json:"apk_path"`
+}
+
+// ColorModeCommands holds the user-supplied shell commands for reading
+// and switching the display color mode. Empty strings mean the commands
+// have not been configured yet. The set command may contain {mode}.
+type ColorModeCommands struct {
+	ReadCommand string `json:"read_command"`
+	SetCommand  string `json:"set_command"`
+}
+
 type RuntimeDiagnostics struct {
 	OS               string            `json:"os"`
 	Arch             string            `json:"arch"`

@@ -7,19 +7,34 @@ import {
   RebootDevice,
   TakeDeviceScreenshot,
   ConnectWireless,
+  ConnectWirelessAutoPort,
+  BackToUSBWireless,
+  GetDeviceWlanIP,
+  GetDeviceState,
   EnableWirelessTCPIP,
   DisconnectWireless,
   GetWirelessHistory,
   SaveWirelessHistory,
   GetPerformanceSnapshot,
+  GetDisplayStatus,
+  SetColorMode,
+  SetRefreshRateOverlay,
+  GetAutoInstallSettings,
+  SaveAutoInstallSettings,
+  GetColorModeCommands,
+  SaveColorModeCommands,
   GetDeviceNicknames,
   SetDeviceNickname,
   ClearDeviceNickname,
 } from '../../bindings/ADBKit/internal/app/app'
 import type {
+  AutoConnectResult,
+  AutoInstallSettings,
+  ColorModeCommands,
   DeviceSummary,
   DeviceInfo,
   DeviceMode,
+  DisplayStatus,
   PerformanceSnapshot,
   DeviceNicknames,
   WirelessHistoryEntry,
@@ -64,6 +79,64 @@ export async function takeDeviceScreenshot(
 
 export async function connectWireless(address: string): Promise<string> {
   return ConnectWireless(address)
+}
+
+export async function connectWirelessAutoPort(
+  ip: string,
+  serial?: string,
+): Promise<AutoConnectResult> {
+  const raw = await ConnectWirelessAutoPort(ip, serial ?? '')
+  return raw as unknown as AutoConnectResult
+}
+
+export async function backToUSBWireless(serial?: string): Promise<string> {
+  return BackToUSBWireless(serial ?? '')
+}
+
+export async function getDeviceWlanIP(serial?: string): Promise<string> {
+  return GetDeviceWlanIP(serial ?? '')
+}
+
+export async function getDeviceState(serial: string): Promise<string> {
+  return GetDeviceState(serial)
+}
+
+export async function getDisplayStatus(serial: string): Promise<DisplayStatus> {
+  const raw = await GetDisplayStatus(serial)
+  return raw as unknown as DisplayStatus
+}
+
+export async function setColorMode(serial: string, mode: string): Promise<string> {
+  return SetColorMode(serial, mode)
+}
+
+export async function setRefreshRateOverlay(
+  serial: string,
+  show: boolean,
+): Promise<string> {
+  return SetRefreshRateOverlay(serial, show)
+}
+
+export async function getAutoInstallSettings(): Promise<AutoInstallSettings> {
+  const raw = await GetAutoInstallSettings()
+  return raw as unknown as AutoInstallSettings
+}
+
+export async function saveAutoInstallSettings(
+  settings: AutoInstallSettings,
+): Promise<void> {
+  await SaveAutoInstallSettings(settings as never)
+}
+
+export async function getColorModeCommands(): Promise<ColorModeCommands> {
+  const raw = await GetColorModeCommands()
+  return raw as unknown as ColorModeCommands
+}
+
+export async function saveColorModeCommands(
+  commands: ColorModeCommands,
+): Promise<void> {
+  await SaveColorModeCommands(commands as never)
 }
 
 export async function enableWirelessTCPIP(

@@ -14,6 +14,15 @@ func (a *App) InstallPackage(filePath string) (string, error) {
 	})
 }
 
+// InstallPackageToSerial installs an APK to an explicitly named device.
+// replace=true passes -r; replace=false runs a plain install (the retry
+// step after the user removes the old version by hand).
+func (a *App) InstallPackageToSerial(serial string, filePath string, replace bool) (string, error) {
+	return auditAction(a, "install_package", func() (string, error) {
+		return a.pkgSvc.InstallPackageToSerial(a.ctx, serial, filePath, replace)
+	})
+}
+
 func (a *App) UninstallPackage(packageName string) (string, error) {
 	return auditAction(a, "uninstall_package", func() (string, error) {
 		return a.pkgSvc.UninstallPackage(a.ctx, packageName)
