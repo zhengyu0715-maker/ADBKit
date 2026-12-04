@@ -47,8 +47,10 @@ describe('ConnectionPanel', () => {
     ])
     render(<ConnectionPanel />)
 
-    const history = await screen.findByRole('combobox', { name: 'Saved wireless devices' })
+    const history = await screen.findByRole('combobox', { name: 'Saved devices' })
     fireEvent.change(history, { target: { value: '192.168.1.5:5555' } })
+    // The Port box only exists in manual mode (one-click is the default).
+    fireEvent.click(screen.getByRole('radio', { name: 'Manual' }))
 
     expect(screen.getByPlaceholderText('Device IP (e.g. 192.168.1.5)')).toHaveValue('192.168.1.5')
     expect(screen.getByPlaceholderText('5555')).toHaveValue('5555')
@@ -57,6 +59,8 @@ describe('ConnectionPanel', () => {
 
   it('saves a named device after a successful connection', async () => {
     render(<ConnectionPanel />)
+    // Fixed-port connect lives in manual mode (one-click is the default).
+    fireEvent.click(screen.getByRole('radio', { name: 'Manual' }))
     fireEvent.change(screen.getByPlaceholderText('Device IP (e.g. 192.168.1.5)'), {
       target: { value: '192.168.1.5' },
     })
@@ -74,10 +78,11 @@ describe('ConnectionPanel', () => {
 
   it('computes the auto port from the IP last octet', async () => {
     render(<ConnectionPanel />)
+    // One-click is the default mode on open.
+    expect(screen.getByRole('radio', { name: 'One-click' })).toBeChecked()
     fireEvent.change(screen.getByPlaceholderText('Device IP (e.g. 192.168.1.5)'), {
       target: { value: '192.168.1.100' },
     })
-    fireEvent.click(screen.getByRole('radio', { name: '一键连接' }))
 
     // One-click mode hides the Port box; the hint shows the derived port.
     expect(screen.queryByPlaceholderText('5555')).not.toBeInTheDocument()

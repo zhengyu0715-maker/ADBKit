@@ -16,16 +16,17 @@ import { useEffect, useRef, useState } from 'react'
 import { useDevices } from '@/hooks/useDevices'
 import { useUIStore } from '@/stores/useUIStore'
 import { useSettings } from '@/hooks/useSettings'
+import { useT, type TranslationKey } from '@/lib/i18n'
 import type { DeviceMode } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/devices', label: 'Devices', icon: Smartphone },
-  { to: '/files', label: 'Files', icon: FolderOpen },
-  { to: '/terminal', label: 'Terminal', icon: Terminal },
-  { to: '/scrcpy', label: 'Scrcpy', icon: MonitorPlay },
-  { to: '/settings', label: 'Settings', icon: Settings },
+const NAV_ITEMS: { to: string; labelKey: TranslationKey; icon: typeof LayoutDashboard }[] = [
+  { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { to: '/devices', labelKey: 'nav.devices', icon: Smartphone },
+  { to: '/files', labelKey: 'nav.files', icon: FolderOpen },
+  { to: '/terminal', labelKey: 'nav.terminal', icon: Terminal },
+  { to: '/scrcpy', labelKey: 'nav.scrcpy', icon: MonitorPlay },
+  { to: '/settings', labelKey: 'nav.settings', icon: Settings },
 ]
 
 const MODE_CONFIG: Record<
@@ -87,6 +88,7 @@ function RailButton({
 }
 
 function DeviceStatus() {
+  const t = useT()
   const { devices, activeSerial, selectDevice, deviceMode } = useDevices()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -107,10 +109,13 @@ function DeviceStatus() {
 
   const mode = MODE_CONFIG[deviceMode ?? 'unknown']
   const ModeIcon = mode.icon
+  // ADB/Fastboot are protocol terms and stay in English; only the
+  // no-device state is localized.
+  const modeLabel = (deviceMode ?? 'unknown') === 'unknown' ? t('nav.noDevice') : mode.label
   const activeDevice = devices.find((d) => d.serial === activeSerial)
   const deviceLabel = activeDevice
     ? activeDevice.model || activeDevice.product || activeDevice.serial
-    : 'Select device'
+    : t('nav.selectDevice')
 
   return (
     <div className="relative flex w-full flex-col items-center gap-2" ref={ref}>
@@ -118,7 +123,7 @@ function DeviceStatus() {
         <div className="relative flex w-full justify-center">
           <RailButton
             label={deviceLabel}
-            ariaLabel={`Device: ${deviceLabel}`}
+            ariaLabel={`${t('nav.device')}: ${deviceLabel}`}
             onClick={() => setOpen((v) => !v)}
           >
             {/* The device icon itself carries the mode color (green = ADB,
@@ -152,14 +157,14 @@ function DeviceStatus() {
         /* No device: keep the gray mode indicator as before. */
         <div
           role="status"
-          aria-label={`Mode: ${mode.label}`}
+          aria-label={`${t('nav.mode')}: ${modeLabel}`}
           className="flex w-full flex-col items-center gap-1.5 py-1"
         >
           <span className={cn('flex h-11 w-11 items-center justify-center rounded-2xl', mode.tone)}>
             <ModeIcon size={22} stroke={1.75} />
           </span>
           <span className="w-full truncate px-1 text-center text-[14px] font-medium text-[var(--color-text-secondary)]">
-            {mode.label}
+            {modeLabel}
           </span>
         </div>
       )}
@@ -169,11 +174,11 @@ function DeviceStatus() {
       {devices.length > 0 && (
         <div
           role="status"
-          aria-label={`Mode: ${mode.label}`}
+          aria-label={`${t('nav.mode')}: ${modeLabel}`}
           className="flex w-full items-center justify-center py-0.5"
         >
           <span className="w-full truncate px-1 text-center text-[12px] font-medium text-[var(--color-text-secondary)]">
-            {mode.label}
+            {modeLabel}
           </span>
         </div>
       )}
@@ -182,6 +187,7 @@ function DeviceStatus() {
 }
 
 function ThemeSwitcher() {
+  const t = useT()
   const { theme, setTheme: setLocalTheme } = useUIStore()
   const { appConfig, setTheme: persistTheme } = useSettings()
 
@@ -197,11 +203,11 @@ function ThemeSwitcher() {
     void persistTheme(next)
   }
 
-  const target = theme === 'dark' ? 'Light' : 'Dark'
+  const target = theme === 'dark' ? t('nav.light') : t('nav.dark')
   return (
     <RailButton
       label={target}
-      ariaLabel={`Switch to ${target.toLowerCase()} mode`}
+      ariaLabel={theme === 'dark' ? t('nav.switchToLight') : t('nav.switchToDark')}
       onClick={handleToggleTheme}
     >
       {theme === 'dark' ? <Sun size={22} stroke={1.75} /> : <Moon size={22} stroke={1.75} />}
@@ -210,13 +216,14 @@ function ThemeSwitcher() {
 }
 
 export function AppSideNav() {
+  const t = useT()
   const navigate = useNavigate()
   const location = useLocation()
 
   return (
     <aside
       role="navigation"
-      aria-label="Main navigation"
+      aria-label={t('nav.mainNavigation')}
       className="flex w-24 shrink-0 flex-col items-center gap-4 py-3"
     >
       <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-surface-inset)]">
@@ -225,7 +232,7 @@ export function AppSideNav() {
 
       <nav
         className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto pt-2"
-        aria-label="Sections"
+        aria-label={t('nav.sections')}
       >
         {NAV_ITEMS.map((item) => {
           const isSelected =
@@ -236,7 +243,7 @@ export function AppSideNav() {
           return (
             <RailButton
               key={item.to}
-              label={item.label}
+              label={t(item.labelKey)}
               active={isSelected}
               onClick={() => navigate(item.to)}
             >

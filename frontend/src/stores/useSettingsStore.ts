@@ -17,6 +17,7 @@ const initialFilters: AuditLogFilters = {
 
 const initialPreferencesDraft: PreferencesPayload = {
   theme: 'dark',
+  language: 'en',
   device_nicknames: {},
   logcat_buffer_limit: 5000,
   scrcpy_presets: [],
@@ -76,6 +77,7 @@ export const useSettingsStore = create<SettingsStore>()((set) => ({
     set({
       preferencesDraft: {
         theme: config?.theme === 'light' ? 'light' : 'dark',
+        language: config?.language === 'zh' ? 'zh' : 'en',
         device_nicknames: config?.device_nicknames ?? {},
         logcat_buffer_limit: config?.logcat_buffer_limit ?? 5000,
         scrcpy_presets: config?.scrcpy_presets ?? [],

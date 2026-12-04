@@ -8,6 +8,7 @@ import {
   type WindowStateOption,
 } from '@/services/settingsService'
 import { useSettingsStore } from '@/stores/useSettingsStore'
+import { normalizeLanguage, useI18nStore, type Language } from '@/lib/i18n'
 import type { AppConfigSnapshot, PreferencesPayload } from '@/lib/types'
 
 const settingsQueryKeys = {
@@ -23,6 +24,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 
 function configsAreEqual(a: PreferencesPayload, b: AppConfigSnapshot): boolean {
   if (a.theme !== (b.theme === 'light' ? 'light' : 'dark')) return false
+  if (normalizeLanguage(a.language) !== normalizeLanguage(b.language)) return false
   if ((a.logcat_buffer_limit ?? 5000) !== (b.logcat_buffer_limit ?? 5000)) return false
   if (JSON.stringify(a.device_nicknames ?? {}) !== JSON.stringify(b.device_nicknames ?? {})) return false
   if (JSON.stringify(a.scrcpy_presets ?? []) !== JSON.stringify(b.scrcpy_presets ?? [])) return false
@@ -70,6 +72,7 @@ export function useSettings() {
     if (configQuery.data) {
       setAppConfig(configQuery.data)
       hydratePreferencesDraft(configQuery.data)
+      useI18nStore.getState().setLanguage(normalizeLanguage(configQuery.data.language))
       setPreferencesError(null)
     }
     if (configQuery.error) {
@@ -116,6 +119,23 @@ export function useSettings() {
     }
   }
 
+  // Language applies immediately (re-renders chrome) and persists right
+  // away, mirroring the sidebar theme switcher.
+  async function setLanguage(language: Language) {
+    useI18nStore.getState().setLanguage(language)
+    if (!appConfig || normalizeLanguage(appConfig.language) === language) {
+      setPreferencesDraft({ language })
+      return
+    }
+    setPreferencesError(null)
+    const nextConfig = await preferencesMutation
+      .mutateAsync({ ...preferencesDraft, language })
+      .catch(() => null)
+    if (nextConfig) {
+      hydratePreferencesDraft(nextConfig)
+    }
+  }
+
   const windowStateQuery = useQuery({
     queryKey: ['settings', 'window-state'] as const,
     queryFn: getWindowState,
@@ -150,6 +170,7 @@ export function useSettings() {
     savePreferences,
     resetPreferencesDraft,
     setTheme,
+    setLanguage,
     windowState: windowStateQuery.data,
     setPreferredWindowState,
     savingWindowState: windowStateMutation.isPending,

@@ -23,6 +23,7 @@ import { useDisplayStatus } from '@/hooks/useDisplayStatus'
 import { useRootStatus } from '@/hooks/useRootStatus'
 import { useMonitor } from '@/hooks/useMonitor'
 import { useMetricsHistoryStore } from '@/stores/metricsHistoryStore'
+import { translate, useI18nStore, useT, type Language } from '@/lib/i18n'
 import type { DeviceInfo } from '@/lib/types'
 
 interface DeviceStageProps {
@@ -43,15 +44,19 @@ const SHORTCUTS = [
   { key: 'files', label: 'Files', icon: IconFolderOpen, path: '/files' },
 ] as const
 
-function connectedSince(since: number, now: number): string {
+function connectedSince(since: number, now: number, language: Language): string {
   const seconds = Math.max(0, Math.floor((now - since) / 1000))
-  if (seconds < 60) return 'just now'
+  if (seconds < 60) return translate(language, 'dashboard.justNow')
   const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
+  if (minutes < 60) return translate(language, 'dashboard.minutesAgo', { m: minutes })
   const hours = Math.floor(minutes / 60)
   const remaining = minutes % 60
-  if (hours < 24) return remaining > 0 ? `${hours}h ${remaining}m ago` : `${hours}h ago`
-  return `${Math.floor(hours / 24)}d ago`
+  if (hours < 24) {
+    return remaining > 0
+      ? translate(language, 'dashboard.hoursMinutesAgo', { h: hours, m: remaining })
+      : translate(language, 'dashboard.hoursAgo', { h: hours })
+  }
+  return translate(language, 'dashboard.daysAgo', { d: Math.floor(hours / 24) })
 }
 
 function BigTile({
@@ -107,10 +112,11 @@ const SPARK_HEIGHT = 56
 const SPARK_PAD = 6
 
 function RefreshSparkline({ values }: { values: number[] }) {
+  const t = useT()
   if (values.length < 2) {
     return (
       <div className="m3-inset flex h-10 items-center justify-center px-2">
-        <Text type="body" color="secondary">Collecting samples...</Text>
+        <Text type="body" color="secondary">{t('dashboard.collectingSamples')}</Text>
       </div>
     )
   }
@@ -183,6 +189,8 @@ export function DeviceStage({
   nickname,
   onReboot,
 }: DeviceStageProps) {
+  const t = useT()
+  const language = useI18nStore((state) => state.language)
   const navigate = useNavigate()
   const [rebootOpen, setRebootOpen] = useState(false)
   const connectedAt = useRef({ serial: '', at: 0 })
@@ -237,24 +245,24 @@ export function DeviceStage({
             </VStack>
             <Text type="body" color="secondary">
               {isOnline
-                ? `Connected ${connectedSince(connectedAt.current.at, now)}`
-                : `State: ${deviceInfo.state}`}
+                ? t('dashboard.connectedSince', { time: connectedSince(connectedAt.current.at, now, language) })
+                : t('dashboard.state', { state: deviceInfo.state })}
             </Text>
           </HStack>
 
           {isOnline && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <BigTile
-                label="Refresh rate"
+                label={t('dashboard.refreshRate')}
                 value={displayStatus && displayStatus.refreshRateHz > 0 ? `${Math.round(displayStatus.refreshRateHz)} Hz` : '—'}
                 icon={<IconWaveSine size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               >
                 <RefreshSparkline values={refreshHistory} />
               </BigTile>
               <BigTile
-                label="Battery"
+                label={t('dashboard.battery')}
                 value={battery !== null ? `${battery}%` : '—'}
-                caption={snapshot?.batteryCharging ? 'Charging' : undefined}
+                caption={snapshot?.batteryCharging ? t('dashboard.charging') : undefined}
                 icon={snapshot?.batteryCharging
                   ? <IconBatteryCharging size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
                   : <IconBattery size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
@@ -267,24 +275,24 @@ export function DeviceStage({
           {isOnline && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <StatusTile
-                label="Connection"
-                value={`Connected · ${isWireless ? 'Wireless' : 'USB'}`}
+                label={t('dashboard.connection')}
+                value={`${t('dashboard.connected')} · ${isWireless ? t('dashboard.wireless') : 'USB'}`}
                 icon={isWireless
                   ? <IconWifi size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
                   : <IconUsb size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               />
               <StatusTile
-                label="IP Address"
+                label={t('dashboard.ipAddress')}
                 value={ipAddress || '—'}
                 icon={<IconWifi size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               />
               <StatusTile
-                label="Root status"
-                value={rootStatus ? (rootStatus.rooted ? 'Rooted' : 'Not rooted') : (deviceInfo.rootStatus || '—')}
+                label={t('dashboard.rootStatus')}
+                value={rootStatus ? (rootStatus.rooted ? t('dashboard.rooted') : t('dashboard.notRooted')) : (deviceInfo.rootStatus || '—')}
                 icon={<IconShieldLock size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               />
               <StatusTile
-                label="Color mode"
+                label={t('dashboard.colorMode')}
                 value={displayStatus?.colorMode || '—'}
                 icon={<IconPalette size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               />
@@ -315,7 +323,7 @@ export function DeviceStage({
           {isOnline && (
             <div className="relative">
               <Button
-                label="Reboot device"
+                label={t('dashboard.rebootDevice')}
                 icon={<IconPower size={22} stroke={1.5} />}
                 variant="secondary"
                 size="md"
@@ -339,7 +347,7 @@ export function DeviceStage({
                     }}
                     className="rounded-lg bg-[var(--color-surface-inset)] px-4 py-2 text-[16px] font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-accent-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
                   >
-                    {mode.label}
+                    {mode.value === 'system' ? t('dashboard.system') : mode.label}
                   </button>
                 ))}
               </div>

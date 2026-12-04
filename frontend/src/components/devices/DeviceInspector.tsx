@@ -41,6 +41,7 @@ import {
 import { getBatTabs, addBatTab, renameBatTab, deleteBatTab, runBatFile } from '@/services/customCmdService'
 import { selectSaveFile, selectBatFiles } from '@/services/fileService'
 import { installPackageToSerial, selectApkFile } from '@/services/packageService'
+import { useT } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import type { BatEntry, BatRunResult, BatTabView, PerformanceSnapshot } from '@/lib/types'
 
@@ -51,14 +52,14 @@ interface DeviceInspectorProps {
 }
 
 const REBOOT_MODES = [
-  { mode: 'system', label: 'Reboot System', icon: IconRotate },
-  { mode: 'recovery', label: 'Recovery', icon: IconPower },
-  { mode: 'fastboot', label: 'Reboot Fastbootd', icon: IconRotate },
+  { mode: 'system', labelKey: 'devices.rebootSystem', icon: IconRotate },
+  { mode: 'recovery', labelKey: 'devices.recovery', icon: IconPower },
+  { mode: 'fastboot', labelKey: 'devices.rebootFastbootd', icon: IconRotate },
 ] as const
 
 function StatCard({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
   return (
-    <div className="m3-inset flex flex-col gap-2 p-4 focus-within:outline-2 focus-within:outline-[var(--color-accent)]">
+    <div className="m3-inset flex h-full flex-col gap-2 p-4 focus-within:outline-2 focus-within:outline-[var(--color-accent)]">
       <HStack gap={2} vAlign="center">
         {icon}
         <Text type="body" color="secondary">{label}</Text>
@@ -78,6 +79,7 @@ function formatUptime(seconds?: number): string {
 }
 
 export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInspectorProps) {
+  const t = useT()
   const { activeSerial, deviceInfo, nicknames, refreshing, refreshDevices } = useDevices()
   const { status: displayStatus, refresh: refreshDisplayStatus } = useDisplayStatus(
     activeSerial ?? '',
@@ -134,9 +136,9 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     setBusy(true)
     try {
       const message = await rebootDevice(activeSerial, mode)
-      toast.success('Reboot command executed', { description: message })
+      toast.success(t('devices.toastRebootDone'), { description: message })
     } catch (e) {
-      toast.error('Reboot failed', { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('devices.toastRebootFailed'), { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setBusy(false)
     }
@@ -149,9 +151,9 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     setBusy(true)
     try {
       const message = await takeDeviceScreenshot(activeSerial, path)
-      toast.success('Screenshot saved', { description: message })
+      toast.success(t('devices.toastScreenshotSaved'), { description: message })
     } catch (e) {
-      toast.error('Screenshot failed', { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('devices.toastScreenshotFailed'), { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setBusy(false)
     }
@@ -164,9 +166,9 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     try {
       const message = await setRefreshRateOverlay(activeSerial, next)
       setOverlayOn(next)
-      toast.success(next ? 'Refresh-rate overlay on' : 'Refresh-rate overlay off', { description: message })
+      toast.success(next ? t('devices.toastOverlayOn') : t('devices.toastOverlayOff'), { description: message })
     } catch (e) {
-      toast.error('Overlay toggle failed', { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('devices.toastOverlayFailed'), { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setBusy(false)
     }
@@ -177,10 +179,10 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     setColorBusy(true)
     try {
       const message = await setColorMode(activeSerial, mode)
-      toast.success('Color mode switched', { description: message })
+      toast.success(t('devices.toastColorSwitched'), { description: message })
       void refreshDisplayStatus()
     } catch (e) {
-      toast.error('Color mode switch failed', { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('devices.toastColorFailed'), { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setColorBusy(false)
     }
@@ -191,11 +193,11 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     setRootBusy(true)
     try {
       const message = await vivoRoot(activeSerial)
-      toast.success('adb vivoroot executed', { description: message })
+      toast.success(t('devices.toastRootDone'), { description: message })
       void refreshRootStatus()
       void refreshDevices()
     } catch (e) {
-      toast.error('adb vivoroot failed', { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('devices.toastRootFailed'), { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setRootBusy(false)
     }
@@ -208,9 +210,9 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     setInstallingApk(true)
     try {
       const message = await installPackageToSerial(activeSerial, path, true)
-      toast.success('APK installed', { description: message })
+      toast.success(t('devices.toastApkInstalled'), { description: message })
     } catch (e) {
-      toast.error('APK install failed', { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('devices.toastApkFailed'), { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setInstallingApk(false)
     }
@@ -228,9 +230,9 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
       setBatTabs((prev) => [...prev, tab])
       setActiveBatTabId(tab.id)
       setRenamingTab(false)
-      toast.success('Commands imported', { description: `Tab "${tab.name}" created` })
+      toast.success(t('devices.toastImported'), { description: t('devices.toastTabCreated', { name: tab.name }) })
     } catch (e) {
-      toast.error('Import failed', { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('devices.toastImportFailed'), { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setBatImporting(false)
     }
@@ -243,7 +245,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
       setBatTabs((prev) => prev.map((tab) => (tab.id === activeBatTab.id ? { ...tab, name: tabNameDraft.trim() } : tab)))
       setRenamingTab(false)
     } catch (e) {
-      toast.error('Rename failed', { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('devices.toastRenameFailed'), { description: e instanceof Error ? e.message : String(e) })
     }
   }
 
@@ -256,9 +258,9 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
       setActiveBatTabId(remaining[0]?.id ?? '')
       setRenamingTab(false)
       setBatOutput(null)
-      toast.success('Tab deleted', { description: `"${activeBatTab.name}" removed` })
+      toast.success(t('devices.toastTabDeleted'), { description: t('devices.toastTabRemoved', { name: activeBatTab.name }) })
     } catch (e) {
-      toast.error('Delete failed', { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('devices.toastDeleteFailed'), { description: e instanceof Error ? e.message : String(e) })
     }
   }
 
@@ -269,12 +271,12 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
       const result = await runBatFile(activeSerial, entry.path)
       setBatOutput(result)
       if (result.success) {
-        toast.success(`${entry.name} dispatched`, { description: `${result.results.length} command(s) finished` })
+        toast.success(t('devices.toastDispatched', { name: entry.name }), { description: t('devices.toastCommandsFinished', { count: result.results.length }) })
       } else {
-        toast.error(`${entry.name} finished with errors`, { description: 'See the output below' })
+        toast.error(t('devices.toastFinishedErrors', { name: entry.name }), { description: t('devices.toastSeeOutput') })
       }
     } catch (e) {
-      toast.error(`${entry.name} failed`, { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('devices.toastRunFailed', { name: entry.name }), { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setRunningBat(null)
     }
@@ -292,12 +294,12 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
               {snapshot && (
                 <HStack gap={2} vAlign="center">
                   <IconClock size={16} className="text-[var(--color-text-secondary)]" />
-                  <Text type="body" color="secondary" hasTabularNumbers>Uptime {formatUptime(snapshot.uptimeSeconds)}</Text>
+                  <Text type="body" color="secondary" hasTabularNumbers>{t('devices.uptime')} {formatUptime(snapshot.uptimeSeconds)}</Text>
                 </HStack>
               )}
             </HStack>
           </div>
-          <Button label="Refresh" variant="secondary" isLoading={refreshing} onClick={refreshDevices} />
+          <Button label={t('common.refresh')} variant="secondary" isLoading={refreshing} onClick={refreshDevices} />
         </HStack>
       </div>
 
@@ -306,59 +308,61 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
           <VStack gap={4}>
             <HStack gap={2} vAlign="center">
               <IconDeviceMobile size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
-              <Heading level={2} weight="semibold">Display</Heading>
+              <Heading level={2} weight="semibold">{t('devices.display')}</Heading>
             </HStack>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            {/* Six equal cards in a symmetric 3x2 grid; Color mode is the
+                sixth card, same height as the stat cards. */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <StatCard
-                label="Refresh rate"
+                label={t('devices.refreshRate')}
                 value={displayStatus && displayStatus.refreshRateHz > 0 ? `${Math.round(displayStatus.refreshRateHz)} Hz` : '—'}
                 icon={<IconWaveSine size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               />
               <StatCard
-                label="Resolution"
+                label={t('devices.resolution')}
                 value={displayStatus?.resolution || '—'}
                 icon={<IconAspectRatio size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               />
               <StatCard
-                label="Screen"
-                value={displayStatus?.screenState === 'on' ? 'On' : displayStatus?.screenState === 'off' ? 'Off' : '—'}
+                label={t('devices.screen')}
+                value={displayStatus?.screenState === 'on' ? t('devices.on') : displayStatus?.screenState === 'off' ? t('devices.off') : '—'}
                 icon={<IconEye size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               />
               <StatCard
-                label="Connection"
+                label={t('devices.connection')}
                 value={serial.includes(':') ? serial : `USB · ${deviceInfo?.state ?? '—'}`}
                 icon={<IconWifi size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               />
               <StatCard
-                label="Root"
-                value={rootStatus ? (rootStatus.rooted ? 'Rooted' : 'Not rooted') : '—'}
+                label={t('devices.root')}
+                value={rootStatus ? (rootStatus.rooted ? t('devices.rooted') : t('devices.notRooted')) : '—'}
                 icon={<IconShieldLock size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               />
-            </div>
-
-            <div className="m3-inset flex flex-col gap-3 p-4">
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                <IconPalette size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
-                <Text type="body" color="secondary">Color mode</Text>
-                <Text type="body" weight="semibold">{displayStatus?.colorMode || 'Unknown'}</Text>
-                <HStack gap={2} className="ml-auto" wrap="wrap">
+              <div className="m3-inset flex h-full flex-col gap-2 p-4 focus-within:outline-2 focus-within:outline-[var(--color-accent)]">
+                <HStack gap={2} vAlign="center">
+                  <IconPalette size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
+                  <Text type="body" color="secondary">{t('devices.colorMode')}</Text>
+                </HStack>
+                <Text type="body" weight="semibold" size="xl">{displayStatus?.colorMode || t('common.unknown')}</Text>
+                <div className="mt-auto grid grid-cols-3 gap-2 pt-1">
                   {[
-                    { mode: '0', label: 'Natural' },
-                    { mode: '1', label: 'Professional' },
-                    { mode: '2', label: 'Vivid' },
+                    { mode: '0', label: t('devices.natural') },
+                    { mode: '1', label: t('devices.professional') },
+                    { mode: '2', label: t('devices.vivid') },
                   ].map(({ mode, label }) => (
                     <Button
                       key={mode}
                       label={label}
                       variant={displayStatus?.colorModeValue === Number(mode) ? 'primary' : 'secondary'}
                       size="sm"
+                      className="w-full"
                       isLoading={colorBusy}
                       isDisabled={colorBusy}
                       onClick={() => handleColorMode(mode)}
                     />
                   ))}
-                </HStack>
-              </HStack>
+                </div>
+              </div>
             </div>
           </VStack>
         </div>
@@ -366,13 +370,13 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
 
       <div className="m3-surface p-5">
         <HStack gap={2} wrap="wrap">
-          {REBOOT_MODES.map(({ mode, label, icon: Icon }) => (
-            <Button key={mode} label={label} icon={<Icon size={16} stroke={1.75} />} variant="secondary" onClick={() => handleReboot(mode)} isDisabled={busy} />
+          {REBOOT_MODES.map(({ mode, labelKey, icon: Icon }) => (
+            <Button key={mode} label={t(labelKey)} icon={<Icon size={16} stroke={1.75} />} variant="secondary" onClick={() => handleReboot(mode)} isDisabled={busy} />
           ))}
-          <Button label="Screenshot" icon={<IconCamera size={16} stroke={1.75} />} variant="secondary" onClick={handleScreenshot} isDisabled={busy} />
-          <Button label="Refresh overlay" icon={<IconGauge size={16} stroke={1.75} />} variant="secondary" onClick={handleOverlayToggle} isDisabled={busy} />
-          <Button label="Root" icon={<IconShieldLock size={16} stroke={1.75} />} variant="secondary" onClick={handleVivoRoot} isLoading={rootBusy} isDisabled={busy || rootBusy} />
-          <Button label="Install APK" icon={<IconDownload size={16} stroke={1.75} />} variant="secondary" onClick={handleInstallApk} isLoading={installingApk} isDisabled={busy || installingApk} />
+          <Button label={t('devices.screenshot')} icon={<IconCamera size={16} stroke={1.75} />} variant="secondary" onClick={handleScreenshot} isDisabled={busy} />
+          <Button label={t('devices.refreshOverlay')} icon={<IconGauge size={16} stroke={1.75} />} variant="secondary" onClick={handleOverlayToggle} isDisabled={busy} />
+          <Button label={t('devices.root')} icon={<IconShieldLock size={16} stroke={1.75} />} variant="secondary" onClick={handleVivoRoot} isLoading={rootBusy} isDisabled={busy || rootBusy} />
+          <Button label={t('devices.installApk')} icon={<IconDownload size={16} stroke={1.75} />} variant="secondary" onClick={handleInstallApk} isLoading={installingApk} isDisabled={busy || installingApk} />
         </HStack>
       </div>
 
@@ -381,10 +385,10 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
           <VStack gap={4}>
             <HStack gap={2} vAlign="center" wrap="wrap">
               <IconTerminal2 size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
-              <Heading level={2} weight="semibold">Custom commands</Heading>
+              <Heading level={2} weight="semibold">{t('devices.customCommands')}</Heading>
               <HStack gap={2} className="ml-auto" wrap="wrap">
                 <Button
-                  label="Import .bat files"
+                  label={t('devices.importBatFiles')}
                   icon={<IconFolderOpen size={16} stroke={1.75} />}
                   variant="secondary"
                   size="sm"
@@ -395,7 +399,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
                 {activeBatTab && !renamingTab && (
                   <>
                     <Button
-                      label="Rename tab"
+                      label={t('devices.renameTab')}
                       icon={<IconPencil size={16} stroke={1.75} />}
                       variant="ghost"
                       size="sm"
@@ -405,7 +409,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
                       }}
                     />
                     <Button
-                      label="Delete tab"
+                      label={t('devices.deleteTab')}
                       icon={<IconTrash size={16} stroke={1.75} />}
                       variant="ghost"
                       size="sm"
@@ -420,7 +424,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
               <div className="flex flex-wrap items-end gap-3">
                 <div className="min-w-[220px] flex-1">
                   <TextInput
-                    label="Tab name"
+                    label={t('devices.tabName')}
                     value={tabNameDraft}
                     onChange={setTabNameDraft}
                     size="lg"
@@ -428,14 +432,14 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
                 </div>
                 <HStack gap={2} className="shrink-0">
                   <Button
-                    label="Save"
+                    label={t('common.save')}
                     icon={<IconCheck size={16} stroke={1.75} />}
                     variant="secondary"
                     isDisabled={!tabNameDraft.trim()}
                     onClick={handleRenameBatTab}
                   />
                   <Button
-                    label="Cancel"
+                    label={t('common.cancel')}
                     icon={<IconX size={16} stroke={1.75} />}
                     variant="ghost"
                     onClick={() => setRenamingTab(false)}
@@ -446,7 +450,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
 
             {batTabs.length === 0 ? (
               <Text type="body" color="secondary">
-                Import .bat files — each import becomes a tab (one per phone model, for example), and each file becomes a button that dispatches its adb commands to the selected device.
+                {t('devices.importHint')}
               </Text>
             ) : (
               <>
@@ -465,7 +469,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
                 </TabList>
 
                 {activeBatTab && activeBatTab.groups.length === 0 && (
-                  <Text type="body" color="secondary">No .bat files in this tab.</Text>
+                  <Text type="body" color="secondary">{t('devices.noBatFiles')}</Text>
                 )}
                 {activeBatTab?.groups.map((group) => (
                   <VStack key={group.name} gap={2}>

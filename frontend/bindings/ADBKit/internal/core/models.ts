@@ -7,6 +7,7 @@ export interface AppConfigSnapshot {
     "scrcpy_path": string;
     "setup_completed": boolean;
     "theme": string;
+    "language": string;
     "binary_versions": { [_ in string]?: string } | null;
     "device_nicknames": { [_ in string]?: string } | null;
     "logcat_buffer_limit": number;
@@ -55,6 +56,7 @@ export enum BinaryStatus {
 
 export interface PreferencesPayload {
     "theme": string;
+    "language": string;
     "device_nicknames": { [_ in string]?: string } | null;
     "logcat_buffer_limit": number;
     "scrcpy_presets": ScrcpyPreset[] | null;
@@ -72,6 +74,7 @@ export interface RuntimeDiagnostics {
     "managed_binary_dir": string;
     "setup_completed": boolean;
     "theme": string;
+    "language": string;
     "binary_versions": { [_ in string]?: string } | null;
     "capabilities": { [_ in string]?: boolean } | null;
 }

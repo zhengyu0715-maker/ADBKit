@@ -663,6 +663,7 @@ export interface ScrcpyPresetSnapshot {
 
 export interface PreferencesPayload {
   theme: 'dark' | 'light'
+  language?: 'en' | 'zh'
   device_nicknames?: Record<string, string>
   logcat_buffer_limit?: number
   scrcpy_presets?: ScrcpyPresetSnapshot[]
@@ -678,6 +679,7 @@ export interface AppConfigSnapshot {
   scrcpy_path: string
   setup_completed: boolean
   theme: string
+  language: string
   binary_versions: Record<string, string>
   device_nicknames: Record<string, string>
   logcat_buffer_limit: number
@@ -697,6 +699,7 @@ export interface RuntimeDiagnostics {
   managed_binary_dir: string
   setup_completed: boolean
   theme: string
+  language: string
   binary_versions: Record<string, string>
   capabilities: Record<string, boolean>
 }

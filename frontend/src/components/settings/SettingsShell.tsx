@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { Heading } from '@astryxdesign/core/Heading'
 import { useSettings } from '@/hooks/useSettings'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
+import { normalizeLanguage, useT } from '@/lib/i18n'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { BinaryManager } from './BinaryManager'
 import { PreferencesPanel } from './PreferencesPanel'
@@ -10,6 +11,7 @@ import { AuditLogsPanel } from './AuditLogsPanel'
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1]
 
 export function SettingsShell() {
+  const t = useT()
   const reduced = useReducedMotion()
 
   const enter = (delay: number) => ({
@@ -28,6 +30,7 @@ export function SettingsShell() {
     setPreferencesDraft,
     savePreferences,
     resetPreferencesDraft,
+    setLanguage,
     windowState,
     setPreferredWindowState,
     savingWindowState,
@@ -47,7 +50,7 @@ export function SettingsShell() {
     <div className="dashboard-scale relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">
       <motion.header {...enter(0)}>
         <Heading level={1} type="display-1" weight="semibold" maxLines={1}>
-          Settings
+          {t('settings.settings')}
         </Heading>
       </motion.header>
 
@@ -60,6 +63,8 @@ export function SettingsShell() {
           onDraftChange={setPreferencesDraft}
           onSave={() => void savePreferences()}
           onReset={resetPreferencesDraft}
+          language={normalizeLanguage(appConfig?.language)}
+          onLanguageChange={(language) => void setLanguage(language)}
           windowState={windowState}
           savingWindowState={savingWindowState}
           onWindowStateChange={(state) => void setPreferredWindowState(state)}

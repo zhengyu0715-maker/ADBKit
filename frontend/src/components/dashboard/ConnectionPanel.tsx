@@ -31,6 +31,7 @@ import {
 import { installPackageToSerial } from '@/services/packageService'
 import { useDeviceStore } from '@/stores/useDeviceStore'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
+import { useT } from '@/lib/i18n'
 import type { WirelessHistoryEntry } from '@/lib/types'
 import { toast } from '@/lib/toast'
 
@@ -48,6 +49,7 @@ interface InstallFailure {
 }
 
 export function ConnectionPanel() {
+  const t = useT()
   const { devices, activeSerial } = useDeviceStore()
   const reduced = useReducedMotion()
   const [ip, setIp] = useState('')
@@ -58,7 +60,8 @@ export function ConnectionPanel() {
   const [enabling, setEnabling] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [disconnecting, setDisconnecting] = useState(false)
-  const [autoPort, setAutoPort] = useState(false)
+  // One-click (auto-port) is the default mode on open.
+  const [autoPort, setAutoPort] = useState(true)
   const [backingToUsb, setBackingToUsb] = useState(false)
   const [autoInstall, setAutoInstall] = useState(false)
   const [apkPath, setApkPath] = useState('')
@@ -129,9 +132,9 @@ export function ConnectionPanel() {
     setEnabling(true)
     try {
       const message = await enableWirelessTCPIP(port)
-      toast.success('Wireless mode enabled', { description: message })
+      toast.success(t('connection.toastWirelessEnabled'), { description: message })
     } catch (e) {
-      toast.error('Could not enable wireless mode', {
+      toast.error(t('connection.toastWirelessEnableFailed'), {
         description: e instanceof Error ? e.message : String(e),
       })
     } finally {
@@ -144,7 +147,7 @@ export function ConnectionPanel() {
     setInstalling(true)
     try {
       const message = await installPackageToSerial(address, apkPath.trim(), true)
-      toast.success('APK installed', { description: message })
+      toast.success(t('connection.toastApkInstalled'), { description: message })
     } catch (e) {
       setInstallFailure({
         address,
@@ -161,7 +164,7 @@ export function ConnectionPanel() {
     setInstalling(true)
     try {
       const message = await installPackageToSerial(address, apkPath.trim(), false)
-      toast.success('APK installed', { description: message })
+      toast.success(t('connection.toastApkInstalled'), { description: message })
       setInstallFailure(null)
     } catch (e) {
       setInstallFailure({
@@ -184,7 +187,7 @@ export function ConnectionPanel() {
     try {
       await saveWirelessHistory(next)
     } catch (e) {
-      toast.error('Could not save device', {
+      toast.error(t('connection.toastCouldNotSaveDevice'), {
         description: e instanceof Error ? e.message : String(e),
       })
     }
@@ -192,26 +195,26 @@ export function ConnectionPanel() {
 
   const handleConnect = async () => {
     if (!ip) {
-      toast.error('IP address is required')
+      toast.error(t('connection.toastIpRequired'))
       return
     }
     setConnecting(true)
     try {
       if (autoPort) {
         const result = await connectWirelessAutoPort(ip.trim(), usbSerial)
-        toast.success('Device connected', { description: result.message })
+        toast.success(t('connection.toastConnected'), { description: result.message })
         setPort(String(result.port))
         await rememberDevice(result.address)
         await maybeAutoInstall(result.address)
       } else {
         const address = `${ip.trim()}:${port.trim()}`
         const message = await connectWireless(address)
-        toast.success('Device connected', { description: message })
+        toast.success(t('connection.toastConnected'), { description: message })
         await rememberDevice(address)
         await maybeAutoInstall(address)
       }
     } catch (e) {
-      toast.error('Connection failed', {
+      toast.error(t('connection.toastConnectionFailed'), {
         description: e instanceof Error ? e.message : String(e),
       })
     } finally {
@@ -221,16 +224,16 @@ export function ConnectionPanel() {
 
   const handleDisconnect = async () => {
     if (!ip) {
-      toast.error('IP address is required')
+      toast.error(t('connection.toastIpRequired'))
       return
     }
     setDisconnecting(true)
     try {
       const address = `${ip.trim()}:${port.trim()}`
       const message = await disconnectWireless(address)
-      toast.success('Device disconnected', { description: message })
+      toast.success(t('connection.toastDisconnected'), { description: message })
     } catch (e) {
-      toast.error('Disconnection failed', {
+      toast.error(t('connection.toastDisconnectionFailed'), {
         description: e instanceof Error ? e.message : String(e),
       })
     } finally {
@@ -242,9 +245,9 @@ export function ConnectionPanel() {
     setBackingToUsb(true)
     try {
       const message = await backToUSBWireless(wirelessSerial)
-      toast.success('Back to USB', { description: message })
+      toast.success(t('connection.toastBackToUsb'), { description: message })
     } catch (e) {
-      toast.error('Could not switch back to USB', {
+      toast.error(t('connection.toastBackToUsbFailed'), {
         description: e instanceof Error ? e.message : String(e),
       })
     } finally {
@@ -270,7 +273,7 @@ export function ConnectionPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <HStack gap={2} vAlign="center">
             <IconWifi size={18} stroke={1.75} className="text-[var(--color-text-secondary)]" />
-            <Heading level={2} weight="semibold">Wireless connection</Heading>
+            <Heading level={2} weight="semibold">{t('connection.wirelessConnection')}</Heading>
           </HStack>
 
           <HStack gap={2} vAlign="center" wrap="wrap">
@@ -279,23 +282,23 @@ export function ConnectionPanel() {
             <SegmentedControl
               value={autoPort ? 'auto' : 'manual'}
               onChange={(value) => setAutoPort(value === 'auto')}
-              label="Connection mode"
+              label={t('connection.connectionMode')}
               isDisabled={busy}
             >
-              <SegmentedControlItem value="auto" label="一键连接" />
-              <SegmentedControlItem value="manual" label="手动连接" />
+              <SegmentedControlItem value="auto" label={t('connection.oneClick')} />
+              <SegmentedControlItem value="manual" label={t('connection.manual')} />
             </SegmentedControl>
 
           {history.length > 0 && (
             // shortcut: native select, Astryx Selector uses popover positioning that is unreliable in WebKitGTK.
             <select
-              aria-label="Saved wireless devices"
+              aria-label={t('connection.savedDevices')}
               value={selectedAddress}
               onChange={(event) => loadSaved(event.target.value)}
               disabled={busy}
               className="h-9 max-w-[220px] rounded-lg bg-[var(--color-surface-inset)] px-2.5 text-[14px] text-[var(--color-text-primary)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
             >
-              <option value="">Saved devices</option>
+              <option value="">{t('connection.savedDevices')}</option>
               {history.map((entry) => (
                 <option key={entry.address} value={entry.address}>
                   {entry.name} ({entry.address})
@@ -306,143 +309,144 @@ export function ConnectionPanel() {
           </HStack>
         </div>
 
-        <VStack gap={3}>
+        {/* One shared grid for the whole form so every box aligns:
+            column 1 is the flexible input column (Device IP / Name share
+            it, same width and left edge); columns 2-3 are equal action
+            columns (Port / Connect / Disconnect / Back to USB all share
+            these widths). */}
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_148px_148px]">
+          <TextInput
+            label={t('connection.deviceIp')}
+            placeholder={t('connection.deviceIpPlaceholder')}
+            value={ip}
+            onChange={(value) => {
+              setIp(value)
+              setSelectedAddress('')
+            }}
+            isDisabled={busy}
+            size="lg"
+          />
           {autoPort ? (
-            <>
-              {/* One-click mode: port is derived from the IP, no Port box and
-                  no Activate TCP/IP (the connect flow enables the listener). */}
-              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-                <TextInput
-                  label="Device IP"
-                  placeholder="Device IP (e.g. 192.168.1.5)"
-                  value={ip}
-                  onChange={(value) => {
-                    setIp(value)
-                    setSelectedAddress('')
-                  }}
-                  isDisabled={busy}
-                  size="lg"
-                />
-                <Button
-                  label="Connect"
-                  icon={<IconWifi size={16} stroke={1.75} />}
-                  variant="primary"
-                  size="lg"
-                  isLoading={connecting || installing}
-                  isDisabled={busy || !ip}
-                  onClick={handleConnect}
-                />
-              </div>
-
-              <Text type="body" color="secondary">
-                Auto port: 9900 + IP last octet{computedPort ? ` (this IP → ${computedPort})` : ''},
-                retries next 3 ports and enables the listener automatically.
-              </Text>
-            </>
+            /* One-click mode: port is derived from the IP, no Port box and
+               no Activate TCP/IP (the connect flow enables the listener).
+               Connect spans both action columns so it stays prominent. */
+            <Button
+              label={t('connection.connect')}
+              icon={<IconWifi size={16} stroke={1.75} />}
+              variant="primary"
+              size="lg"
+              className="w-full sm:col-span-2"
+              isLoading={connecting || installing}
+              isDisabled={busy || !ip}
+              onClick={handleConnect}
+            />
           ) : (
             <>
-              {/* Manual mode: fixed port, listener enabled via Activate TCP/IP. */}
-              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_110px_auto]">
-                <TextInput
-                  label="Device IP"
-                  placeholder="Device IP (e.g. 192.168.1.5)"
-                  value={ip}
-                  onChange={(value) => {
-                    setIp(value)
-                    setSelectedAddress('')
-                  }}
-                  isDisabled={busy}
-                  size="lg"
-                />
-                <TextInput
-                  label="Port"
-                  placeholder="5555"
-                  value={port}
-                  onChange={setPort}
-                  isDisabled={busy}
-                  size="lg"
-                />
-                <Button
-                  label="Connect IP"
-                  icon={<IconWifi size={16} stroke={1.75} />}
-                  variant="primary"
-                  size="lg"
-                  isLoading={connecting || installing}
-                  isDisabled={busy || !ip}
-                  onClick={handleConnect}
-                />
-              </div>
+              <TextInput
+                label={t('connection.port')}
+                placeholder="5555"
+                value={port}
+                onChange={setPort}
+                isDisabled={busy}
+                size="lg"
+              />
+              <Button
+                label={t('connection.connectIp')}
+                icon={<IconWifi size={16} stroke={1.75} />}
+                variant="primary"
+                size="lg"
+                className="w-full"
+                isLoading={connecting || installing}
+                isDisabled={busy || !ip}
+                onClick={handleConnect}
+              />
+            </>
+          )}
 
-              <div className="flex flex-wrap items-end gap-3">
+          {autoPort ? (
+            <div className="sm:col-span-3">
+              <Text type="body" color="secondary">
+                {t('connection.autoPortHint', {
+                  derived: computedPort ? t('connection.autoPortDerived', { port: computedPort }) : '',
+                })}
+              </Text>
+            </div>
+          ) : (
+            <>
+              {/* Manual mode: listener enabled via Activate TCP/IP, aligned
+                  under the Port + Connect columns. */}
+              <div className="sm:col-start-2 sm:col-span-2">
                 <Button
-                  label="Activate TCP/IP"
+                  label={t('connection.activateTcpip')}
                   icon={<IconUsb size={16} stroke={1.75} />}
                   variant="secondary"
+                  size="lg"
+                  className="w-full"
                   isLoading={enabling}
                   isDisabled={!hasUsbDevice}
                   onClick={handleEnable}
                 />
               </div>
-
-              <Text type="body" color="secondary">
-                Activate TCP/IP enables the wireless listener on port {port.trim() || '5555'} while connected by cable.
-              </Text>
+              <div className="sm:col-span-3">
+                <Text type="body" color="secondary">
+                  {t('connection.tcpipHint', { port: port.trim() || '5555' })}
+                </Text>
+              </div>
             </>
           )}
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {/* Common to both modes: saved-device name + disconnect actions. */}
+          <TextInput
+            label={t('connection.name')}
+            placeholder={t('connection.deviceNameOptional')}
+            value={deviceName}
+            onChange={setDeviceName}
+            isDisabled={busy}
+            size="lg"
+          />
+          <Button
+            label={t('connection.disconnect')}
+            icon={<IconPlugConnected size={16} stroke={1.75} />}
+            variant="secondary"
+            size="lg"
+            className="w-full"
+            isLoading={disconnecting}
+            isDisabled={busy || !ip}
+            onClick={handleDisconnect}
+          />
+          <Button
+            label={t('connection.backToUsb')}
+            icon={<IconUsb size={16} stroke={1.75} />}
+            variant="secondary"
+            size="lg"
+            className="w-full"
+            isLoading={backingToUsb}
+            isDisabled={busy || (!wirelessSerial && !hasUsbDevice)}
+            onClick={handleBackToUsb}
+          />
+
+          <div className="sm:col-span-3">
             <CheckboxInput
               value={autoInstall}
               onChange={setAutoInstall}
-              size="sm"
-              label="Install APK after connecting"
+              label={t('connection.installApkAfterConnecting')}
               isDisabled={busy}
             />
           </div>
 
           {autoInstall && (
-            <TextInput
-              label="APK path"
-              placeholder="APK path (e.g. E:\ShowPattern\app.apk)"
-              value={apkPath}
-              onChange={setApkPath}
-              isDisabled={busy}
-              size="lg"
-            />
-          )}
-
-          {/* Common to both modes: saved-device name + disconnect actions. */}
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-[180px] flex-1">
+            <div className="sm:col-span-3">
               <TextInput
-                label="Name"
-                placeholder="Device name (optional)"
-                value={deviceName}
-                onChange={setDeviceName}
+                label={t('connection.apkPath')}
+                placeholder={t('connection.apkPathPlaceholder')}
+                value={apkPath}
+                onChange={setApkPath}
                 isDisabled={busy}
                 size="lg"
               />
             </div>
-            <HStack gap={2} className="shrink-0" wrap="wrap">
-              <Button
-                label="Disconnect"
-                icon={<IconPlugConnected size={16} stroke={1.75} />}
-                variant="secondary"
-                isLoading={disconnecting}
-                isDisabled={busy || !ip}
-                onClick={handleDisconnect}
-              />
-              <Button
-                label="Back to USB"
-                icon={<IconUsb size={16} stroke={1.75} />}
-                variant="secondary"
-                isLoading={backingToUsb}
-                isDisabled={busy || (!wirelessSerial && !hasUsbDevice)}
-                onClick={handleBackToUsb}
-              />
-            </HStack>
-          </div>
-        </VStack>
+          )}
+        </div>
       </VStack>
 
       <Dialog
@@ -467,13 +471,12 @@ export function ConnectionPanel() {
               className="min-w-0 flex-1 space-y-1.5 text-left"
               title={
                 <span className="block whitespace-normal text-[20px] font-bold leading-snug tracking-tight text-[var(--color-text-primary)]">
-                  APK install failed
+                  {t('connection.apkInstallFailed')}
                 </span>
               }
               subtitle={
                 <span className="block whitespace-normal break-words text-[14px] leading-relaxed text-[var(--color-text-secondary)]">
-                  If the error says the signatures do not match, uninstall the old version
-                  first, then reinstall.
+                  {t('connection.apkInstallFailedHint')}
                 </span>
               }
             />
@@ -482,7 +485,7 @@ export function ConnectionPanel() {
           <div className="space-y-4 px-7 py-5">
             <div className="rounded-xl bg-[var(--color-background-muted)]/50 px-4 py-2.5">
               <p className="text-[12px] font-medium uppercase tracking-wide text-[var(--color-text-secondary)]">
-                Install error
+                {t('connection.installError')}
               </p>
               <code className="mt-1 block break-all font-mono text-[13px] text-[var(--color-text-primary)]">
                 {installFailure?.error}
@@ -496,7 +499,7 @@ export function ConnectionPanel() {
               className="h-11 rounded-xl px-5 text-[14px] font-semibold"
               onClick={() => setInstallFailure(null)}
               isDisabled={installing}
-              label="Dismiss"
+              label={t('common.dismiss')}
             />
             <Button
               variant="primary"
@@ -504,7 +507,7 @@ export function ConnectionPanel() {
               icon={<IconDownload size={16} stroke={1.75} />}
               isLoading={installing}
               onClick={handleReinstall}
-              label="Reinstall"
+              label={t('common.reinstall')}
             />
           </div>
         </motion.div>

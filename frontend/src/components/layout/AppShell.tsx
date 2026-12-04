@@ -7,6 +7,7 @@ import { getSetupState } from '@/services/binaryService'
 import { getAppConfig } from '@/services/settingsService'
 import { useUIStore } from '@/stores/useUIStore'
 import { useDeviceSync } from '@/hooks/useDeviceSync'
+import { normalizeLanguage, useI18nStore, useT, type TranslationKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 const CommandPalette = lazy(() =>
@@ -14,12 +15,13 @@ const CommandPalette = lazy(() =>
 )
 
 function StartupLoader() {
+  const t = useT()
   return (
     <div className="flex h-screen items-center justify-center bg-background text-foreground">
       <div className="flex flex-col items-center gap-3">
         <img src="/logo.webp" alt="ADBKit" className="h-12 w-12 object-contain opacity-80" />
         <div className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary motion-reduce:animate-none" />
-        <span className="text-xs text-muted-foreground">Loading…</span>
+        <span className="text-xs text-muted-foreground">{t('common.loading')}</span>
       </div>
     </div>
   )
@@ -30,26 +32,32 @@ function DeviceSync() {
   return null
 }
 
+const ROUTE_TITLE_KEYS: Partial<Record<string, TranslationKey>> = {
+  '/': 'nav.dashboard',
+  '/devices': 'nav.devices',
+  '/files': 'nav.files',
+  '/terminal': 'nav.terminal',
+  '/scrcpy': 'nav.scrcpy',
+  '/settings': 'nav.settings',
+}
+
+// Hidden pages keep their English window titles.
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'Dashboard',
-  '/devices': 'Devices',
   '/apps': 'Apps',
-  '/files': 'Files',
   '/flasher': 'Flasher',
-  '/terminal': 'Terminal',
-  '/scrcpy': 'Scrcpy',
-  '/settings': 'Settings',
 }
 
 // Mirror the OS window title onto the current menu position, e.g.
 // "Devices". document.title alone does not reach the native window in
 // WebKitGTK, so drive Window.SetTitle directly.
 function useRouteTitle(pathname: string) {
+  const t = useT()
   useEffect(() => {
-    const title = ROUTE_TITLES[pathname] ?? 'Dashboard'
+    const key = ROUTE_TITLE_KEYS[pathname]
+    const title = key ? t(key) : (ROUTE_TITLES[pathname] ?? t('nav.dashboard'))
     document.title = title
     Window.SetTitle(title)
-  }, [pathname])
+  }, [pathname, t])
 }
 
 export function AppShell() {
@@ -72,6 +80,7 @@ export function AppShell() {
         if (nextTheme !== currentTheme) {
           setUiTheme(nextTheme)
         }
+        useI18nStore.getState().setLanguage(normalizeLanguage(config.language))
         setSetupComplete(state.setupCompleted)
         setSetupChecked(true)
         setStartupLoading(false)

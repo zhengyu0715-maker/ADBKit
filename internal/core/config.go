@@ -15,6 +15,7 @@ type AppConfig struct {
 	ScrcpyPath           string                 `json:"scrcpy_path"`
 	SetupCompleted       bool                   `json:"setup_completed"`
 	Theme                string                 `json:"theme"`
+	Language             string                 `json:"language"`
 	BinaryVersions       map[string]string      `json:"binary_versions"`
 	DeviceNicknames      map[string]string      `json:"device_nicknames"`
 	WirelessHistory      []WirelessHistoryEntry `json:"wireless_history"`
@@ -62,6 +63,9 @@ const (
 	ThemeDark  = "dark"
 	ThemeLight = "light"
 
+	LanguageEN = "en"
+	LanguageZH = "zh"
+
 	DefaultLogcatBufferLimit    = 5000
 	DefaultTerminalMode         = "adb-shell"
 	DefaultDeviceRefreshSeconds = 8
@@ -71,6 +75,7 @@ const (
 func DefaultConfig() *AppConfig {
 	return &AppConfig{
 		Theme:                ThemeDark,
+		Language:             LanguageEN,
 		BinaryVersions:       make(map[string]string),
 		DeviceNicknames:      make(map[string]string),
 		WirelessHistory:      []WirelessHistoryEntry{},
@@ -102,6 +107,9 @@ func LoadConfig(dataDir string) (*AppConfig, error) {
 	}
 	if cfg.Theme == "" {
 		cfg.Theme = ThemeDark
+	}
+	if cfg.Language != LanguageEN && cfg.Language != LanguageZH {
+		cfg.Language = LanguageEN
 	}
 	if cfg.BinaryVersions == nil {
 		cfg.BinaryVersions = make(map[string]string)

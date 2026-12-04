@@ -116,6 +116,12 @@ func (a *App) UpdatePreferences(payload core.PreferencesPayload) (core.AppConfig
 		}
 		a.cfg.Theme = trimmed
 	}
+	if trimmed := strings.TrimSpace(strings.ToLower(payload.Language)); trimmed != "" {
+		if trimmed != core.LanguageEN && trimmed != core.LanguageZH {
+			return core.AppConfigSnapshot{}, core.NewOperationError("update_preferences", "invalid language value", payload.Language, false)
+		}
+		a.cfg.Language = trimmed
+	}
 	if payload.DeviceNicknames != nil {
 		a.cfg.DeviceNicknames = cloneStringMap(payload.DeviceNicknames)
 	}
@@ -165,6 +171,7 @@ func (a *App) GetRuntimeDiagnostics() core.RuntimeDiagnostics {
 		ManagedBinaryDir: managedBinaryDir,
 		SetupCompleted:   snapshot.SetupCompleted,
 		Theme:            snapshot.Theme,
+		Language:         snapshot.Language,
 		BinaryVersions:   cloneStringMap(snapshot.BinaryVersions),
 		Capabilities:     a.GetCapabilities(),
 	}
@@ -180,6 +187,7 @@ func (a *App) snapshotConfigLocked() core.AppConfigSnapshot {
 		ScrcpyPath:           a.cfg.ScrcpyPath,
 		SetupCompleted:       a.cfg.SetupCompleted,
 		Theme:                a.cfg.Theme,
+		Language:             a.cfg.Language,
 		BinaryVersions:       cloneStringMap(a.cfg.BinaryVersions),
 		DeviceNicknames:      cloneStringMap(a.cfg.DeviceNicknames),
 		LogcatBufferLimit:    a.cfg.LogcatBufferLimit,

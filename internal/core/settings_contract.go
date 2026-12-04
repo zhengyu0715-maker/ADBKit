@@ -45,6 +45,7 @@ func DefaultScrcpyOptions() ScrcpyOptions {
 
 type PreferencesPayload struct {
 	Theme                string            `json:"theme"`
+	Language             string            `json:"language"`
 	DeviceNicknames      map[string]string `json:"device_nicknames"`
 	LogcatBufferLimit    int               `json:"logcat_buffer_limit"`
 	ScrcpyPresets        []ScrcpyPreset    `json:"scrcpy_presets"`
@@ -60,6 +61,7 @@ type AppConfigSnapshot struct {
 	ScrcpyPath           string            `json:"scrcpy_path"`
 	SetupCompleted       bool              `json:"setup_completed"`
 	Theme                string            `json:"theme"`
+	Language             string            `json:"language"`
 	BinaryVersions       map[string]string `json:"binary_versions"`
 	DeviceNicknames      map[string]string `json:"device_nicknames"`
 	LogcatBufferLimit    int               `json:"logcat_buffer_limit"`
@@ -86,6 +88,7 @@ type RuntimeDiagnostics struct {
 	ManagedBinaryDir string            `json:"managed_binary_dir"`
 	SetupCompleted   bool              `json:"setup_completed"`
 	Theme            string            `json:"theme"`
+	Language         string            `json:"language"`
 	BinaryVersions   map[string]string `json:"binary_versions"`
 	Capabilities     map[string]bool   `json:"capabilities"`
 }
