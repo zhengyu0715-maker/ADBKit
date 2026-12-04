@@ -4,5 +4,7 @@
 export type {
     BatCommandResult,
     BatEntry,
-    BatRunResult
+    BatGroup,
+    BatRunResult,
+    BatTabView
 } from "./models.js";

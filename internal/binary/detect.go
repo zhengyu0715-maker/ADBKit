@@ -28,6 +28,18 @@ func (bs *Service) Detect(name string, configPath string) *BinaryInfo {
 		info = resolved
 	}
 
+	// The scrcpy copy bundled next to the executable is the default when
+	// no explicit path is configured. Only scrcpy resolves from the
+	// bundle — the adb.exe shipped inside it is never auto-selected.
+	if name == BinaryNameScrcpy {
+		if bundled := core.BundledScrcpyPath(); bundled != "" {
+			resolved := bs.resolveCandidate(name, bundled, "bundled", false)
+			if resolved.Status == BinaryReady {
+				return resolved
+			}
+		}
+	}
+
 	if path, err := exec.LookPath(core.BinaryExecutableName(name)); err == nil {
 		resolved := bs.resolveCandidate(name, path, "system-path", false)
 		if resolved.Status == BinaryReady {
@@ -186,6 +198,12 @@ func (bs *Service) DetectAllCandidates(name string, configPath string) []BinaryI
 
 	if configPath != "" {
 		addIfValid(bs.resolveCandidate(name, configPath, "config", true))
+	}
+
+	if name == BinaryNameScrcpy {
+		if bundled := core.BundledScrcpyPath(); bundled != "" {
+			addIfValid(bs.resolveCandidate(name, bundled, "bundled", false))
+		}
 	}
 
 	if path, err := exec.LookPath(core.BinaryExecutableName(name)); err == nil {

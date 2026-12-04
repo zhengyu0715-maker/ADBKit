@@ -23,6 +23,14 @@ export interface BatEntry {
 }
 
 /**
+ * BatGroup is one named bucket of dispatch buttons inside a tab.
+ */
+export interface BatGroup {
+    "name": string;
+    "entries": BatEntry[] | null;
+}
+
+/**
  * BatRunResult is the outcome of dispatching one .bat file: every adb
  * line runs in order against the selected device; Success is true only
  * when every command exited with code 0.
@@ -31,4 +39,14 @@ export interface BatRunResult {
     "name": string;
     "success": boolean;
     "results": BatCommandResult[] | null;
+}
+
+/**
+ * BatTabView is one imported tab with its buttons resolved, grouped and
+ * sorted for display.
+ */
+export interface BatTabView {
+    "id": string;
+    "name": string;
+    "groups": BatGroup[] | null;
 }

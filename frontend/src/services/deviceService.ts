@@ -19,10 +19,10 @@ import {
   GetDisplayStatus,
   SetColorMode,
   SetRefreshRateOverlay,
+  VivoRoot,
+  GetRootStatus,
   GetAutoInstallSettings,
   SaveAutoInstallSettings,
-  GetColorModeCommands,
-  SaveColorModeCommands,
   GetDeviceNicknames,
   SetDeviceNickname,
   ClearDeviceNickname,
@@ -30,11 +30,11 @@ import {
 import type {
   AutoConnectResult,
   AutoInstallSettings,
-  ColorModeCommands,
   DeviceSummary,
   DeviceInfo,
   DeviceMode,
   DisplayStatus,
+  RootStatus,
   PerformanceSnapshot,
   DeviceNicknames,
   WirelessHistoryEntry,
@@ -128,15 +128,13 @@ export async function saveAutoInstallSettings(
   await SaveAutoInstallSettings(settings as never)
 }
 
-export async function getColorModeCommands(): Promise<ColorModeCommands> {
-  const raw = await GetColorModeCommands()
-  return raw as unknown as ColorModeCommands
+export async function vivoRoot(serial: string): Promise<string> {
+  return VivoRoot(serial)
 }
 
-export async function saveColorModeCommands(
-  commands: ColorModeCommands,
-): Promise<void> {
-  await SaveColorModeCommands(commands as never)
+export async function getRootStatus(serial: string): Promise<RootStatus> {
+  const raw = await GetRootStatus(serial)
+  return raw as unknown as RootStatus
 }
 
 export async function enableWirelessTCPIP(

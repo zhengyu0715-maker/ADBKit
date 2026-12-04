@@ -25,10 +25,14 @@ import {
   IconTerminal2,
   IconFolderOpen,
   IconPlayerPlay,
-  IconRefresh,
   IconEye,
   IconWaveSine,
   IconAspectRatio,
+  IconShieldLock,
+  IconPencil,
+  IconTrash,
+  IconCheck,
+  IconX,
 } from '@tabler/icons-react'
 import { Button } from '@astryxdesign/core/Button'
 import { Heading } from '@astryxdesign/core/Heading'
@@ -36,22 +40,23 @@ import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
+import { TabList, Tab } from '@astryxdesign/core/TabList'
 import { useDevices } from '@/hooks/useDevices'
 import { useDisplayStatus } from '@/hooks/useDisplayStatus'
+import { useRootStatus } from '@/hooks/useRootStatus'
 import { useMetricsHistoryStore } from '@/stores/metricsHistoryStore'
 import {
   rebootDevice,
   takeDeviceScreenshot,
   setRefreshRateOverlay,
   setColorMode,
-  getColorModeCommands,
-  saveColorModeCommands,
+  vivoRoot,
 } from '@/services/deviceService'
-import { getBatFolder, saveBatFolder, listBatFiles, runBatFile } from '@/services/customCmdService'
-import { selectSaveFile, selectDirectory } from '@/services/fileService'
+import { getBatTabs, addBatTab, renameBatTab, deleteBatTab, runBatFile } from '@/services/customCmdService'
+import { selectSaveFile, selectBatFiles } from '@/services/fileService'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
-import type { BatEntry, BatRunResult, DeviceInfo, PerformanceSnapshot } from '@/lib/types'
+import type { BatEntry, BatRunResult, BatTabView, DeviceInfo, PerformanceSnapshot } from '@/lib/types'
 
 interface DeviceInspectorProps {
   snapshot: PerformanceSnapshot | null
@@ -243,16 +248,21 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     activeSerial ?? '',
     deviceInfo?.state === 'device',
   )
+  const { status: rootStatus, refresh: refreshRootStatus } = useRootStatus(
+    activeSerial ?? '',
+    deviceInfo?.state === 'device',
+  )
   const [busy, setBusy] = useState(false)
   const [showAllSpecs, setShowAllSpecs] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
   const [overlayOn, setOverlayOn] = useState(false)
-  const [colorReadCommand, setColorReadCommand] = useState('')
-  const [colorSetCommand, setColorSetCommand] = useState('')
   const [colorBusy, setColorBusy] = useState(false)
-  const [batFolder, setBatFolder] = useState('')
-  const [batEntries, setBatEntries] = useState<BatEntry[]>([])
-  const [batLoading, setBatLoading] = useState(false)
+  const [rootBusy, setRootBusy] = useState(false)
+  const [batTabs, setBatTabs] = useState<BatTabView[]>([])
+  const [activeBatTabId, setActiveBatTabId] = useState('')
+  const [batImporting, setBatImporting] = useState(false)
+  const [renamingTab, setRenamingTab] = useState(false)
+  const [tabNameDraft, setTabNameDraft] = useState('')
   const [runningBat, setRunningBat] = useState<string | null>(null)
   const [batOutput, setBatOutput] = useState<BatRunResult | null>(null)
   void monitorError
@@ -260,23 +270,11 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
 
   useEffect(() => {
     let cancelled = false
-    void getColorModeCommands()
-      .then((commands) => {
+    void getBatTabs()
+      .then((tabs) => {
         if (cancelled) return
-        setColorReadCommand(commands.read_command)
-        setColorSetCommand(commands.set_command)
-      })
-      .catch(() => {})
-    void getBatFolder()
-      .then(async (folder) => {
-        if (cancelled || !folder) return
-        setBatFolder(folder)
-        try {
-          const entries = await listBatFiles(folder)
-          if (!cancelled) setBatEntries(entries)
-        } catch {
-          // Folder may have moved; the user can pick it again.
-        }
+        setBatTabs(tabs)
+        if (tabs.length > 0) setActiveBatTabId(tabs[0].id)
       })
       .catch(() => {})
     return () => {
@@ -377,46 +375,65 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     }
   }
 
-  async function handleSaveColorCommands() {
-    setColorBusy(true)
+  async function handleVivoRoot() {
+    if (!activeSerial) return
+    setRootBusy(true)
     try {
-      await saveColorModeCommands({ read_command: colorReadCommand, set_command: colorSetCommand })
-      toast.success('Color mode commands saved')
-      void refreshDisplayStatus()
+      const message = await vivoRoot(activeSerial)
+      toast.success('adb vivoroot executed', { description: message })
+      void refreshRootStatus()
+      void refreshDevices()
     } catch (e) {
-      toast.error('Could not save commands', { description: e instanceof Error ? e.message : String(e) })
+      toast.error('adb vivoroot failed', { description: e instanceof Error ? e.message : String(e) })
     } finally {
-      setColorBusy(false)
+      setRootBusy(false)
     }
   }
 
-  async function loadBatEntries(folder: string) {
-    if (!folder.trim()) {
-      setBatEntries([])
-      return
-    }
-    setBatLoading(true)
-    try {
-      const entries = await listBatFiles(folder.trim())
-      setBatEntries(entries)
-    } catch (e) {
-      toast.error('Could not read folder', { description: e instanceof Error ? e.message : String(e) })
-    } finally {
-      setBatLoading(false)
-    }
-  }
+  const activeBatTab = batTabs.find((tab) => tab.id === activeBatTabId) ?? batTabs[0]
 
-  async function handleChooseFolder() {
-    const folder = await selectDirectory()
-    if (!folder.trim()) return
-    setBatFolder(folder)
+  async function handleImportBatFiles() {
+    const files = await selectBatFiles()
+    if (files.length === 0) return
+    setBatImporting(true)
     setBatOutput(null)
     try {
-      await saveBatFolder(folder)
-    } catch {
-      // Non-fatal: listing still works for this session.
+      const tab = await addBatTab(files)
+      setBatTabs((prev) => [...prev, tab])
+      setActiveBatTabId(tab.id)
+      setRenamingTab(false)
+      toast.success('Commands imported', { description: `Tab "${tab.name}" created` })
+    } catch (e) {
+      toast.error('Import failed', { description: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setBatImporting(false)
     }
-    void loadBatEntries(folder)
+  }
+
+  async function handleRenameBatTab() {
+    if (!activeBatTab || !tabNameDraft.trim()) return
+    try {
+      await renameBatTab(activeBatTab.id, tabNameDraft.trim())
+      setBatTabs((prev) => prev.map((tab) => (tab.id === activeBatTab.id ? { ...tab, name: tabNameDraft.trim() } : tab)))
+      setRenamingTab(false)
+    } catch (e) {
+      toast.error('Rename failed', { description: e instanceof Error ? e.message : String(e) })
+    }
+  }
+
+  async function handleDeleteBatTab() {
+    if (!activeBatTab) return
+    try {
+      await deleteBatTab(activeBatTab.id)
+      const remaining = batTabs.filter((tab) => tab.id !== activeBatTab.id)
+      setBatTabs(remaining)
+      setActiveBatTabId(remaining[0]?.id ?? '')
+      setRenamingTab(false)
+      setBatOutput(null)
+      toast.success('Tab deleted', { description: `"${activeBatTab.name}" removed` })
+    } catch (e) {
+      toast.error('Delete failed', { description: e instanceof Error ? e.message : String(e) })
+    }
   }
 
   async function handleRunBat(entry: BatEntry) {
@@ -465,6 +482,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
           ))}
           <Button label="Screenshot" icon={<IconCamera size={16} stroke={1.75} />} variant="secondary" onClick={handleScreenshot} isDisabled={busy} />
           <Button label="Refresh overlay" icon={<IconGauge size={16} stroke={1.75} />} variant="secondary" onClick={handleOverlayToggle} isDisabled={busy} />
+          <Button label="Root" icon={<IconShieldLock size={16} stroke={1.75} />} variant="secondary" onClick={handleVivoRoot} isLoading={rootBusy} isDisabled={busy || rootBusy} />
         </HStack>
       </div>
 
@@ -519,7 +537,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
               <IconDeviceMobile size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
               <Heading level={2} weight="semibold">Display</Heading>
             </HStack>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               <StatCard
                 label="Refresh rate"
                 value={displayStatus && displayStatus.refreshRateHz > 0 ? `${Math.round(displayStatus.refreshRateHz)} Hz` : '—'}
@@ -540,63 +558,36 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
                 value={serial.includes(':') ? serial : `USB · ${deviceInfo?.state ?? '—'}`}
                 icon={<IconWifi size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               />
+              <StatCard
+                label="Root"
+                value={rootStatus ? (rootStatus.rooted ? 'Rooted' : 'Not rooted') : '—'}
+                icon={<IconShieldLock size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
+              />
             </div>
 
             <div className="m3-inset flex flex-col gap-3 p-4">
               <HStack gap={2} vAlign="center" wrap="wrap">
                 <IconPalette size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
                 <Text type="body" color="secondary">Color mode</Text>
-                <Text type="body" weight="semibold">{displayStatus?.colorMode || '—'}</Text>
+                <Text type="body" weight="semibold">{displayStatus?.colorMode || 'Unknown'}</Text>
                 <HStack gap={2} className="ml-auto" wrap="wrap">
                   {[
-                    { mode: 'standard', label: 'Standard' },
-                    { mode: 'vivid', label: 'Vivid' },
-                    { mode: 'natural', label: 'Natural' },
+                    { mode: '0', label: 'Natural' },
+                    { mode: '1', label: 'Professional' },
+                    { mode: '2', label: 'Vivid' },
                   ].map(({ mode, label }) => (
                     <Button
                       key={mode}
                       label={label}
-                      variant="secondary"
+                      variant={displayStatus?.colorModeValue === Number(mode) ? 'primary' : 'secondary'}
                       size="sm"
                       isLoading={colorBusy}
-                      isDisabled={colorBusy || !displayStatus?.colorModeConfigured}
+                      isDisabled={colorBusy}
                       onClick={() => handleColorMode(mode)}
                     />
                   ))}
                 </HStack>
               </HStack>
-              {!displayStatus?.colorModeConfigured && (
-                <Text type="body" color="secondary">
-                  Color mode command not configured — fill in the read/set commands below.
-                </Text>
-              )}
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-                <TextInput
-                  label="Read command"
-                  placeholder="e.g. settings get system color_mode"
-                  value={colorReadCommand}
-                  onChange={setColorReadCommand}
-                  isDisabled={colorBusy}
-                  size="lg"
-                />
-                <TextInput
-                  label="Set command ({mode} placeholder)"
-                  placeholder="e.g. settings put system color_mode {mode}"
-                  value={colorSetCommand}
-                  onChange={setColorSetCommand}
-                  isDisabled={colorBusy}
-                  size="lg"
-                />
-                <div className="flex items-end">
-                  <Button
-                    label="Save commands"
-                    variant="secondary"
-                    isLoading={colorBusy}
-                    isDisabled={colorBusy}
-                    onClick={handleSaveColorCommands}
-                  />
-                </div>
-              </div>
             </div>
           </VStack>
         </div>
@@ -605,64 +596,113 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
       {snapshot && (
         <div className="m3-surface p-5">
           <VStack gap={4}>
-            <HStack gap={2} vAlign="center">
+            <HStack gap={2} vAlign="center" wrap="wrap">
               <IconTerminal2 size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
               <Heading level={2} weight="semibold">Custom commands</Heading>
-            </HStack>
-
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="min-w-[220px] flex-1">
-                <TextInput
-                  label="Import folder (.bat files)"
-                  placeholder="Folder with .bat command files"
-                  value={batFolder}
-                  onChange={setBatFolder}
-                  isDisabled={batLoading}
-                  size="lg"
-                />
-              </div>
-              <HStack gap={2} className="shrink-0">
+              <HStack gap={2} className="ml-auto" wrap="wrap">
                 <Button
-                  label="Choose folder"
+                  label="Import .bat files"
                   icon={<IconFolderOpen size={16} stroke={1.75} />}
                   variant="secondary"
-                  isDisabled={batLoading}
-                  onClick={handleChooseFolder}
+                  size="sm"
+                  isLoading={batImporting}
+                  isDisabled={batImporting}
+                  onClick={handleImportBatFiles}
                 />
-                <Button
-                  label="Refresh"
-                  icon={<IconRefresh size={16} stroke={1.75} />}
-                  variant="secondary"
-                  isLoading={batLoading}
-                  isDisabled={batLoading || !batFolder.trim()}
-                  onClick={() => {
-                    void saveBatFolder(batFolder.trim()).catch(() => {})
-                    void loadBatEntries(batFolder)
-                  }}
-                />
+                {activeBatTab && !renamingTab && (
+                  <>
+                    <Button
+                      label="Rename tab"
+                      icon={<IconPencil size={16} stroke={1.75} />}
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setTabNameDraft(activeBatTab.name)
+                        setRenamingTab(true)
+                      }}
+                    />
+                    <Button
+                      label="Delete tab"
+                      icon={<IconTrash size={16} stroke={1.75} />}
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleDeleteBatTab}
+                    />
+                  </>
+                )}
               </HStack>
-            </div>
+            </HStack>
 
-            {batEntries.length === 0 ? (
+            {renamingTab && activeBatTab && (
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="min-w-[220px] flex-1">
+                  <TextInput
+                    label="Tab name"
+                    value={tabNameDraft}
+                    onChange={setTabNameDraft}
+                    size="lg"
+                  />
+                </div>
+                <HStack gap={2} className="shrink-0">
+                  <Button
+                    label="Save"
+                    icon={<IconCheck size={16} stroke={1.75} />}
+                    variant="secondary"
+                    isDisabled={!tabNameDraft.trim()}
+                    onClick={handleRenameBatTab}
+                  />
+                  <Button
+                    label="Cancel"
+                    icon={<IconX size={16} stroke={1.75} />}
+                    variant="ghost"
+                    onClick={() => setRenamingTab(false)}
+                  />
+                </HStack>
+              </div>
+            )}
+
+            {batTabs.length === 0 ? (
               <Text type="body" color="secondary">
-                {batFolder.trim()
-                  ? 'No .bat files found in this folder.'
-                  : 'Choose a folder — each .bat file becomes a button that dispatches its adb commands to the selected device.'}
+                Import .bat files — each import becomes a tab (one per phone model, for example), and each file becomes a button that dispatches its adb commands to the selected device.
               </Text>
             ) : (
-              <HStack gap={2} wrap="wrap">
-                {batEntries.map((entry) => (
-                  <Button
-                    key={entry.path}
-                    label={entry.name}
-                    icon={<IconPlayerPlay size={16} stroke={1.75} />}
-                    variant="secondary"
-                    isLoading={runningBat === entry.name}
-                    isDisabled={runningBat !== null || !activeSerial || entry.commandCount === 0}
-                    onClick={() => handleRunBat(entry)}
-                  />
+              <>
+                <TabList
+                  value={activeBatTab?.id ?? ''}
+                  onChange={(value) => {
+                    setActiveBatTabId(value)
+                    setRenamingTab(false)
+                    setBatOutput(null)
+                  }}
+                  size="sm"
+                >
+                  {batTabs.map((tab) => (
+                    <Tab key={tab.id} value={tab.id} label={tab.name} />
+                  ))}
+                </TabList>
+
+                {activeBatTab && activeBatTab.groups.length === 0 && (
+                  <Text type="body" color="secondary">No .bat files in this tab.</Text>
+                )}
+                {activeBatTab?.groups.map((group) => (
+                  <VStack key={group.name} gap={2}>
+                    <Text type="body" color="secondary">{group.name}</Text>
+                    <HStack gap={2} wrap="wrap">
+                      {group.entries.map((entry) => (
+                        <Button
+                          key={entry.path}
+                          label={entry.name}
+                          icon={<IconPlayerPlay size={16} stroke={1.75} />}
+                          variant="secondary"
+                          isLoading={runningBat === entry.name}
+                          isDisabled={runningBat !== null || !activeSerial || entry.commandCount === 0}
+                          onClick={() => handleRunBat(entry)}
+                        />
+                      ))}
+                    </HStack>
+                  </VStack>
                 ))}
-              </HStack>
+              </>
             )}
 
             {batOutput && (

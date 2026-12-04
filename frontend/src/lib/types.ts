@@ -149,7 +149,13 @@ export interface DisplayStatus {
   resolution: string
   screenState: string
   colorMode: string
-  colorModeConfigured: boolean
+  colorModeValue: number
+}
+
+export interface RootStatus {
+  serial: string
+  rooted: boolean
+  source: string
 }
 
 export interface AutoInstallSettings {
@@ -157,15 +163,21 @@ export interface AutoInstallSettings {
   apk_path: string
 }
 
-export interface ColorModeCommands {
-  read_command: string
-  set_command: string
-}
-
 export interface BatEntry {
   name: string
   path: string
   commandCount: number
+}
+
+export interface BatGroup {
+  name: string
+  entries: BatEntry[]
+}
+
+export interface BatTabView {
+  id: string
+  name: string
+  groups: BatGroup[]
 }
 
 export interface BatCommandResult {

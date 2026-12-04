@@ -16,6 +16,7 @@ import {
   SelectDirectory,
   SelectMultipleDirectories,
   SelectMultipleFiles,
+  SelectBatFiles,
   CancelFileTransfer,
   ListSdCards,
   UnblockPath,
@@ -64,6 +65,11 @@ export async function selectSaveFile(defaultFilename: string): Promise<string> {
 export async function selectMultipleFiles(): Promise<string[]> {
   const raw = await SelectMultipleFiles()
   return raw as unknown as string[]
+}
+
+export async function selectBatFiles(): Promise<string[]> {
+  const raw = await SelectBatFiles()
+  return (raw as unknown as string[]) ?? []
 }
 
 export async function selectDirectory(): Promise<string> {

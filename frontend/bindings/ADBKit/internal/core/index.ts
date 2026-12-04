@@ -9,7 +9,6 @@ export type {
     AppConfigSnapshot,
     AutoInstallSettings,
     BinaryInfo,
-    ColorModeCommands,
     PreferencesPayload,
     RuntimeDiagnostics,
     ScrcpyOptions,

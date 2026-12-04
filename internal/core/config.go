@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 )
 
 // AppConfig holds the persistent configuration for ADBKit.
@@ -29,15 +31,22 @@ type AppConfig struct {
 	AutoInstallEnabled bool   `json:"auto_install_enabled"`
 	AutoInstallAPKPath string `json:"auto_install_apk_path"`
 
-	// BatFolder is the folder whose .bat files become dispatch buttons.
+	// BatFolder is the legacy single-folder .bat import setting. It is
+	// migrated into BatTabs on load and no longer written by the UI.
 	BatFolder string `json:"bat_folder"`
 
-	// ColorModeReadCommand / ColorModeSetCommand are user-supplied shell
-	// commands for reading and switching the display color mode
-	// (standard / vivid / natural). Empty means "not configured yet".
-	// The set command may contain the placeholder {mode}.
-	ColorModeReadCommand string `json:"color_mode_read_command"`
-	ColorModeSetCommand  string `json:"color_mode_set_command"`
+	// BatTabs holds the imported .bat command sets, one tab per import
+	// batch (e.g. one tab per phone model).
+	BatTabs []BatTab `json:"bat_tabs"`
+}
+
+// BatTab is one imported set of .bat command files. Only file paths are
+// stored; contents are read live so edits to a .bat take effect without
+// re-importing.
+type BatTab struct {
+	ID    string   `json:"id"`
+	Name  string   `json:"name"`
+	Files []string `json:"files"`
 }
 
 // DefaultAutoInstallAPKPath is the ShowPattern build the auto-install step
@@ -72,6 +81,7 @@ func DefaultConfig() *AppConfig {
 		AutoRefreshDevices:   true,
 		DeviceRefreshSeconds: DefaultDeviceRefreshSeconds,
 		AutoInstallAPKPath:   DefaultAutoInstallAPKPath,
+		BatTabs:              []BatTab{},
 	}
 }
 
@@ -114,7 +124,44 @@ func LoadConfig(dataDir string) (*AppConfig, error) {
 	if cfg.DeviceRefreshSeconds <= 0 {
 		cfg.DeviceRefreshSeconds = DefaultDeviceRefreshSeconds
 	}
+	if cfg.BatTabs == nil {
+		cfg.BatTabs = []BatTab{}
+	}
+	migrateBatFolder(cfg)
 	return cfg, nil
+}
+
+// migrateBatFolder converts the legacy single-folder .bat import into one
+// BatTab named after the folder. It runs at most once per config: the
+// legacy field is cleared so a later save persists the migration and the
+// tab is not recreated after the user deletes it.
+func migrateBatFolder(cfg *AppConfig) {
+	if cfg.BatFolder == "" || len(cfg.BatTabs) > 0 {
+		return
+	}
+	entries, err := os.ReadDir(cfg.BatFolder)
+	if err != nil {
+		return
+	}
+	files := []string{}
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		if strings.HasSuffix(strings.ToLower(entry.Name()), ".bat") {
+			files = append(files, filepath.Join(cfg.BatFolder, entry.Name()))
+		}
+	}
+	if len(files) == 0 {
+		return
+	}
+	sort.Strings(files)
+	cfg.BatTabs = append(cfg.BatTabs, BatTab{
+		ID:    "tab-legacy",
+		Name:  filepath.Base(cfg.BatFolder),
+		Files: files,
+	})
+	cfg.BatFolder = ""
 }
 
 // SaveConfig persists the config to disk.
@@ -146,10 +193,40 @@ func GetBinaryPaths(cfg *AppConfig) func() BinaryPaths {
 		if fastboot == "" {
 			fastboot = BinaryNameFastboot
 		}
-		scrcpy := cfg.ScrcpyPath
-		if scrcpy == "" {
-			scrcpy = BinaryNameScrcpy
-		}
+		scrcpy := resolveScrcpyPath(cfg.ScrcpyPath)
 		return BinaryPaths{Adb: adb, Fastboot: fastboot, Scrcpy: scrcpy}
 	}
+}
+
+// resolveScrcpyPath picks the scrcpy executable: an explicit config path
+// wins, then the copy bundled next to the application executable
+// (<exe dir>/scrcpy/), then the bare name for PATH lookup.
+func resolveScrcpyPath(configured string) string {
+	if configured != "" {
+		return configured
+	}
+	if bundled := BundledScrcpyPath(); bundled != "" {
+		return bundled
+	}
+	return BinaryNameScrcpy
+}
+
+// BundledScrcpyPath returns the scrcpy executable shipped alongside the
+// application (<exe dir>/scrcpy/scrcpy[.exe]), or "" when no bundled copy
+// exists. The bundled folder also contains its own adb.exe; it is never
+// used as the default adb — only scrcpy is resolved from the bundle.
+func BundledScrcpyPath() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	return bundledScrcpyPathIn(filepath.Dir(exe))
+}
+
+func bundledScrcpyPathIn(exeDir string) string {
+	candidate := filepath.Join(exeDir, "scrcpy", BinaryExecutableName(BinaryNameScrcpy))
+	if _, err := os.Stat(candidate); err != nil {
+		return ""
+	}
+	return candidate
 }

@@ -53,16 +53,6 @@ export enum BinaryStatus {
     BinaryReady = "ready",
 };
 
-/**
- * ColorModeCommands holds the user-supplied shell commands for reading
- * and switching the display color mode. Empty strings mean the commands
- * have not been configured yet. The set command may contain {mode}.
- */
-export interface ColorModeCommands {
-    "read_command": string;
-    "set_command": string;
-}
-
 export interface PreferencesPayload {
     "theme": string;
     "device_nicknames": { [_ in string]?: string } | null;

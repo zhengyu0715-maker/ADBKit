@@ -24,8 +24,18 @@ export interface DisplayStatus {
      * "on" | "off" | ""
      */
     "screenState": string;
+
+    /**
+     * ColorMode is the Vivo display color mode label ("Natural",
+     * "Professional" or "Vivid"); empty means unknown.
+     */
     "colorMode": string;
-    "colorModeConfigured": boolean;
+
+    /**
+     * ColorModeValue is the raw vivo_display_color_mode value
+     * (0/1/2), or -1 when it could not be read.
+     */
+    "colorModeValue": number;
 }
 
 export interface Info {
@@ -79,6 +89,22 @@ export interface PerformanceSnapshot {
     "storageUsedBytes"?: number;
     "storageTotalBytes"?: number;
     "uptimeSeconds"?: number;
+}
+
+/**
+ * RootStatus is the result of probing the device shell for root access.
+ * It backs the Root card in the Devices status area and is separate from
+ * the getprop-based RootStatus shown in Specifications.
+ */
+export interface RootStatus {
+    "serial": string;
+    "rooted": boolean;
+
+    /**
+     * Source says how root was confirmed: "shell" (adb shell id already
+     * runs as uid 0), "su" (su -c id), or "" when not rooted.
+     */
+    "source": string;
 }
 
 export enum State {

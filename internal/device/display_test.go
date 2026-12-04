@@ -90,17 +90,87 @@ func TestParseScreenState(t *testing.T) {
 	}
 }
 
-func newDisplayService(t *testing.T, adbPath string, readCmd string, setCmd string) *DisplayService {
+func newDisplayService(t *testing.T, adbPath string) *DisplayService {
 	t.Helper()
 	return NewDisplayService("", func() core.BinaryPaths {
 		return core.BinaryPaths{Adb: adbPath}
-	}, func() (string, string) { return readCmd, setCmd })
+	})
 }
 
-func TestSetColorMode_NotConfigured(t *testing.T) {
-	svc := newDisplayService(t, "adb", "", "")
-	if _, err := svc.SetColorMode(context.Background(), "serial", "vivid"); err == nil {
-		t.Fatal("expected error when set command is not configured")
+func TestParseVivoColorMode(t *testing.T) {
+	if value, ok := ParseVivoColorMode("2\n"); !ok || value != 2 {
+		t.Fatalf("ParseVivoColorMode(2) = %d, %v; want 2, true", value, ok)
+	}
+	if value, ok := ParseVivoColorMode("0"); !ok || value != 0 {
+		t.Fatalf("ParseVivoColorMode(0) = %d, %v; want 0, true", value, ok)
+	}
+	if _, ok := ParseVivoColorMode("null\n"); ok {
+		t.Fatal("ParseVivoColorMode(null) ok = true; want false")
+	}
+	if _, ok := ParseVivoColorMode(""); ok {
+		t.Fatal("ParseVivoColorMode(\"\") ok = true; want false")
+	}
+	if _, ok := ParseVivoColorMode("5\n"); ok {
+		t.Fatal("ParseVivoColorMode(5) ok = true; want false (out of range)")
+	}
+}
+
+func TestColorModeLabel(t *testing.T) {
+	if got := ColorModeLabel(0); got != "Natural" {
+		t.Fatalf("ColorModeLabel(0) = %q; want Natural", got)
+	}
+	if got := ColorModeLabel(1); got != "Professional" {
+		t.Fatalf("ColorModeLabel(1) = %q; want Professional", got)
+	}
+	if got := ColorModeLabel(2); got != "Vivid" {
+		t.Fatalf("ColorModeLabel(2) = %q; want Vivid", got)
+	}
+	if got := ColorModeLabel(3); got != "" {
+		t.Fatalf("ColorModeLabel(3) = %q; want empty", got)
+	}
+	if got := ColorModeLabel(-1); got != "" {
+		t.Fatalf("ColorModeLabel(-1) = %q; want empty", got)
+	}
+}
+
+func TestSetColorMode_InvalidMode(t *testing.T) {
+	svc := newDisplayService(t, "adb")
+	for _, mode := range []string{"", "vivid", "3", "-1"} {
+		if _, err := svc.SetColorMode(context.Background(), "serial", mode); err == nil {
+			t.Fatalf("expected error for mode %q", mode)
+		}
+	}
+}
+
+func TestSetColorMode_RunsVivoServiceCall(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell-script fake adb is POSIX only")
+	}
+
+	dir := t.TempDir()
+	adbPath := filepath.Join(dir, "adb")
+	logPath := filepath.Join(dir, "calls.log")
+	script := "#!/bin/sh\necho \"$@\" >> \"" + logPath + "\"\necho \"Result: Parcel(00000000 00000001 '........')\"\n"
+	if err := os.WriteFile(adbPath, []byte(script), 0o755); err != nil {
+		t.Fatalf("write fake adb: %v", err)
+	}
+
+	svc := newDisplayService(t, adbPath)
+	message, err := svc.SetColorMode(context.Background(), "serial", "2")
+	if err != nil {
+		t.Fatalf("SetColorMode failed: %v", err)
+	}
+	if message != "Color mode set to Vivid" {
+		t.Fatalf("message = %q; want %q", message, "Color mode set to Vivid")
+	}
+
+	log, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatalf("read call log: %v", err)
+	}
+	want := "-s serial shell service call vivo_color_manager_service 7 i32 2\n"
+	if string(log) != want {
+		t.Fatalf("calls = %q; want %q", string(log), want)
 	}
 }
 
@@ -117,7 +187,7 @@ func TestSetRefreshRateOverlay_RunsSurfaceFlinger(t *testing.T) {
 		t.Fatalf("write fake adb: %v", err)
 	}
 
-	svc := newDisplayService(t, adbPath, "", "")
+	svc := newDisplayService(t, adbPath)
 	if _, err := svc.SetRefreshRateOverlay(context.Background(), "serial", true); err != nil {
 		t.Fatalf("SetRefreshRateOverlay(show) failed: %v", err)
 	}
@@ -155,7 +225,7 @@ EOF
 		t.Fatalf("write fake adb: %v", err)
 	}
 
-	svc := newDisplayService(t, adbPath, "", "")
+	svc := newDisplayService(t, adbPath)
 	status, err := svc.GetDisplayStatus(context.Background(), "serial")
 	if err != nil {
 		t.Fatalf("GetDisplayStatus failed: %v", err)
@@ -169,11 +239,45 @@ EOF
 	if status.ScreenState != "on" {
 		t.Errorf("ScreenState = %q; want on", status.ScreenState)
 	}
-	if status.ColorModeConfigured {
-		t.Errorf("ColorModeConfigured = true; want false (no commands)")
+	if status.ColorMode != "" || status.ColorModeValue != -1 {
+		t.Errorf("ColorMode = %q/%d; want empty/-1 (no color section)", status.ColorMode, status.ColorModeValue)
 	}
-	if status.ColorMode != "" {
-		t.Errorf("ColorMode = %q; want empty", status.ColorMode)
+}
+
+func TestGetDisplayStatus_ParsesColorMode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell-script fake adb is POSIX only")
+	}
+
+	dir := t.TempDir()
+	adbPath := filepath.Join(dir, "adb")
+	script := `#!/bin/sh
+cat <<'EOF'
+refresh-rate: 120.000000
+---DISPLAY---
+DisplayDeviceInfo{"Built-in Screen": mRefreshRate=120.00001}
+---WM---
+Physical size: 1080x2400
+---POWER---
+mWakefulness=Awake
+---COLOR---
+2
+EOF
+`
+	if err := os.WriteFile(adbPath, []byte(script), 0o755); err != nil {
+		t.Fatalf("write fake adb: %v", err)
+	}
+
+	svc := newDisplayService(t, adbPath)
+	status, err := svc.GetDisplayStatus(context.Background(), "serial")
+	if err != nil {
+		t.Fatalf("GetDisplayStatus failed: %v", err)
+	}
+	if status.ColorMode != "Vivid" || status.ColorModeValue != 2 {
+		t.Errorf("ColorMode = %q/%d; want Vivid/2", status.ColorMode, status.ColorModeValue)
+	}
+	if status.ScreenState != "on" {
+		t.Errorf("ScreenState = %q; want on (color section must not leak into power)", status.ScreenState)
 	}
 }
 
@@ -199,7 +303,7 @@ EOF
 		t.Fatalf("write fake adb: %v", err)
 	}
 
-	svc := newDisplayService(t, adbPath, "", "")
+	svc := newDisplayService(t, adbPath)
 	status, err := svc.GetDisplayStatus(context.Background(), "serial")
 	if err != nil {
 		t.Fatalf("GetDisplayStatus failed: %v", err)
@@ -237,7 +341,7 @@ EOF
 		t.Fatalf("write fake adb: %v", err)
 	}
 
-	svc := newDisplayService(t, adbPath, "", "")
+	svc := newDisplayService(t, adbPath)
 	status, err := svc.GetDisplayStatus(context.Background(), "serial")
 	if err != nil {
 		t.Fatalf("GetDisplayStatus failed: %v", err)

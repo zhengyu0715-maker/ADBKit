@@ -96,7 +96,19 @@ func (s *Service) GetDeviceInfo(ctx context.Context, serial string) (*Info, erro
 		}
 
 		info.IPAddress = extractDeviceIPAddress(props)
-		info.RootStatus = extractRootStatus(props)
+		// Root status comes from the same shell probe that feeds the
+		// Devices status-area Root card, so the two displays always
+		// agree. The getprop heuristics only run when the probe itself
+		// cannot execute.
+		if rootStatus, err := s.GetRootStatus(ctx, matched.Serial); err == nil {
+			if rootStatus.Rooted {
+				info.RootStatus = "Yes"
+			} else {
+				info.RootStatus = "No"
+			}
+		} else {
+			info.RootStatus = extractRootStatus(props)
+		}
 	}
 
 	batteryLevel, err := s.getBatteryLevel(ctx, matched.Serial)

@@ -1,22 +1,42 @@
 import {
-  GetBatFolder,
-  SaveBatFolder,
-  ListBatFiles,
+  GetBatTabs,
+  AddBatTab,
+  RenameBatTab,
+  DeleteBatTab,
   RunBatFile,
 } from '../../bindings/ADBKit/internal/app/app'
-import type { BatEntry, BatRunResult } from '@/lib/types'
+import type { BatRunResult, BatTabView } from '@/lib/types'
 
-export async function getBatFolder(): Promise<string> {
-  return GetBatFolder()
+export async function getBatTabs(): Promise<BatTabView[]> {
+  const raw = await GetBatTabs()
+  if (!Array.isArray(raw)) return []
+  return (raw as unknown as BatTabView[]).map((tab) => ({
+    ...tab,
+    groups: (tab.groups ?? []).map((group) => ({
+      ...group,
+      entries: group.entries ?? [],
+    })),
+  }))
 }
 
-export async function saveBatFolder(folder: string): Promise<void> {
-  await SaveBatFolder(folder)
+export async function addBatTab(files: string[]): Promise<BatTabView> {
+  const raw = await AddBatTab(files)
+  const tab = raw as unknown as BatTabView
+  return {
+    ...tab,
+    groups: (tab.groups ?? []).map((group) => ({
+      ...group,
+      entries: group.entries ?? [],
+    })),
+  }
 }
 
-export async function listBatFiles(folder: string): Promise<BatEntry[]> {
-  const raw = await ListBatFiles(folder)
-  return Array.isArray(raw) ? (raw as unknown as BatEntry[]) : []
+export async function renameBatTab(id: string, name: string): Promise<void> {
+  await RenameBatTab(id, name)
+}
+
+export async function deleteBatTab(id: string): Promise<void> {
+  await DeleteBatTab(id)
 }
 
 export async function runBatFile(

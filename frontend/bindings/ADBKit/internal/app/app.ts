@@ -43,6 +43,15 @@ import * as scrcpy$0 from "../scrcpy/models.js";
 import * as shell$0 from "../shell/models.js";
 
 /**
+ * AddBatTab imports the given .bat files as a new tab. The tab is named
+ * after the folder the first file lives in (suffixed when the name is
+ * already taken) and can be renamed afterwards.
+ */
+export function AddBatTab(files: string[] | null): $CancellablePromise<customcmd$0.BatTabView> {
+    return $Call.ByID(1511394652, files);
+}
+
+/**
  * BackToUSBWireless switches the device back to wired USB mode and drops
  * all wireless connections.
  */
@@ -102,6 +111,13 @@ export function CreateDirectory(remotePath: string): $CancellablePromise<string>
 
 export function DebloatPackages(packageNames: string[] | null, keepData: boolean): $CancellablePromise<debloater$0.BatchResult> {
     return $Call.ByID(610640643, packageNames, keepData);
+}
+
+/**
+ * DeleteBatTab removes one imported tab and all of its buttons.
+ */
+export function DeleteBatTab(id: string): $CancellablePromise<void> {
+    return $Call.ByID(350687102, id);
 }
 
 export function DeleteFile(remotePath: string): $CancellablePromise<string> {
@@ -220,10 +236,11 @@ export function GetAutoInstallSettings(): $CancellablePromise<core$0.AutoInstall
 }
 
 /**
- * GetBatFolder returns the persisted .bat import folder.
+ * GetBatTabs returns the imported .bat tabs with their buttons resolved,
+ * grouped and sorted for display.
  */
-export function GetBatFolder(): $CancellablePromise<string> {
-    return $Call.ByID(3411000176);
+export function GetBatTabs(): $CancellablePromise<customcmd$0.BatTabView[] | null> {
+    return $Call.ByID(1399564544);
 }
 
 export function GetBinaryStatus(): $CancellablePromise<binary$0.BinarySetupResult | null> {
@@ -232,13 +249,6 @@ export function GetBinaryStatus(): $CancellablePromise<binary$0.BinarySetupResul
 
 export function GetCapabilities(): $CancellablePromise<{ [_ in string]?: boolean } | null> {
     return $Call.ByID(1642500355);
-}
-
-/**
- * GetColorModeCommands returns the configured color-mode shell commands.
- */
-export function GetColorModeCommands(): $CancellablePromise<core$0.ColorModeCommands> {
-    return $Call.ByID(1295014997);
 }
 
 export function GetDebloaterCatalogMeta(): $CancellablePromise<debloater$0.CatalogMeta> {
@@ -305,6 +315,14 @@ export function GetPackagePermissions(packageName: string): $CancellablePromise<
 
 export function GetPerformanceSnapshot(serial: string): $CancellablePromise<device$0.PerformanceSnapshot> {
     return $Call.ByID(981742441, serial);
+}
+
+/**
+ * GetRootStatus probes the device shell for root access. The frontend
+ * calls it once per connection, not on a polling interval.
+ */
+export function GetRootStatus(serial: string): $CancellablePromise<device$0.RootStatus> {
+    return $Call.ByID(1003805403, serial);
 }
 
 export function GetRuntimeDiagnostics(): $CancellablePromise<core$0.RuntimeDiagnostics> {
@@ -385,13 +403,6 @@ export function LaunchPackage(packageName: string): $CancellablePromise<string> 
     return $Call.ByID(3595758248, packageName);
 }
 
-/**
- * ListBatFiles lists the dispatchable .bat files in the given folder.
- */
-export function ListBatFiles(folder: string): $CancellablePromise<customcmd$0.BatEntry[] | null> {
-    return $Call.ByID(2437910261, folder);
-}
-
 export function ListFiles(remotePath: string, showHidden: boolean): $CancellablePromise<file$0.Entry[] | null> {
     return $Call.ByID(251904534, remotePath, showHidden);
 }
@@ -448,6 +459,13 @@ export function RebootDevice(serial: string, mode: string): $CancellablePromise<
     return $Call.ByID(1236422188, serial, mode);
 }
 
+/**
+ * RenameBatTab renames one imported tab.
+ */
+export function RenameBatTab(id: string, name: string): $CancellablePromise<void> {
+    return $Call.ByID(1696335119, id, name);
+}
+
 export function RenameFile(oldRemotePath: string, newRemotePath: string): $CancellablePromise<string> {
     return $Call.ByID(1724962491, oldRemotePath, newRemotePath);
 }
@@ -478,20 +496,6 @@ export function SaveAutoInstallSettings(settings: core$0.AutoInstallSettings): $
     return $Call.ByID(2088992501, settings);
 }
 
-/**
- * SaveBatFolder persists the .bat import folder.
- */
-export function SaveBatFolder(folder: string): $CancellablePromise<void> {
-    return $Call.ByID(2599754349, folder);
-}
-
-/**
- * SaveColorModeCommands persists the color-mode shell commands.
- */
-export function SaveColorModeCommands(commands: core$0.ColorModeCommands): $CancellablePromise<void> {
-    return $Call.ByID(1394116800, commands);
-}
-
 export function SaveLogcatToFile(content: string, defaultFilename: string): $CancellablePromise<void> {
     return $Call.ByID(4261422803, content, defaultFilename);
 }
@@ -510,6 +514,10 @@ export function ScanRomFolder(folderPath: string): $CancellablePromise<flasher$0
 
 export function SelectApkFile(): $CancellablePromise<string> {
     return $Call.ByID(2092370249);
+}
+
+export function SelectBatFiles(): $CancellablePromise<string[] | null> {
+    return $Call.ByID(2319562285);
 }
 
 export function SelectBinaryFile(name: string): $CancellablePromise<string> {
@@ -573,8 +581,8 @@ export function SetActiveSlot(serial: string, slot: string): $CancellablePromise
 }
 
 /**
- * SetColorMode switches the display color mode using the configured set
- * command. It errors cleanly while no command is configured.
+ * SetColorMode switches the Vivo display color mode. mode is "0"
+ * (Natural), "1" (Professional) or "2" (Vivid).
  */
 export function SetColorMode(serial: string, mode: string): $CancellablePromise<string> {
     return $Call.ByID(3427862307, serial, mode);
@@ -684,6 +692,14 @@ export function UpdatePreferences(payload: core$0.PreferencesPayload): $Cancella
 
 export function UpdateScrcpyOptions(options: core$0.ScrcpyOptions): $CancellablePromise<void> {
     return $Call.ByID(2464101870, options);
+}
+
+/**
+ * VivoRoot runs `adb vivoroot` against the device (Vivo/OriginOS root
+ * via adbd restart) and returns the command output.
+ */
+export function VivoRoot(serial: string): $CancellablePromise<string> {
+    return $Call.ByID(2013324757, serial);
 }
 
 /**

@@ -187,6 +187,28 @@ jobs:
       - name: Run Go tests
         run: go test ./...
 
+      # Bundle the official scrcpy win64 release next to the exe
+      # (bin/scrcpy/). The NSIS script picks it up when present, and the
+      # portable artifact ships it alongside the executable. The app
+      # resolves <exe dir>/scrcpy/scrcpy.exe as the default ScrcpyPath;
+      # the adb.exe inside the bundle is never used as the default adb.
+      - name: Download bundled scrcpy v5.0.1
+        shell: pwsh
+        run: |
+          $url = "https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip"
+          $zip = Join-Path $env:RUNNER_TEMP "scrcpy-win64-v5.0.1.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          New-Item -ItemType Directory -Force -Path "bin/scrcpy" | Out-Null
+          Expand-Archive -Path $zip -DestinationPath "bin/scrcpy" -Force
+          if (-not (Test-Path "bin/scrcpy/scrcpy.exe")) {
+            $nested = Get-ChildItem "bin/scrcpy" -Directory | Where-Object { Test-Path (Join-Path $_.FullName "scrcpy.exe") } | Select-Object -First 1
+            if ($nested) {
+              Move-Item (Join-Path $nested.FullName "*") "bin/scrcpy" -Force
+              Remove-Item $nested.FullName -Recurse -Force
+            }
+          }
+          if (-not (Test-Path "bin/scrcpy/scrcpy.exe")) { throw "scrcpy.exe missing after extract" }
+
       - name: Build Windows executable and NSIS installer
         run: wails3 package GOOS=windows
 
@@ -198,7 +220,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: adbkit-windows-amd64
-          path: bin/adbkit-*-windows-amd64.exe
+          path: |
+            bin/adbkit-*-windows-amd64.exe
+            bin/scrcpy/**
 
       - name: Upload NSIS installer
         uses: actions/upload-artifact@v4

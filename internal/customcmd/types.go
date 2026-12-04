@@ -9,6 +9,20 @@ type BatEntry struct {
 	CommandCount int    `json:"commandCount"`
 }
 
+// BatGroup is one named bucket of dispatch buttons inside a tab.
+type BatGroup struct {
+	Name    string     `json:"name"`
+	Entries []BatEntry `json:"entries"`
+}
+
+// BatTabView is one imported tab with its buttons resolved, grouped and
+// sorted for display.
+type BatTabView struct {
+	ID     string     `json:"id"`
+	Name   string     `json:"name"`
+	Groups []BatGroup `json:"groups"`
+}
+
 // BatCommandResult is the outcome of one dispatched adb command line.
 type BatCommandResult struct {
 	Command  string `json:"command"`

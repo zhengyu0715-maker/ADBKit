@@ -5,61 +5,20 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 )
 
 const batCommandTimeout = 60 * time.Second
 
-// Service lists .bat files from a user-chosen folder and dispatches their
-// adb commands to the currently selected device.
+// Service resolves imported .bat files into grouped dispatch buttons and
+// runs their adb commands against the currently selected device.
 type Service struct {
 	getBinPath func() core.BinaryPaths
 }
 
 func NewService(getBinPath func() core.BinaryPaths) *Service {
 	return &Service{getBinPath: getBinPath}
-}
-
-// ListBatFiles returns the .bat files in folder (top level only), sorted
-// by name. Each entry's display name is the file name without extension.
-func (s *Service) ListBatFiles(folder string) ([]BatEntry, error) {
-	trimmedFolder := strings.TrimSpace(folder)
-	if trimmedFolder == "" {
-		return []BatEntry{}, core.NewOperationError("list_bat_files", "folder is required", "choose a folder first", false)
-	}
-
-	entries, err := os.ReadDir(trimmedFolder)
-	if err != nil {
-		return []BatEntry{}, core.NewOperationError("list_bat_files", "failed to read folder", err.Error(), true)
-	}
-
-	result := []BatEntry{}
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		name := entry.Name()
-		if !strings.HasSuffix(strings.ToLower(name), ".bat") {
-			continue
-		}
-		fullPath := filepath.Join(trimmedFolder, name)
-		count := 0
-		if content, err := os.ReadFile(fullPath); err == nil {
-			count = len(ParseBatCommands(string(content)))
-		}
-		result = append(result, BatEntry{
-			Name:         strings.TrimSuffix(name, filepath.Ext(name)),
-			Path:         fullPath,
-			CommandCount: count,
-		})
-	}
-
-	sort.Slice(result, func(i, j int) bool {
-		return strings.ToLower(result[i].Name) < strings.ToLower(result[j].Name)
-	})
-	return result, nil
 }
 
 // RunBat dispatches every adb command line in the .bat file at path to

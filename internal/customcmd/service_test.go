@@ -9,35 +9,36 @@ import (
 	"testing"
 )
 
-func TestListBatFiles(t *testing.T) {
+func TestResolveEntries_CountsCommandsAndKeepsMissingFiles(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
 		"刷新率开关.bat":      "@echo off\nadb shell service call SurfaceFlinger 1034 i32 1\nadb shell service call SurfaceFlinger 1034 i32 0\n",
 		"brightness.BAT": "adb shell settings put system screen_brightness 128\n",
-		"notes.txt":      "adb shell wm size\n",
 		"empty.bat":      "@echo off\npause\n",
 	}
+	paths := []string{}
 	for name, content := range files {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 			t.Fatalf("write %s: %v", name, err)
 		}
+		paths = append(paths, path)
 	}
-	if err := os.Mkdir(filepath.Join(dir, "sub.bat"), 0o755); err != nil {
-		t.Fatalf("mkdir: %v", err)
-	}
+	paths = append(paths, filepath.Join(dir, "gone.bat"))
 
 	svc := NewService(func() core.BinaryPaths { return core.BinaryPaths{Adb: "adb"} })
-	entries, err := svc.ListBatFiles(dir)
-	if err != nil {
-		t.Fatalf("ListBatFiles failed: %v", err)
-	}
-	if len(entries) != 3 {
-		t.Fatalf("ListBatFiles returned %d entries; want 3: %+v", len(entries), entries)
-	}
+	groups := svc.ResolveEntries(paths)
 
 	byName := make(map[string]BatEntry)
-	for _, entry := range entries {
-		byName[entry.Name] = entry
+	total := 0
+	for _, group := range groups {
+		for _, entry := range group.Entries {
+			byName[entry.Name] = entry
+			total++
+		}
+	}
+	if total != 4 {
+		t.Fatalf("ResolveEntries returned %d entries; want 4: %+v", total, groups)
 	}
 	if entry, ok := byName["刷新率开关"]; !ok || entry.CommandCount != 2 {
 		t.Fatalf("刷新率开关 entry = %+v, %v; want count 2", entry, ok)
@@ -47,6 +48,9 @@ func TestListBatFiles(t *testing.T) {
 	}
 	if entry, ok := byName["empty"]; !ok || entry.CommandCount != 0 {
 		t.Fatalf("empty entry = %+v, %v; want count 0", entry, ok)
+	}
+	if entry, ok := byName["gone"]; !ok || entry.CommandCount != 0 {
+		t.Fatalf("gone entry = %+v, %v; want present with count 0", entry, ok)
 	}
 }
 

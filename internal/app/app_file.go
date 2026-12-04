@@ -107,3 +107,7 @@ func (a *App) SelectMultipleDirectories() ([]string, error) {
 func (a *App) SelectMultipleFiles() ([]string, error) {
 	return a.diaSvc.SelectMultipleFiles()
 }
+
+func (a *App) SelectBatFiles() ([]string, error) {
+	return a.diaSvc.SelectBatFiles()
+}

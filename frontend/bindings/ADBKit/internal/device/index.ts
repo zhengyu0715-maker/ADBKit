@@ -11,5 +11,6 @@ export type {
     DisplayStatus,
     Info,
     PerformanceSnapshot,
+    RootStatus,
     Summary
 } from "./models.js";

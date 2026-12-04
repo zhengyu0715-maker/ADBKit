@@ -199,6 +199,26 @@ func (s *Service) SelectMultipleDirectories() ([]string, error) {
 	return dirs, nil
 }
 
+// SelectBatFiles opens a multi-select picker limited to .bat files, used
+// by the Custom commands import.
+func (s *Service) SelectBatFiles() ([]string, error) {
+	if s.ctx == nil {
+		return nil, core.NewOperationError("select_bat_files", "application context is not initialized", "", true)
+	}
+	files, err := application.Get().Dialog.OpenFileWithOptions(&application.OpenFileDialogOptions{
+		Title:                   "Select .bat command files",
+		ShowHiddenFiles:         false,
+		AllowsMultipleSelection: true,
+		Filters: []application.FileFilter{
+			{DisplayName: "Batch files", Pattern: "*.bat"},
+		},
+	}).PromptForMultipleSelection()
+	if err != nil {
+		return nil, err
+	}
+	return files, nil
+}
+
 func (s *Service) SelectMultipleFiles() ([]string, error) {
 	if s.ctx == nil {
 		return nil, core.NewOperationError("select_multiple_files", "application context is not initialized", "", true)

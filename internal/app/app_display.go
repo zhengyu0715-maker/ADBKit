@@ -6,17 +6,6 @@ import (
 	"strings"
 )
 
-// colorModeCommands returns the configured color-mode shell commands.
-// Both are empty until the user fills them in.
-func (a *App) colorModeCommands() (string, string) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if a.cfg == nil {
-		return "", ""
-	}
-	return a.cfg.ColorModeReadCommand, a.cfg.ColorModeSetCommand
-}
-
 // GetDisplayStatus returns refresh rate, resolution, screen state and
 // color mode for the device. Unknown readings come back empty/zero.
 func (a *App) GetDisplayStatus(serial string) (device.DisplayStatus, error) {
@@ -25,8 +14,8 @@ func (a *App) GetDisplayStatus(serial string) (device.DisplayStatus, error) {
 	})
 }
 
-// SetColorMode switches the display color mode using the configured set
-// command. It errors cleanly while no command is configured.
+// SetColorMode switches the Vivo display color mode. mode is "0"
+// (Natural), "1" (Professional) or "2" (Vivid).
 func (a *App) SetColorMode(serial string, mode string) (string, error) {
 	return auditAction(a, "set_color_mode", func() (string, error) {
 		return a.dispSvc.SetColorMode(a.ctx, serial, mode)
@@ -72,22 +61,3 @@ func (a *App) SaveAutoInstallSettings(settings core.AutoInstallSettings) error {
 	})
 }
 
-// GetColorModeCommands returns the configured color-mode shell commands.
-func (a *App) GetColorModeCommands() core.ColorModeCommands {
-	readCmd, setCmd := a.colorModeCommands()
-	return core.ColorModeCommands{ReadCommand: readCmd, SetCommand: setCmd}
-}
-
-// SaveColorModeCommands persists the color-mode shell commands.
-func (a *App) SaveColorModeCommands(commands core.ColorModeCommands) error {
-	return auditVoidAction(a, "save_color_mode_commands", func() error {
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		if a.cfg == nil {
-			return core.NewOperationError("save_color_mode_commands", "app config is not available", "", false)
-		}
-		a.cfg.ColorModeReadCommand = strings.TrimSpace(commands.ReadCommand)
-		a.cfg.ColorModeSetCommand = strings.TrimSpace(commands.SetCommand)
-		return core.SaveConfig(a.dataDir, a.cfg)
-	})
-}

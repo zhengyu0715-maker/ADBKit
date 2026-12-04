@@ -95,8 +95,16 @@ Section
     !insertmacro wails.webview2runtime
 
     SetOutPath $INSTDIR
-    
+
     !insertmacro wails.files
+
+    ; Bundled scrcpy (CI downloads it into bin\scrcpy before packaging).
+    ; Guarded so local packaging without the bundle still works.
+    !ifexist "..\..\..\bin\scrcpy\scrcpy.exe"
+        SetOutPath "$INSTDIR\scrcpy"
+        File /r "..\..\..\bin\scrcpy\*.*"
+        SetOutPath $INSTDIR
+    !endif
 
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
     CreateShortCut "$DESKTOP\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"

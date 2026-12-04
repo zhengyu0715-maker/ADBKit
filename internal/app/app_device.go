@@ -71,6 +71,34 @@ func (a *App) RebootDevice(serial string, mode string) (string, error) {
 	})
 }
 
+// VivoRoot runs `adb vivoroot` against the device (Vivo/OriginOS root
+// via adbd restart) and returns the command output.
+func (a *App) VivoRoot(serial string) (string, error) {
+	return auditAction(a, "vivo_root", func() (string, error) {
+		resolved := serial
+		if resolved == "" {
+			a.mu.Lock()
+			resolved = a.activeSerial
+			a.mu.Unlock()
+		}
+		return a.devSvc.VivoRoot(a.ctx, resolved)
+	})
+}
+
+// GetRootStatus probes the device shell for root access. The frontend
+// calls it once per connection, not on a polling interval.
+func (a *App) GetRootStatus(serial string) (device.RootStatus, error) {
+	return auditAction(a, "get_root_status", func() (device.RootStatus, error) {
+		resolved := serial
+		if resolved == "" {
+			a.mu.Lock()
+			resolved = a.activeSerial
+			a.mu.Unlock()
+		}
+		return a.devSvc.GetRootStatus(a.ctx, resolved)
+	})
+}
+
 func (a *App) TakeDeviceScreenshot(serial string, outputPath string) (string, error) {
 	return auditAction(a, "take_device_screenshot", func() (string, error) {
 		resolved := serial
