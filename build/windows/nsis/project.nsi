@@ -98,13 +98,12 @@ Section
 
     !insertmacro wails.files
 
-    ; Bundled scrcpy (CI downloads it into bin\scrcpy before packaging).
-    ; Guarded so local packaging without the bundle still works.
-    !ifexist "..\..\..\bin\scrcpy\scrcpy.exe"
-        SetOutPath "$INSTDIR\scrcpy"
-        File /r "..\..\..\bin\scrcpy\*.*"
-        SetOutPath $INSTDIR
-    !endif
+    ; Bundled scrcpy (CI downloads it into bin\scrcpy before packaging;
+    ; the create:nsis:installer task creates a placeholder file there
+    ; when the bundle is absent so local packaging still works).
+    SetOutPath "$INSTDIR\scrcpy"
+    File /r "..\..\..\bin\scrcpy\*.*"
+    SetOutPath $INSTDIR
 
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
     CreateShortCut "$DESKTOP\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
