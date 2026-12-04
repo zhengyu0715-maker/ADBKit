@@ -7,6 +7,7 @@ import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import { DeviceInspector } from '@/components/devices/DeviceInspector'
+import { ConnectionPanel } from '@/components/dashboard/ConnectionPanel'
 import { DeviceManagerSheet } from '@/components/devices/DeviceManagerSheet'
 import { RenameDialog } from '@/components/devices/RenameDialog'
 import { useDevices } from '@/hooks/useDevices'
@@ -37,6 +38,8 @@ export default function DevicesPage() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+        <div className="flex min-h-full flex-col gap-4">
+        <ConnectionPanel />
         {activeSerial && deviceInfo ? (
           <motion.div
             key={activeSerial}
@@ -47,7 +50,7 @@ export default function DevicesPage() {
             <DeviceInspector snapshot={snapshot} monitorError={monitorError} onRename={() => setRenameOpen(true)} />
           </motion.div>
         ) : (
-          <div className="m3-surface flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
+          <div className="m3-surface flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-background-muted)] text-[var(--color-text-secondary)]">
               <IconDeviceMobile size={32} stroke={1.5} />
             </div>
@@ -68,6 +71,7 @@ export default function DevicesPage() {
             />
           </div>
         )}
+        </div>
       </div>
 
       <DeviceManagerSheet open={managerOpen} onClose={() => setManagerOpen(false)} />

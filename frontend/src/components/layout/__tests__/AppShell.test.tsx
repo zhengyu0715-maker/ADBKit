@@ -75,7 +75,7 @@ describe('AppShell', () => {
     renderShell()
 
     await waitFor(() => {
-      expect(document.querySelectorAll('aside[role="navigation"] button').length).toBeGreaterThanOrEqual(8)
+      expect(document.querySelectorAll('aside[role="navigation"] button').length).toBeGreaterThanOrEqual(6)
     }, { timeout: 3000 })
   })
 })

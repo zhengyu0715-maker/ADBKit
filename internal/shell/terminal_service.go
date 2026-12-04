@@ -166,7 +166,7 @@ func (s *TerminalService) Shutdown() {
 
 func (s *TerminalService) runCommand(process *terminalProcess, input string) {
 	defer process.running.Store(false)
-	args := splitTerminalArgs(input)
+	args := normalizeTerminalArgs(process.session.Mode, splitTerminalArgs(input))
 	if len(args) == 0 {
 		return
 	}
@@ -181,7 +181,17 @@ func (s *TerminalService) runCommand(process *terminalProcess, input string) {
 		Timeout: 2 * time.Minute,
 	})
 	if err != nil {
-		s.emitSessionOutput(process.session, fmt.Sprintf("%s\r\n\r\n", err.Error()))
+		// RunCommand still returns the captured output when the process
+		// ran and exited non-zero; surface it so the user sees the real
+		// adb error text instead of a bare "exit status 1".
+		output := ""
+		if result != nil {
+			output = strings.TrimSpace(strings.Join([]string{result.Stdout, result.Stderr}, "\n"))
+		}
+		if output == "" {
+			output = err.Error()
+		}
+		s.emitSessionOutput(process.session, output+"\r\n\r\n")
 		return
 	}
 
@@ -302,13 +312,100 @@ func (s *TerminalService) resolveBinaryPath(name string) (string, error) {
 	return info.Path, nil
 }
 
+// splitTerminalArgs tokenizes a terminal input line, honoring single and
+// double quotes so a pasted command like
+//
+//	adb shell "service call vivo_color_manager_service 7 i32 1"
+//
+// keeps the quoted part as a single argument. Backslashes stay literal
+// outside quotes so Windows paths (C:\Users\...) survive; inside double
+// quotes \" and \\ are unescaped.
 func splitTerminalArgs(input string) []string {
-	trimmedInput := strings.TrimSpace(input)
-	if trimmedInput == "" {
-		return nil
+	var args []string
+	var cur strings.Builder
+	var quote rune // 0, '\'' or '"'
+	hasToken := false
+
+	runes := []rune(input)
+	for i := 0; i < len(runes); i++ {
+		r := runes[i]
+		switch {
+		case quote == '"':
+			if r == '\\' && i+1 < len(runes) && (runes[i+1] == '"' || runes[i+1] == '\\') {
+				cur.WriteRune(runes[i+1])
+				i++
+				hasToken = true
+				continue
+			}
+			if r == '"' {
+				quote = 0
+				continue
+			}
+			cur.WriteRune(r)
+			hasToken = true
+		case quote == '\'':
+			if r == '\'' {
+				quote = 0
+				continue
+			}
+			cur.WriteRune(r)
+			hasToken = true
+		case r == '"' || r == '\'':
+			quote = r
+			hasToken = true
+		case r == ' ' || r == '\t':
+			if hasToken {
+				args = append(args, cur.String())
+				cur.Reset()
+				hasToken = false
+			}
+		default:
+			cur.WriteRune(r)
+			hasToken = true
+		}
+	}
+	if hasToken {
+		args = append(args, cur.String())
+	}
+	return args
+}
+
+// normalizeTerminalArgs makes pasted cmd-style commands work: it strips a
+// leading adb/fastboot binary name (with or without a path or .exe), an
+// explicit "-s <serial>" (the session already binds one), and — in Shell
+// mode — a redundant leading "shell" subcommand.
+func normalizeTerminalArgs(mode string, args []string) []string {
+	if len(args) == 0 {
+		return args
 	}
 
-	return strings.Fields(trimmedInput)
+	if isTerminalBinaryName(mode, args[0]) {
+		args = args[1:]
+		if len(args) >= 2 && args[0] == "-s" {
+			args = args[2:]
+		}
+	}
+
+	if mode == ModeShell && len(args) > 0 && strings.EqualFold(args[0], "shell") {
+		args = args[1:]
+	}
+
+	return args
+}
+
+func isTerminalBinaryName(mode string, token string) bool {
+	base := token
+	if idx := strings.LastIndexAny(base, `/\`); idx >= 0 {
+		base = base[idx+1:]
+	}
+	base = strings.ToLower(base)
+	switch base {
+	case "adb", "adb.exe":
+		return mode != ModeFastboot
+	case "fastboot", "fastboot.exe":
+		return mode == ModeFastboot
+	}
+	return false
 }
 
 func terminalBinaryName(mode string) string {

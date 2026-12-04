@@ -12,6 +12,7 @@ type PerformanceSnapshot struct {
 	NetworkTxSec        float64 `json:"networkTxSec"`
 	BatteryLevel        int     `json:"batteryLevel,omitempty"`
 	BatteryTemperatureC float64 `json:"batteryTemperatureC,omitempty"`
+	BatteryCharging     bool    `json:"batteryCharging,omitempty"`
 	StorageUsedBytes    int64   `json:"storageUsedBytes,omitempty"`
 	StorageTotalBytes   int64   `json:"storageTotalBytes,omitempty"`
 	UptimeSeconds       int64   `json:"uptimeSeconds,omitempty"`

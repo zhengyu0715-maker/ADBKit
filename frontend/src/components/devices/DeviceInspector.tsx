@@ -1,22 +1,16 @@
 import { useState, useEffect } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import {
   IconRotate,
-  IconShield,
   IconPower,
   IconCamera,
-  IconCpu,
   IconWifi,
   IconDeviceSdCard,
-  IconChevronDown,
   IconBattery,
   IconThermometer,
   IconUsb,
   IconClock,
   IconDatabase,
-  IconInfoCircle,
-  IconTag,
-  IconBuildingFactory,
   IconHash,
   IconShieldCheck,
   IconDeviceMobile,
@@ -33,6 +27,7 @@ import {
   IconTrash,
   IconCheck,
   IconX,
+  IconDownload,
 } from '@tabler/icons-react'
 import { Button } from '@astryxdesign/core/Button'
 import { Heading } from '@astryxdesign/core/Heading'
@@ -44,7 +39,6 @@ import { TabList, Tab } from '@astryxdesign/core/TabList'
 import { useDevices } from '@/hooks/useDevices'
 import { useDisplayStatus } from '@/hooks/useDisplayStatus'
 import { useRootStatus } from '@/hooks/useRootStatus'
-import { useMetricsHistoryStore } from '@/stores/metricsHistoryStore'
 import {
   rebootDevice,
   takeDeviceScreenshot,
@@ -54,8 +48,8 @@ import {
 } from '@/services/deviceService'
 import { getBatTabs, addBatTab, renameBatTab, deleteBatTab, runBatFile } from '@/services/customCmdService'
 import { selectSaveFile, selectBatFiles } from '@/services/fileService'
+import { installPackageToSerial, selectApkFile } from '@/services/packageService'
 import { toast } from '@/lib/toast'
-import { cn } from '@/lib/utils'
 import type { BatEntry, BatRunResult, BatTabView, DeviceInfo, PerformanceSnapshot } from '@/lib/types'
 
 interface DeviceInspectorProps {
@@ -66,28 +60,18 @@ interface DeviceInspectorProps {
 
 const REBOOT_MODES = [
   { mode: 'system', label: 'Reboot System', icon: IconRotate },
-  { mode: 'bootloader', label: 'Bootloader', icon: IconShield },
   { mode: 'recovery', label: 'Recovery', icon: IconPower },
   { mode: 'fastboot', label: 'Reboot Fastbootd', icon: IconRotate },
 ] as const
 
 function buildSpecs(info: DeviceInfo): { label: string; value: string; icon: React.ElementType }[] {
   const rows: { label: string; value: string; icon: React.ElementType }[] = []
-  const isWireless = /^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(info.serial)
   if (info.model) rows.push({ label: 'Model', value: info.model, icon: IconDeviceMobile })
-  if (info.brand) rows.push({ label: 'Brand', value: info.brand, icon: IconTag })
-  if (info.manufacturer) rows.push({ label: 'Maker', value: info.manufacturer, icon: IconBuildingFactory })
-  if (info.codename) rows.push({ label: 'Codename', value: info.codename, icon: IconInfoCircle })
   if (info.androidVersion) rows.push({ label: 'Android', value: info.androidVersion, icon: IconDeviceMobile })
-  if (info.sdkVersion) rows.push({ label: 'SDK', value: `API ${info.sdkVersion}`, icon: IconInfoCircle })
-  if (info.buildId) rows.push({ label: 'Build ID', value: info.buildId, icon: IconHash })
-  if (info.securityPatch) rows.push({ label: 'Patch', value: info.securityPatch, icon: IconShieldCheck })
-  if (info.abis) rows.push({ label: 'ABI', value: info.abis, icon: IconCpu })
   if (info.serial) rows.push({ label: 'Serial', value: info.serial, icon: IconHash })
-  if (info.ramTotal) rows.push({ label: 'RAM', value: info.ramTotal, icon: IconDeviceSdCard })
+  if (info.ipAddress) rows.push({ label: 'IP Address', value: info.ipAddress, icon: IconWifi })
+  if (info.batteryLevel) rows.push({ label: 'Battery', value: info.batteryLevel, icon: IconBattery })
   if (info.rootStatus) rows.push({ label: 'Root', value: info.rootStatus, icon: IconShieldCheck })
-  if (info.product) rows.push({ label: 'Product', value: info.product, icon: IconInfoCircle })
-  rows.push({ label: 'Mode', value: isWireless ? 'Wi-Fi' : 'USB', icon: IconWifi })
   return rows
 }
 
@@ -97,11 +81,6 @@ function formatBytes(bytes?: number): string {
   if (bytes >= kb * kb * kb) return `${(bytes / (kb * kb * kb)).toFixed(2)} GB`
   if (bytes >= kb * kb) return `${(bytes / (kb * kb)).toFixed(1)} MB`
   return `${(bytes / kb).toFixed(0)} KB`
-}
-
-function formatRate(bytesPerSecond?: number): string {
-  if (!bytesPerSecond || bytesPerSecond <= 0) return '0 B/s'
-  return `${formatBytes(bytesPerSecond)}/s`
 }
 
 function MeterCard({
@@ -177,73 +156,8 @@ function formatUptime(seconds?: number): string {
   return `${minutes}m`
 }
 
-function Sparkline({ values, color }: { values: number[]; color: string }) {
-  if (values.length < 2) {
-    return <div className="flex h-12 items-center"><span className="text-[14px] text-[var(--color-text-secondary)]">Collecting…</span></div>
-  }
-  const max = Math.max(...values)
-  const min = Math.min(...values)
-  const range = max - min || 1
-  const width = 200
-  const height = 48
-  const pad = 2
-  const points = values.map((val, i) => ({
-    x: pad + (i / (values.length - 1)) * (width - pad * 2),
-    y: height - pad - ((val - min) / range) * (height - pad * 2),
-  }))
-  const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
-  const last = points[points.length - 1]
-  const first = points[0]
-  const fillPath = `${line} L ${last.x.toFixed(1)} ${height} L ${first.x.toFixed(1)} ${height} Z`
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="h-12 w-full" aria-hidden="true">
-      <path d={fillPath} fill={color} fillOpacity={0.12} />
-      <path
-        d={line}
-        fill="none"
-        stroke={color}
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  )
-}
-
-function TelemetryTile({ icon, label, value, sublabel, values, color, index }: {
-  icon: React.ReactNode
-  label: string
-  value: string
-  sublabel?: string
-  values: number[]
-  color: string
-  index: number
-}) {
-  return (
-    <motion.div
-      className="m3-inset flex min-w-0 flex-col gap-2 p-4"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.15 + index * 0.08, ease: [0.16, 1, 0.3, 1] }}
-    >
-      <HStack gap={2} vAlign="center">
-        {icon}
-        <Text type="body" color="secondary">{label}</Text>
-      </HStack>
-      <Text weight="semibold" hasTabularNumbers size="2xl">{value}</Text>
-      <Sparkline values={values} color={color} />
-      {sublabel && <Text type="body" color="secondary" hasTabularNumbers>{sublabel}</Text>}
-    </motion.div>
-  )
-}
-
 export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInspectorProps) {
   const { activeSerial, deviceInfo, nicknames, refreshing, refreshDevices } = useDevices()
-  const cpuHistory = useMetricsHistoryStore((s) => s.cpuHistory)
-  const ramHistory = useMetricsHistoryStore((s) => s.ramHistory)
-  const rxHistory = useMetricsHistoryStore((s) => s.rxHistory)
-  const refreshHistory = useMetricsHistoryStore((s) => s.refreshHistory)
   const { status: displayStatus, refresh: refreshDisplayStatus } = useDisplayStatus(
     activeSerial ?? '',
     deviceInfo?.state === 'device',
@@ -253,7 +167,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     deviceInfo?.state === 'device',
   )
   const [busy, setBusy] = useState(false)
-  const [showAllSpecs, setShowAllSpecs] = useState(false)
+  const [installingApk, setInstallingApk] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
   const [overlayOn, setOverlayOn] = useState(false)
   const [colorBusy, setColorBusy] = useState(false)
@@ -283,7 +197,6 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
   }, [])
 
   const specs = deviceInfo ? buildSpecs(deviceInfo) : []
-  const shownSpecs = showAllSpecs ? specs : specs.slice(0, 4)
 
   const specTile = (spec: { label: string; value: string; icon: React.ElementType }, index: number) => (
     <motion.button
@@ -390,6 +303,21 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     }
   }
 
+  async function handleInstallApk() {
+    if (!activeSerial) return
+    const path = await selectApkFile()
+    if (!path.trim()) return
+    setInstallingApk(true)
+    try {
+      const message = await installPackageToSerial(activeSerial, path, true)
+      toast.success('APK installed', { description: message })
+    } catch (e) {
+      toast.error('APK install failed', { description: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setInstallingApk(false)
+    }
+  }
+
   const activeBatTab = batTabs.find((tab) => tab.id === activeBatTabId) ?? batTabs[0]
 
   async function handleImportBatFiles() {
@@ -475,61 +403,6 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
         </HStack>
       </div>
 
-      <div className="m3-surface p-5">
-        <HStack gap={2} wrap="wrap">
-          {REBOOT_MODES.map(({ mode, label, icon: Icon }) => (
-            <Button key={mode} label={label} icon={<Icon size={16} stroke={1.75} />} variant="secondary" onClick={() => handleReboot(mode)} isDisabled={busy} />
-          ))}
-          <Button label="Screenshot" icon={<IconCamera size={16} stroke={1.75} />} variant="secondary" onClick={handleScreenshot} isDisabled={busy} />
-          <Button label="Refresh overlay" icon={<IconGauge size={16} stroke={1.75} />} variant="secondary" onClick={handleOverlayToggle} isDisabled={busy} />
-          <Button label="Root" icon={<IconShieldLock size={16} stroke={1.75} />} variant="secondary" onClick={handleVivoRoot} isLoading={rootBusy} isDisabled={busy || rootBusy} />
-        </HStack>
-      </div>
-
-      {snapshot && (
-        <div className="m3-surface p-5">
-          <VStack gap={4}>
-            <Heading level={2} weight="semibold">Performance telemetry</Heading>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <TelemetryTile
-                icon={<IconCpu size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
-                label="CPU activity"
-                value={`${snapshot.cpuUsage.toFixed(1)}%`}
-                values={cpuHistory}
-                color="var(--chart-primary)"
-                index={0}
-              />
-              <TelemetryTile
-                icon={<IconDeviceSdCard size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
-                label="RAM utilization"
-                value={`${snapshot.ramUsage.toFixed(1)}%`}
-                sublabel={snapshot.ramUsedBytes && snapshot.ramTotalBytes ? `${formatBytes(snapshot.ramUsedBytes)} / ${formatBytes(snapshot.ramTotalBytes)}` : undefined}
-                values={ramHistory}
-                color="var(--chart-secondary)"
-                index={1}
-              />
-              <TelemetryTile
-                icon={<IconWifi size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
-                label="Network link"
-                value={`↓ ${formatRate(snapshot.networkRxSec)}`}
-                sublabel={`↑ ${formatRate(snapshot.networkTxSec)}`}
-                values={rxHistory}
-                color="var(--chart-tertiary)"
-                index={2}
-              />
-              <TelemetryTile
-                icon={<IconWaveSine size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
-                label="Refresh rate"
-                value={displayStatus && displayStatus.refreshRateHz > 0 ? `${Math.round(displayStatus.refreshRateHz)} Hz` : '—'}
-                values={refreshHistory}
-                color="var(--chart-primary)"
-                index={3}
-              />
-            </div>
-          </VStack>
-        </div>
-      )}
-
       {snapshot && (
         <div className="m3-surface p-5">
           <VStack gap={4}>
@@ -592,6 +465,18 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
           </VStack>
         </div>
       )}
+
+      <div className="m3-surface p-5">
+        <HStack gap={2} wrap="wrap">
+          {REBOOT_MODES.map(({ mode, label, icon: Icon }) => (
+            <Button key={mode} label={label} icon={<Icon size={16} stroke={1.75} />} variant="secondary" onClick={() => handleReboot(mode)} isDisabled={busy} />
+          ))}
+          <Button label="Screenshot" icon={<IconCamera size={16} stroke={1.75} />} variant="secondary" onClick={handleScreenshot} isDisabled={busy} />
+          <Button label="Refresh overlay" icon={<IconGauge size={16} stroke={1.75} />} variant="secondary" onClick={handleOverlayToggle} isDisabled={busy} />
+          <Button label="Root" icon={<IconShieldLock size={16} stroke={1.75} />} variant="secondary" onClick={handleVivoRoot} isLoading={rootBusy} isDisabled={busy || rootBusy} />
+          <Button label="Install APK" icon={<IconDownload size={16} stroke={1.75} />} variant="secondary" onClick={handleInstallApk} isLoading={installingApk} isDisabled={busy || installingApk} />
+        </HStack>
+      </div>
 
       {snapshot && (
         <div className="m3-surface p-5">
@@ -780,32 +665,9 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
       {specs.length > 0 && (
         <div className="m3-surface p-5">
           <VStack gap={4}>
-            <HStack gap={2} vAlign="center">
-              <Heading level={2} weight="semibold">Specifications</Heading>
-              <Button
-                label={showAllSpecs ? 'Less' : 'All details'}
-                icon={<IconChevronDown size={16} stroke={1.75} className={cn('transition-transform', showAllSpecs && 'rotate-180')} />}
-                variant="ghost"
-                size="sm"
-                className="ml-auto"
-                onClick={() => setShowAllSpecs((v) => !v)}
-              />
-            </HStack>
-            <div className="relative overflow-hidden">
-              <AnimatePresence initial={false} mode="popLayout">
-                <motion.div
-                  key={showAllSpecs ? 'all' : 'few'}
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-                  className="overflow-hidden"
-                >
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {shownSpecs.map(specTile)}
-                  </div>
-                </motion.div>
-              </AnimatePresence>
+            <Heading level={2} weight="semibold">Specifications</Heading>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {specs.map(specTile)}
             </div>
           </VStack>
         </div>

@@ -8,9 +8,6 @@ import { useDevices } from '@/hooks/useDevices'
 import { rebootDevice } from '@/services/deviceService'
 import { DeviceStage } from '@/components/dashboard/DeviceStage'
 import { NoDeviceState } from '@/components/apps/EmptyStates'
-import { LiveTelemetry } from '@/components/dashboard/LiveTelemetry'
-import { ConnectionPanel } from '@/components/dashboard/ConnectionPanel'
-import { DeviceSpecs } from '@/components/dashboard/DeviceSpecs'
 import { toast } from '@/lib/toast'
 
 export default function DashboardPage() {
@@ -72,11 +69,8 @@ export default function DashboardPage() {
           <NoDeviceState
             onRefresh={refreshDevices}
             refreshing={refreshing}
-            description="Connect an Android device over USB with debugging enabled, or use the wireless panel below"
+            description="Connect an Android device over USB with debugging enabled, or open Devices to connect wirelessly"
           />
-        </motion.div>
-        <motion.div variants={item}>
-          <ConnectionPanel />
         </motion.div>
       </motion.div>
     )
@@ -115,18 +109,12 @@ export default function DashboardPage() {
       </HStack>
       </motion.div>
 
-      <motion.div variants={item} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <motion.div variants={item} className="min-h-0 flex-1">
         <DeviceStage
           deviceInfo={deviceInfo}
           nickname={nicknames[activeSerial]}
           onReboot={handleReboot}
         />
-        <LiveTelemetry />
-      </motion.div>
-
-      <motion.div variants={item} className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <DeviceSpecs />
-        <ConnectionPanel />
       </motion.div>
     </motion.div>
   )

@@ -124,6 +124,7 @@ export interface PerformanceSnapshot {
   networkTxSec: number
   batteryLevel?: number
   batteryTemperatureC?: number
+  batteryCharging?: boolean
   storageUsedBytes?: number
   storageTotalBytes?: number
   uptimeSeconds?: number

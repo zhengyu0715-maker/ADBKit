@@ -1,20 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
 import {
   IconDeviceMobile,
   IconCamera,
-  IconBox,
   IconArticle,
   IconFolderOpen,
   IconPower,
+  IconWaveSine,
+  IconBattery,
+  IconWifi,
+  IconUsb,
+  IconShieldLock,
+  IconPalette,
 } from '@tabler/icons-react'
 import { Button } from '@astryxdesign/core/Button'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
 import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
-import { useDeviceStore } from '@/stores/useDeviceStore'
+import { useDisplayStatus } from '@/hooks/useDisplayStatus'
+import { useRootStatus } from '@/hooks/useRootStatus'
+import { useMonitor } from '@/hooks/useMonitor'
 import type { DeviceInfo } from '@/lib/types'
 
 interface DeviceStageProps {
@@ -26,12 +32,11 @@ interface DeviceStageProps {
 const REBOOT_MODES = [
   { label: 'System', value: 'system' },
   { label: 'Recovery', value: 'recovery' },
-  { label: 'Bootloader', value: 'bootloader' },
+  { label: 'Fastbootd', value: 'fastboot' },
 ] as const
 
 const SHORTCUTS = [
-  { key: 'screen', label: 'Screen', icon: IconCamera, path: '/scrcpy' },
-  { key: 'apps', label: 'Apps', icon: IconBox, path: '/apps' },
+  { key: 'screen', label: 'Scrcpy', icon: IconCamera, path: '/scrcpy' },
   { key: 'terminal', label: 'Terminal', icon: IconArticle, path: '/terminal' },
   { key: 'files', label: 'Files', icon: IconFolderOpen, path: '/files' },
 ] as const
@@ -47,67 +52,41 @@ function connectedSince(since: number, now: number): string {
   return `${Math.floor(hours / 24)}d ago`
 }
 
-// storageInfo ships as "10058248 used / 107226940 total (97037620 free, 10%)"
-// (raw df 1K-blocks numbers from the Go parser)
-function parseStorage(storage?: string): { usedPct: number; label: string } | null {
-  if (!storage) return null
-  const pctMatch = storage.match(/(\d+)%\)?\s*$/)
-  const parts = storage.split('/').map((part) => part.trim())
-  if (!pctMatch || parts.length < 2) return null
-  const formatBlocks = (raw: string) => {
-    const kb = parseInt(raw.replace(/[^\d]/g, ''), 10)
-    if (!Number.isFinite(kb) || kb <= 0) return raw
-    if (kb >= 1024 * 1024) return `${(kb / (1024 * 1024)).toFixed(1)} GB`
-    if (kb >= 1024) return `${(kb / 1024).toFixed(0)} GB`
-    return `${kb} KB`
-  }
-  const label = `${formatBlocks(parts[0].replace(/\s*used$/, ''))} of ${formatBlocks(parts[1].replace(/\s*total\s*\(.*\)$/, ''))}`
-  return { usedPct: parseInt(pctMatch[1], 10), label }
-}
-
-function FluidMeter({
+function BigTile({
   label,
   value,
   caption,
-  tone,
-  index,
+  icon,
 }: {
   label: string
-  value: number
-  caption: string
-  tone: string
-  index: number
+  value: string
+  caption?: string
+  icon: React.ReactNode
 }) {
-  const reduced = useReducedMotion()
-  const [settled, setSettled] = useState(false)
-  const ratio = Math.min(100, Math.max(0, value)) / 100
-
-  useEffect(() => {
-    const id = window.setTimeout(() => setSettled(true), 1400 + index * 120)
-    return () => window.clearTimeout(id)
-  }, [index])
-
   return (
-    <div className="m3-meter h-20">
-      <motion.div
-        className={`m3-meter-fill ${tone}`}
-        initial={reduced ? { opacity: 0 } : { scaleX: 0 }}
-        animate={reduced ? { opacity: 1 } : { scaleX: ratio }}
-        transition={{
-          duration: reduced ? 0.2 : 0.9,
-          delay: settled ? 0 : 0.18 + index * 0.11,
-          ease: [0.16, 1, 0.3, 1],
-        }}
-      >
-        <div className="m3-meter-wave" />
-        <div className="m3-meter-bubbles" />
-      </motion.div>
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-between px-5">
-        <Text type="body" weight="medium" size="lg">{label}</Text>
-        <Text type="body" weight="semibold" hasTabularNumbers size="lg">
-          {caption}
-        </Text>
-      </div>
+    <div className="m3-inset flex flex-col gap-2 p-4">
+      <HStack gap={2} vAlign="center">
+        {icon}
+        <Text type="body" color="secondary">{label}</Text>
+      </HStack>
+      <HStack gap={2} vAlign="end" wrap="wrap">
+        <Text size="4xl" weight="semibold" hasTabularNumbers>{value}</Text>
+        {caption && (
+          <Text type="body" color="secondary">{caption}</Text>
+        )}
+      </HStack>
+    </div>
+  )
+}
+
+function StatusTile({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
+  return (
+    <div className="m3-inset flex flex-col gap-2 p-4">
+      <HStack gap={2} vAlign="center">
+        {icon}
+        <Text type="body" color="secondary">{label}</Text>
+      </HStack>
+      <Text type="body" weight="semibold" hasTabularNumbers size="xl" maxLines={1}>{value}</Text>
     </div>
   )
 }
@@ -118,7 +97,6 @@ export function DeviceStage({
   onReboot,
 }: DeviceStageProps) {
   const navigate = useNavigate()
-  const performance = useDeviceStore((state) => state.performance)
   const [rebootOpen, setRebootOpen] = useState(false)
   const connectedAt = useRef({ serial: '', at: 0 })
   const [now, setNow] = useState(Date.now())
@@ -133,14 +111,21 @@ export function DeviceStage({
   }, [])
 
   const isOnline = deviceInfo.state === 'device'
+  const { status: displayStatus } = useDisplayStatus(deviceInfo.serial, isOnline)
+  const { status: rootStatus } = useRootStatus(deviceInfo.serial, isOnline)
+  const { snapshot } = useMonitor(deviceInfo.serial, isOnline)
+
   const displayName = nickname || deviceInfo.model || deviceInfo.product || deviceInfo.serial
   const secondary = nickname
     ? (deviceInfo.model ?? deviceInfo.serial)
     : (deviceInfo.connectionLabel || deviceInfo.serial)
-  const battery = deviceInfo.batteryLevel
+
+  const isWireless = deviceInfo.serial.includes(':')
+  const ipAddress = deviceInfo.ipAddress || (isWireless ? deviceInfo.serial.split(':')[0] : '')
+  const batteryFromInfo = deviceInfo.batteryLevel
     ? parseInt(deviceInfo.batteryLevel.replace(/%/g, ''), 10)
     : null
-  const storage = parseStorage(deviceInfo.storageInfo)
+  const battery = snapshot?.batteryLevel ?? (batteryFromInfo !== null && Number.isFinite(batteryFromInfo) ? batteryFromInfo : null)
 
   return (
     <div className="m3-surface flex h-full flex-col p-5">
@@ -161,60 +146,53 @@ export function DeviceStage({
                 {deviceInfo.serial}
               </Text>
             </VStack>
+            <Text type="body" color="secondary">
+              {isOnline
+                ? `Connected ${connectedSince(connectedAt.current.at, now)}`
+                : `State: ${deviceInfo.state}`}
+            </Text>
           </HStack>
-
-          <Text type="body" color="secondary">
-            {isOnline
-              ? `Connected ${connectedSince(connectedAt.current.at, now)}`
-              : `State: ${deviceInfo.state}`}
-          </Text>
-
-          {isOnline && battery !== null && Number.isFinite(battery) && (
-            <FluidMeter
-              label="Battery"
-              value={battery}
-              caption={`${battery}%`}
-              tone={battery <= 20 ? 'bg-[var(--color-error)]' : 'bg-[var(--color-success)]'}
-              index={0}
-            />
-          )}
-
-          {isOnline && storage && (
-            <FluidMeter
-              label="Storage"
-              value={storage.usedPct}
-              caption={storage.label}
-              tone={storage.usedPct >= 90 ? 'bg-[var(--color-error)]' : 'bg-[var(--color-accent)]'}
-              index={1}
-            />
-          )}
-
-          {isOnline && performance && (
-            <FluidMeter
-              label="Memory"
-              value={performance.ramUsage}
-              caption={`${performance.ramUsage.toFixed(1)}%`}
-              tone={performance.ramUsage >= 85 ? 'bg-[var(--color-error)]' : 'bg-[var(--color-info)]'}
-              index={2}
-            />
-          )}
 
           {isOnline && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="m3-inset flex items-center gap-2 p-3">
-                <Text type="body" color="secondary">Link</Text>
-                <Text type="body" weight="medium" maxLines={1}>{deviceInfo.connectionLabel || 'USB'}</Text>
-              </div>
-              <div className="m3-inset flex items-center gap-2 p-3">
-                <Text type="body" color="secondary">Brand</Text>
-                <Text type="body" maxLines={1}>{deviceInfo.brand || deviceInfo.manufacturer || 'Unknown'}</Text>
-              </div>
-              {deviceInfo.ipAddress && (
-                <div className="m3-inset flex items-center gap-2 p-3 sm:col-span-2">
-                  <Text type="body" color="secondary">Address</Text>
-                  <Text type="body" hasTabularNumbers maxLines={1}>{deviceInfo.ipAddress}</Text>
-                </div>
-              )}
+              <BigTile
+                label="Refresh rate"
+                value={displayStatus && displayStatus.refreshRateHz > 0 ? `${Math.round(displayStatus.refreshRateHz)} Hz` : '—'}
+                icon={<IconWaveSine size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
+              />
+              <BigTile
+                label="Battery"
+                value={battery !== null ? `${battery}%` : '—'}
+                caption={snapshot?.batteryCharging ? 'Charging' : undefined}
+                icon={<IconBattery size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
+              />
+            </div>
+          )}
+
+          {isOnline && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <StatusTile
+                label="Connection"
+                value={`Connected · ${isWireless ? 'Wireless' : 'USB'}`}
+                icon={isWireless
+                  ? <IconWifi size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
+                  : <IconUsb size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
+              />
+              <StatusTile
+                label="IP Address"
+                value={ipAddress || '—'}
+                icon={<IconWifi size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
+              />
+              <StatusTile
+                label="Root status"
+                value={rootStatus ? (rootStatus.rooted ? 'Rooted' : 'Not rooted') : (deviceInfo.rootStatus || '—')}
+                icon={<IconShieldLock size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
+              />
+              <StatusTile
+                label="Color mode"
+                value={displayStatus?.colorMode || '—'}
+                icon={<IconPalette size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
+              />
             </div>
           )}
 

@@ -8,9 +8,7 @@ import { renderRoute } from '@/test-utils'
 const ROUTE_LABELS = [
   'Dashboard',
   'Devices',
-  'Apps',
   'Files',
-  'Flasher',
   'Terminal',
   'Scrcpy',
   'Settings',
@@ -56,12 +54,12 @@ describe('AppSideNav', () => {
   })
 
   it('marks the active route as the current page', async () => {
-    renderSideNav('/apps')
+    renderSideNav('/files')
 
     await waitFor(() => {
       expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1)
     })
-    expect(document.querySelector('[aria-current="page"]')?.getAttribute('aria-label')).toBe('Apps')
+    expect(document.querySelector('[aria-current="page"]')?.getAttribute('aria-label')).toBe('Files')
   })
 
   it('does not mark an unrelated route as current', async () => {

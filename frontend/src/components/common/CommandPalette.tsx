@@ -4,9 +4,7 @@ import { Command } from 'cmdk'
 import {
   IconLayoutDashboard as LayoutDashboard,
   IconDeviceMobile as Smartphone,
-  IconBox as Package,
   IconFolderOpen as FolderOpen,
-  IconBolt as Zap,
   IconTerminal as Terminal,
   IconCast as MonitorPlay,
   IconSettings as Settings,
@@ -24,9 +22,7 @@ import { toast } from '@/lib/toast'
 const routeCommands = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/devices', label: 'Devices', icon: Smartphone },
-  { path: '/apps', label: 'Apps', icon: Package },
   { path: '/files', label: 'Files', icon: FolderOpen },
-  { path: '/flasher', label: 'Flasher', icon: Zap },
   { path: '/terminal', label: 'Terminal', icon: Terminal },
   { path: '/scrcpy', label: 'Scrcpy Hub', icon: MonitorPlay },
   { path: '/settings', label: 'Settings', icon: Settings },

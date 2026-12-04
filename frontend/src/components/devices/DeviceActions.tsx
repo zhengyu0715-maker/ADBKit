@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import {
   IconRotate as RotateCw,
-  IconShield as Shield,
   IconPower as Power,
   IconRefresh as RefreshCw,
   IconArrowRight as ArrowRight,
@@ -24,21 +23,18 @@ interface RebootOption {
 
 const ONLINE_OPTIONS: RebootOption[] = [
   { mode: 'system', label: 'Reboot System', icon: RotateCw, variant: 'secondary' },
-  { mode: 'bootloader', label: 'Bootloader', icon: Shield, variant: 'secondary' },
   { mode: 'recovery', label: 'Recovery', icon: Power, variant: 'secondary' },
   { mode: 'fastboot', label: 'Reboot Fastbootd', icon: RotateCw, variant: 'secondary' },
 ]
 
 const FASTBOOT_OPTIONS: RebootOption[] = [
   { mode: 'system', label: 'Reboot to System', icon: ArrowRight, variant: 'secondary' },
-  { mode: 'bootloader', label: 'Reboot Bootloader', icon: Shield, variant: 'secondary' },
   { mode: 'recovery', label: 'Recovery', icon: Power, variant: 'secondary' },
   { mode: 'fastboot', label: 'Reboot Fastbootd', icon: RotateCw, variant: 'secondary' },
 ]
 
 const RECOVERY_OPTIONS: RebootOption[] = [
   { mode: 'system', label: 'Exit to System', icon: ArrowRight, variant: 'secondary' },
-  { mode: 'bootloader', label: 'Bootloader', icon: Shield, variant: 'secondary' },
   { mode: 'recovery', label: 'Recovery', icon: Power, variant: 'secondary' },
   { mode: 'fastboot', label: 'Reboot Fastbootd', icon: RotateCw, variant: 'secondary' },
 ]

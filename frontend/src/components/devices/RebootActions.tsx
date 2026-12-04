@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import {
   IconRotate as RotateCw,
-  IconShield as Shield,
   IconPower as Power,
 } from "@tabler/icons-react"
 import { Button } from '@astryxdesign/core/Button'
@@ -11,7 +10,6 @@ import { toast } from '@/lib/toast'
 
 const REBOOT_MODES = [
   { mode: 'system', label: 'Reboot', icon: RotateCw, variant: 'primary' as const },
-  { mode: 'bootloader', label: 'Bootloader', icon: Shield, variant: 'secondary' as const },
   { mode: 'recovery', label: 'Recovery', icon: Power, variant: 'secondary' as const },
 ]
 

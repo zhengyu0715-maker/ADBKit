@@ -56,7 +56,7 @@ func (s *MonitorService) GetSnapshot(ctx context.Context, serial string) (Perfor
 	snap.CPUUsage = s.calculateCPUUsage(stat1, stat2)
 	snap.RAMUsage, snap.RAMUsedBytes, snap.RAMTotalBytes = s.parseRAMUsage(mem)
 	snap.NetworkRxBytes, snap.NetworkTxBytes = s.parseNetworkBytes(net)
-	snap.BatteryLevel, snap.BatteryTemperatureC = s.parseBattery(batt)
+	snap.BatteryLevel, snap.BatteryTemperatureC, snap.BatteryCharging = s.parseBattery(batt)
 	snap.StorageUsedBytes, snap.StorageTotalBytes = s.parseStorage(stor)
 	snap.UptimeSeconds = s.parseUptime(uptime)
 
@@ -298,7 +298,7 @@ func isMeteredInterface(iface string) bool {
 	return false
 }
 
-func (s *MonitorService) parseBattery(output string) (level int, temperatureC float64) {
+func (s *MonitorService) parseBattery(output string) (level int, temperatureC float64, charging bool) {
 	for _, rawLine := range strings.Split(output, "\n") {
 		line := strings.TrimSpace(rawLine)
 		if strings.HasPrefix(line, "level:") {
@@ -313,9 +313,16 @@ func (s *MonitorService) parseBattery(output string) (level int, temperatureC fl
 				temperatureC = val / 10.0
 			}
 		}
+		// dumpsys battery status: 2 = charging, 5 = full.
+		if strings.HasPrefix(line, "status:") {
+			val, parseErr := strconv.Atoi(strings.TrimSpace(strings.TrimPrefix(line, "status:")))
+			if parseErr == nil {
+				charging = val == 2
+			}
+		}
 	}
 
-	return level, temperatureC
+	return level, temperatureC, charging
 }
 
 func (s *MonitorService) parseStorage(output string) (usedBytes int64, totalBytes int64) {
