@@ -8,6 +8,7 @@ import {
   IconPower,
   IconWaveSine,
   IconBattery,
+  IconBatteryCharging,
   IconWifi,
   IconUsb,
   IconShieldLock,
@@ -21,6 +22,7 @@ import { VStack } from '@astryxdesign/core/VStack'
 import { useDisplayStatus } from '@/hooks/useDisplayStatus'
 import { useRootStatus } from '@/hooks/useRootStatus'
 import { useMonitor } from '@/hooks/useMonitor'
+import { useMetricsHistoryStore } from '@/stores/metricsHistoryStore'
 import type { DeviceInfo } from '@/lib/types'
 
 interface DeviceStageProps {
@@ -57,11 +59,13 @@ function BigTile({
   value,
   caption,
   icon,
+  children,
 }: {
   label: string
   value: string
   caption?: string
   icon: React.ReactNode
+  children?: React.ReactNode
 }) {
   return (
     <div className="m3-inset flex flex-col gap-2 p-4">
@@ -75,6 +79,89 @@ function BigTile({
           <Text type="body" color="secondary">{caption}</Text>
         )}
       </HStack>
+      {children}
+    </div>
+  )
+}
+
+function BatteryMeter({ level, charging }: { level: number | null; charging: boolean }) {
+  const ratio = level === null ? 0 : Math.min(100, Math.max(0, level)) / 100
+  const tone =
+    level !== null && level <= 20 && !charging ? 'bg-[var(--color-error)]' : 'bg-[var(--color-success)]'
+  return (
+    <div className="m3-meter h-10" aria-hidden="true">
+      <div className={`m3-meter-fill ${tone}`} style={{ transform: `scaleX(${ratio})` }}>
+        {charging && (
+          <>
+            <div className="m3-meter-wave" />
+            <div className="m3-meter-bubbles" />
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const SPARK_WIDTH = 320
+const SPARK_HEIGHT = 56
+const SPARK_PAD = 6
+
+function RefreshSparkline({ values }: { values: number[] }) {
+  if (values.length < 2) {
+    return (
+      <div className="m3-inset flex h-10 items-center justify-center px-2">
+        <Text type="body" color="secondary">Collecting samples...</Text>
+      </div>
+    )
+  }
+
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = Math.max(max - min, 10)
+  const lo = min - span * 0.15
+  const hi = max + span * 0.15
+  const usableHeight = SPARK_HEIGHT - SPARK_PAD * 2
+  const toY = (value: number) => SPARK_PAD + usableHeight - ((value - lo) / (hi - lo)) * usableHeight
+
+  const coords = values.map((value, index) => ({
+    x: (index / (values.length - 1)) * SPARK_WIDTH,
+    y: toY(value),
+  }))
+
+  const points = coords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+  const areaPoints = `0,${SPARK_HEIGHT} ${points} ${SPARK_WIDTH},${SPARK_HEIGHT}`
+  const lastYPct = (coords[coords.length - 1].y / SPARK_HEIGHT) * 100
+
+  return (
+    <div className="m3-inset relative h-10 overflow-hidden">
+      <svg
+        viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`}
+        preserveAspectRatio="none"
+        className="h-full w-full"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="refresh-spark-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--chart-primary)" stopOpacity={0.22} />
+            <stop offset="100%" stopColor="var(--chart-primary)" stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <polygon points={areaPoints} fill="url(#refresh-spark-fill)" />
+        <polyline
+          points={points}
+          fill="none"
+          stroke="var(--chart-primary)"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <span
+        aria-hidden="true"
+        style={{ top: `${lastYPct.toFixed(2)}%` }}
+        className="pointer-events-none absolute right-0 h-2.5 w-2.5 -translate-y-1/2 translate-x-1/2 rounded-full bg-[var(--chart-primary)] ring-2 ring-[var(--color-background-card)]"
+      />
     </div>
   )
 }
@@ -114,6 +201,7 @@ export function DeviceStage({
   const { status: displayStatus } = useDisplayStatus(deviceInfo.serial, isOnline)
   const { status: rootStatus } = useRootStatus(deviceInfo.serial, isOnline)
   const { snapshot } = useMonitor(deviceInfo.serial, isOnline)
+  const refreshHistory = useMetricsHistoryStore((state) => state.refreshHistory)
 
   const displayName = nickname || deviceInfo.model || deviceInfo.product || deviceInfo.serial
   const secondary = nickname
@@ -159,13 +247,19 @@ export function DeviceStage({
                 label="Refresh rate"
                 value={displayStatus && displayStatus.refreshRateHz > 0 ? `${Math.round(displayStatus.refreshRateHz)} Hz` : '—'}
                 icon={<IconWaveSine size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
-              />
+              >
+                <RefreshSparkline values={refreshHistory} />
+              </BigTile>
               <BigTile
                 label="Battery"
                 value={battery !== null ? `${battery}%` : '—'}
                 caption={snapshot?.batteryCharging ? 'Charging' : undefined}
-                icon={<IconBattery size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
-              />
+                icon={snapshot?.batteryCharging
+                  ? <IconBatteryCharging size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
+                  : <IconBattery size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
+              >
+                <BatteryMeter level={battery} charging={snapshot?.batteryCharging ?? false} />
+              </BigTile>
             </div>
           )}
 

@@ -292,7 +292,7 @@ export function ConnectionPanel() {
         </div>
 
         <VStack gap={3}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_110px]">
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_110px_auto]">
             <TextInput
               label="Device IP"
               placeholder="Device IP (e.g. 192.168.1.5)"
@@ -312,15 +312,16 @@ export function ConnectionPanel() {
               isDisabled={busy || autoPort}
               size="lg"
             />
+            <Button
+              label="Connect IP"
+              icon={<IconWifi size={16} stroke={1.75} />}
+              variant="primary"
+              size="lg"
+              isLoading={connecting || installing}
+              isDisabled={busy || !ip}
+              onClick={handleConnect}
+            />
           </div>
-
-          <CheckboxInput
-            value={autoPort}
-            onChange={setAutoPort}
-            size="sm"
-            label="Auto port (9900 + IP last octet, retries next 3 ports)"
-            isDisabled={busy}
-          />
 
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[180px] flex-1">
@@ -334,14 +335,6 @@ export function ConnectionPanel() {
               />
             </div>
             <HStack gap={2} className="shrink-0" wrap="wrap">
-              <Button
-                label="Connect IP"
-                icon={<IconWifi size={16} stroke={1.75} />}
-                variant="primary"
-                isLoading={connecting || installing}
-                isDisabled={busy || !ip}
-                onClick={handleConnect}
-              />
               <Button
                 label="Disconnect"
                 icon={<IconPlugConnected size={16} stroke={1.75} />}
@@ -358,10 +351,29 @@ export function ConnectionPanel() {
                 isDisabled={busy || (!wirelessSerial && !hasUsbDevice)}
                 onClick={handleBackToUsb}
               />
+              <Button
+                label="Activate TCP/IP"
+                icon={<IconUsb size={16} stroke={1.75} />}
+                variant="secondary"
+                isLoading={enabling}
+                isDisabled={!hasUsbDevice}
+                onClick={handleEnable}
+              />
             </HStack>
           </div>
 
-          <VStack gap={2}>
+          <Text type="body" color="secondary">
+            Activate TCP/IP enables the wireless listener on port {port.trim() || '5555'} while connected by cable.
+          </Text>
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <CheckboxInput
+              value={autoPort}
+              onChange={setAutoPort}
+              size="sm"
+              label="Auto port (9900 + IP last octet, retries next 3 ports)"
+              isDisabled={busy}
+            />
             <CheckboxInput
               value={autoInstall}
               onChange={setAutoInstall}
@@ -369,38 +381,19 @@ export function ConnectionPanel() {
               label="Install APK after connecting"
               isDisabled={busy}
             />
-            {autoInstall && (
-              <TextInput
-                label="APK path"
-                placeholder="APK path (e.g. E:\ShowPattern\app.apk)"
-                value={apkPath}
-                onChange={setApkPath}
-                isDisabled={busy}
-                size="lg"
-              />
-            )}
-          </VStack>
-        </VStack>
+          </div>
 
-        <div className="m3-inset flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <HStack gap={3} vAlign="center" className="min-w-0 flex-1">
-            <IconUsb size={18} stroke={1.75} className="shrink-0 text-[var(--color-text-secondary)]" />
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <Text type="body" weight="semibold">USB setup</Text>
-              <Text type="body" color="secondary">
-                Enable wireless listener on port {port.trim() || '5555'} while connected by cable.
-              </Text>
-            </div>
-          </HStack>
-          <Button
-            label="Activate TCP/IP"
-            icon={<IconUsb size={16} stroke={1.75} />}
-            variant="secondary"
-            isLoading={enabling}
-            isDisabled={!hasUsbDevice}
-            onClick={handleEnable}
-          />
-        </div>
+          {autoInstall && (
+            <TextInput
+              label="APK path"
+              placeholder="APK path (e.g. E:\ShowPattern\app.apk)"
+              value={apkPath}
+              onChange={setApkPath}
+              isDisabled={busy}
+              size="lg"
+            />
+          )}
+        </VStack>
       </VStack>
 
       <Dialog
