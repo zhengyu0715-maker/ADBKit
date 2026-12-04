@@ -114,14 +114,16 @@ function DeviceStatus() {
 
   return (
     <div className="relative flex w-full flex-col items-center gap-2" ref={ref}>
-      {devices.length > 0 && (
+      {devices.length > 0 ? (
         <div className="relative flex w-full justify-center">
           <RailButton
             label={deviceLabel}
             ariaLabel={`Device: ${deviceLabel}`}
             onClick={() => setOpen((v) => !v)}
           >
-            <Smartphone size={22} stroke={1.75} />
+            {/* The device icon itself carries the mode color (green = ADB,
+                warning = Fastboot); no separate mode icon block. */}
+            <Smartphone size={22} stroke={1.75} className={mode.tone} />
           </RailButton>
 
           {open && (
@@ -146,21 +148,35 @@ function DeviceStatus() {
             </div>
           )}
         </div>
+      ) : (
+        /* No device: keep the gray mode indicator as before. */
+        <div
+          role="status"
+          aria-label={`Mode: ${mode.label}`}
+          className="flex w-full flex-col items-center gap-1.5 py-1"
+        >
+          <span className={cn('flex h-11 w-11 items-center justify-center rounded-2xl', mode.tone)}>
+            <ModeIcon size={22} stroke={1.75} />
+          </span>
+          <span className="w-full truncate px-1 text-center text-[14px] font-medium text-[var(--color-text-secondary)]">
+            {mode.label}
+          </span>
+        </div>
       )}
 
-      {/* Mode is derived from the device state, not a control: render as status. */}
-      <div
-        role="status"
-        aria-label={`Mode: ${mode.label}`}
-        className="flex w-full flex-col items-center gap-1.5 py-1"
-      >
-        <span className={cn('flex h-11 w-11 items-center justify-center rounded-2xl', mode.tone)}>
-          <ModeIcon size={22} stroke={1.75} />
-        </span>
-        <span className="w-full truncate px-1 text-center text-[14px] font-medium text-[var(--color-text-secondary)]">
-          {mode.label}
-        </span>
-      </div>
+      {/* Mode is derived from the device state, not a control: render as a
+          small status caption under the device button (its icon is colored). */}
+      {devices.length > 0 && (
+        <div
+          role="status"
+          aria-label={`Mode: ${mode.label}`}
+          className="flex w-full items-center justify-center py-0.5"
+        >
+          <span className="w-full truncate px-1 text-center text-[12px] font-medium text-[var(--color-text-secondary)]">
+            {mode.label}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

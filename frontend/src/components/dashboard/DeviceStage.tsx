@@ -209,7 +209,8 @@ export function DeviceStage({
     : (deviceInfo.connectionLabel || deviceInfo.serial)
 
   const isWireless = deviceInfo.serial.includes(':')
-  const ipAddress = deviceInfo.ipAddress || (isWireless ? deviceInfo.serial.split(':')[0] : '')
+  // Wireless serials are the full "IP:port" address; show it whole.
+  const ipAddress = isWireless ? deviceInfo.serial : (deviceInfo.ipAddress || '')
   const batteryFromInfo = deviceInfo.batteryLevel
     ? parseInt(deviceInfo.batteryLevel.replace(/%/g, ''), 10)
     : null

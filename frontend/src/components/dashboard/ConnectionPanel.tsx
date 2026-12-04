@@ -11,6 +11,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { Heading } from '@astryxdesign/core/Heading'
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { HStack } from '@astryxdesign/core/HStack'
@@ -272,6 +273,19 @@ export function ConnectionPanel() {
             <Heading level={2} weight="semibold">Wireless connection</Heading>
           </HStack>
 
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            {/* Mode switch maps onto the existing autoPort state: auto = one-click
+                auto-port flow, manual = fixed-port flow. */}
+            <SegmentedControl
+              value={autoPort ? 'auto' : 'manual'}
+              onChange={(value) => setAutoPort(value === 'auto')}
+              label="Connection mode"
+              isDisabled={busy}
+            >
+              <SegmentedControlItem value="auto" label="一键连接" />
+              <SegmentedControlItem value="manual" label="手动连接" />
+            </SegmentedControl>
+
           {history.length > 0 && (
             // shortcut: native select, Astryx Selector uses popover positioning that is unreliable in WebKitGTK.
             <select
@@ -289,40 +303,115 @@ export function ConnectionPanel() {
               ))}
             </select>
           )}
+          </HStack>
         </div>
 
         <VStack gap={3}>
-          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_110px_auto]">
-            <TextInput
-              label="Device IP"
-              placeholder="Device IP (e.g. 192.168.1.5)"
-              value={ip}
-              onChange={(value) => {
-                setIp(value)
-                setSelectedAddress('')
-              }}
+          {autoPort ? (
+            <>
+              {/* One-click mode: port is derived from the IP, no Port box and
+                  no Activate TCP/IP (the connect flow enables the listener). */}
+              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                <TextInput
+                  label="Device IP"
+                  placeholder="Device IP (e.g. 192.168.1.5)"
+                  value={ip}
+                  onChange={(value) => {
+                    setIp(value)
+                    setSelectedAddress('')
+                  }}
+                  isDisabled={busy}
+                  size="lg"
+                />
+                <Button
+                  label="Connect"
+                  icon={<IconWifi size={16} stroke={1.75} />}
+                  variant="primary"
+                  size="lg"
+                  isLoading={connecting || installing}
+                  isDisabled={busy || !ip}
+                  onClick={handleConnect}
+                />
+              </div>
+
+              <Text type="body" color="secondary">
+                Auto port: 9900 + IP last octet{computedPort ? ` (this IP → ${computedPort})` : ''},
+                retries next 3 ports and enables the listener automatically.
+              </Text>
+            </>
+          ) : (
+            <>
+              {/* Manual mode: fixed port, listener enabled via Activate TCP/IP. */}
+              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_110px_auto]">
+                <TextInput
+                  label="Device IP"
+                  placeholder="Device IP (e.g. 192.168.1.5)"
+                  value={ip}
+                  onChange={(value) => {
+                    setIp(value)
+                    setSelectedAddress('')
+                  }}
+                  isDisabled={busy}
+                  size="lg"
+                />
+                <TextInput
+                  label="Port"
+                  placeholder="5555"
+                  value={port}
+                  onChange={setPort}
+                  isDisabled={busy}
+                  size="lg"
+                />
+                <Button
+                  label="Connect IP"
+                  icon={<IconWifi size={16} stroke={1.75} />}
+                  variant="primary"
+                  size="lg"
+                  isLoading={connecting || installing}
+                  isDisabled={busy || !ip}
+                  onClick={handleConnect}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-end gap-3">
+                <Button
+                  label="Activate TCP/IP"
+                  icon={<IconUsb size={16} stroke={1.75} />}
+                  variant="secondary"
+                  isLoading={enabling}
+                  isDisabled={!hasUsbDevice}
+                  onClick={handleEnable}
+                />
+              </div>
+
+              <Text type="body" color="secondary">
+                Activate TCP/IP enables the wireless listener on port {port.trim() || '5555'} while connected by cable.
+              </Text>
+            </>
+          )}
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <CheckboxInput
+              value={autoInstall}
+              onChange={setAutoInstall}
+              size="sm"
+              label="Install APK after connecting"
               isDisabled={busy}
-              size="lg"
-            />
-            <TextInput
-              label="Port"
-              placeholder="5555"
-              value={autoPort ? computedPort : port}
-              onChange={setPort}
-              isDisabled={busy || autoPort}
-              size="lg"
-            />
-            <Button
-              label="Connect IP"
-              icon={<IconWifi size={16} stroke={1.75} />}
-              variant="primary"
-              size="lg"
-              isLoading={connecting || installing}
-              isDisabled={busy || !ip}
-              onClick={handleConnect}
             />
           </div>
 
+          {autoInstall && (
+            <TextInput
+              label="APK path"
+              placeholder="APK path (e.g. E:\ShowPattern\app.apk)"
+              value={apkPath}
+              onChange={setApkPath}
+              isDisabled={busy}
+              size="lg"
+            />
+          )}
+
+          {/* Common to both modes: saved-device name + disconnect actions. */}
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[180px] flex-1">
               <TextInput
@@ -351,48 +440,8 @@ export function ConnectionPanel() {
                 isDisabled={busy || (!wirelessSerial && !hasUsbDevice)}
                 onClick={handleBackToUsb}
               />
-              <Button
-                label="Activate TCP/IP"
-                icon={<IconUsb size={16} stroke={1.75} />}
-                variant="secondary"
-                isLoading={enabling}
-                isDisabled={!hasUsbDevice}
-                onClick={handleEnable}
-              />
             </HStack>
           </div>
-
-          <Text type="body" color="secondary">
-            Activate TCP/IP enables the wireless listener on port {port.trim() || '5555'} while connected by cable.
-          </Text>
-
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <CheckboxInput
-              value={autoPort}
-              onChange={setAutoPort}
-              size="sm"
-              label="Auto port (9900 + IP last octet, retries next 3 ports)"
-              isDisabled={busy}
-            />
-            <CheckboxInput
-              value={autoInstall}
-              onChange={setAutoInstall}
-              size="sm"
-              label="Install APK after connecting"
-              isDisabled={busy}
-            />
-          </div>
-
-          {autoInstall && (
-            <TextInput
-              label="APK path"
-              placeholder="APK path (e.g. E:\ShowPattern\app.apk)"
-              value={apkPath}
-              onChange={setApkPath}
-              isDisabled={busy}
-              size="lg"
-            />
-          )}
         </VStack>
       </VStack>
 

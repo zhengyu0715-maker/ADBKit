@@ -77,13 +77,13 @@ describe('ConnectionPanel', () => {
     fireEvent.change(screen.getByPlaceholderText('Device IP (e.g. 192.168.1.5)'), {
       target: { value: '192.168.1.100' },
     })
-    fireEvent.click(
-      screen.getByLabelText('Auto port (9900 + IP last octet, retries next 3 ports)'),
-    )
+    fireEvent.click(screen.getByRole('radio', { name: '一键连接' }))
 
-    expect(screen.getByPlaceholderText('5555')).toHaveValue('10000')
+    // One-click mode hides the Port box; the hint shows the derived port.
+    expect(screen.queryByPlaceholderText('5555')).not.toBeInTheDocument()
+    expect(screen.getByText(/this IP → 10000/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Connect IP' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
     await waitFor(() => {
       expect(mocks.connectWirelessAutoPort).toHaveBeenCalledWith('192.168.1.100', '')
     })
