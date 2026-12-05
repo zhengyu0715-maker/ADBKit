@@ -674,6 +674,14 @@ export function TakeScrcpyScreenshot(sessionID: string, outputPath: string): $Ca
     return $Call.ByID(2289098450, sessionID, outputPath);
 }
 
+/**
+ * ToggleScreenPower sends the power key (keyevent 26), toggling the
+ * screen on/off.
+ */
+export function ToggleScreenPower(serial: string): $CancellablePromise<string> {
+    return $Call.ByID(3349700344, serial);
+}
+
 export function UnblockPath(remotePath: string): $CancellablePromise<file$0.UnblockResult> {
     return $Call.ByID(1740768098, remotePath);
 }

@@ -30,6 +30,14 @@ func (a *App) SetRefreshRateOverlay(serial string, show bool) (string, error) {
 	})
 }
 
+// ToggleScreenPower sends the power key (keyevent 26), toggling the
+// screen on/off.
+func (a *App) ToggleScreenPower(serial string) (string, error) {
+	return auditAction(a, "toggle_screen_power", func() (string, error) {
+		return a.dispSvc.ToggleScreenPower(a.ctx, serial)
+	})
+}
+
 // GetAutoInstallSettings returns the post-connect APK install settings.
 func (a *App) GetAutoInstallSettings() core.AutoInstallSettings {
 	a.mu.Lock()

@@ -43,6 +43,7 @@ const MODE_CONFIG: Record<
 function RailButton({
   label,
   ariaLabel,
+  title,
   onClick,
   children,
   active,
@@ -50,6 +51,7 @@ function RailButton({
 }: {
   label: string
   ariaLabel?: string
+  title?: string
   onClick?: () => void
   children: React.ReactNode
   active?: boolean
@@ -59,6 +61,7 @@ function RailButton({
     <button
       type="button"
       onClick={onClick}
+      title={title}
       aria-label={ariaLabel ?? label}
       aria-current={active ? 'page' : undefined}
       className="flex w-full flex-col items-center gap-1.5 rounded-2xl py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
@@ -123,7 +126,8 @@ function DeviceStatus() {
         <div className="relative flex w-full justify-center">
           <RailButton
             label={deviceLabel}
-            ariaLabel={`${t('nav.device')}: ${deviceLabel}`}
+            ariaLabel={`${t('nav.device')}: ${deviceLabel}, ${t('nav.mode')}: ${modeLabel}`}
+            title={modeLabel}
             onClick={() => setOpen((v) => !v)}
           >
             {/* The device icon itself carries the mode color (green = ADB,
@@ -169,19 +173,9 @@ function DeviceStatus() {
         </div>
       )}
 
-      {/* Mode is derived from the device state, not a control: render as a
-          small status caption under the device button (its icon is colored). */}
-      {devices.length > 0 && (
-        <div
-          role="status"
-          aria-label={`${t('nav.mode')}: ${modeLabel}`}
-          className="flex w-full items-center justify-center py-0.5"
-        >
-          <span className="w-full truncate px-1 text-center text-[12px] font-medium text-[var(--color-text-secondary)]">
-            {modeLabel}
-          </span>
-        </div>
-      )}
+      {/* Mode is shown by the device icon color only (green = ADB,
+          warning = Fastboot); the mode text lives in the button's
+          aria-label and hover title, not as a visible caption. */}
     </div>
   )
 }

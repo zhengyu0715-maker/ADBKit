@@ -19,6 +19,7 @@ import {
   GetDisplayStatus,
   SetColorMode,
   SetRefreshRateOverlay,
+  ToggleScreenPower,
   VivoRoot,
   GetRootStatus,
   GetAutoInstallSettings,
@@ -115,6 +116,10 @@ export async function setRefreshRateOverlay(
   show: boolean,
 ): Promise<string> {
   return SetRefreshRateOverlay(serial, show)
+}
+
+export async function toggleScreenPower(serial: string): Promise<string> {
+  return ToggleScreenPower(serial)
 }
 
 export async function getAutoInstallSettings(): Promise<AutoInstallSettings> {

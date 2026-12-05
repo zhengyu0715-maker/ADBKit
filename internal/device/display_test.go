@@ -205,6 +205,38 @@ func TestSetRefreshRateOverlay_RunsSurfaceFlinger(t *testing.T) {
 	}
 }
 
+func TestToggleScreenPower_SendsKeyevent26(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell-script fake adb is POSIX only")
+	}
+
+	dir := t.TempDir()
+	adbPath := filepath.Join(dir, "adb")
+	logPath := filepath.Join(dir, "calls.log")
+	script := "#!/bin/sh\necho \"$@\" >> \"" + logPath + "\"\n"
+	if err := os.WriteFile(adbPath, []byte(script), 0o755); err != nil {
+		t.Fatalf("write fake adb: %v", err)
+	}
+
+	svc := newDisplayService(t, adbPath)
+	message, err := svc.ToggleScreenPower(context.Background(), "serial")
+	if err != nil {
+		t.Fatalf("ToggleScreenPower failed: %v", err)
+	}
+	if message != "Power key sent" {
+		t.Fatalf("message = %q; want %q", message, "Power key sent")
+	}
+
+	log, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatalf("read call log: %v", err)
+	}
+	want := "-s serial shell input keyevent 26\n"
+	if string(log) != want {
+		t.Fatalf("calls = %q; want %q", string(log), want)
+	}
+}
+
 func TestGetDisplayStatus_ParsesCombinedOutput(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell-script fake adb is POSIX only")

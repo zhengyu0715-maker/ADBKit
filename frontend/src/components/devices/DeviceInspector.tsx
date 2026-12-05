@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import {
-  IconRotate,
   IconPower,
   IconCamera,
   IconWifi,
@@ -32,10 +31,10 @@ import { useDevices } from '@/hooks/useDevices'
 import { useDisplayStatus } from '@/hooks/useDisplayStatus'
 import { useRootStatus } from '@/hooks/useRootStatus'
 import {
-  rebootDevice,
   takeDeviceScreenshot,
   setRefreshRateOverlay,
   setColorMode,
+  toggleScreenPower,
   vivoRoot,
 } from '@/services/deviceService'
 import { getBatTabs, addBatTab, renameBatTab, deleteBatTab, runBatFile } from '@/services/customCmdService'
@@ -50,12 +49,6 @@ interface DeviceInspectorProps {
   monitorError: string | null
   onRename: () => void
 }
-
-const REBOOT_MODES = [
-  { mode: 'system', labelKey: 'devices.rebootSystem', icon: IconRotate },
-  { mode: 'recovery', labelKey: 'devices.recovery', icon: IconPower },
-  { mode: 'fastboot', labelKey: 'devices.rebootFastbootd', icon: IconRotate },
-] as const
 
 function StatCard({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
   return (
@@ -90,6 +83,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     deviceInfo?.state === 'device',
   )
   const [busy, setBusy] = useState(false)
+  const [powerBusy, setPowerBusy] = useState(false)
   const [installingApk, setInstallingApk] = useState(false)
   const [overlayOn, setOverlayOn] = useState(false)
   const [colorBusy, setColorBusy] = useState(false)
@@ -131,16 +125,17 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
     deviceInfo?.ipAddress ?? '',
   ].filter(Boolean)
 
-  async function handleReboot(mode: string) {
+  async function handlePowerToggle() {
     if (!activeSerial) return
-    setBusy(true)
+    setPowerBusy(true)
     try {
-      const message = await rebootDevice(activeSerial, mode)
-      toast.success(t('devices.toastRebootDone'), { description: message })
+      const message = await toggleScreenPower(activeSerial)
+      toast.success(t('devices.toastPowerDone'), { description: message })
+      void refreshDisplayStatus()
     } catch (e) {
-      toast.error(t('devices.toastRebootFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('devices.toastPowerFailed'), { description: e instanceof Error ? e.message : String(e) })
     } finally {
-      setBusy(false)
+      setPowerBusy(false)
     }
   }
 
@@ -353,13 +348,19 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
                     <Button
                       key={mode}
                       label={label}
+                      tooltip={label}
                       variant={displayStatus?.colorModeValue === Number(mode) ? 'primary' : 'secondary'}
                       size="sm"
-                      className="w-full"
+                      className="w-full px-1"
                       isLoading={colorBusy}
                       isDisabled={colorBusy}
                       onClick={() => handleColorMode(mode)}
-                    />
+                    >
+                      {/* Smaller visible text so long labels (Professional)
+                          fit the card without truncating; the full label
+                          stays as the accessible name + tooltip. */}
+                      <span className="text-[12px] leading-none">{label}</span>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -369,15 +370,16 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
       )}
 
       <div className="m3-surface p-5">
-        <HStack gap={2} wrap="wrap">
-          {REBOOT_MODES.map(({ mode, labelKey, icon: Icon }) => (
-            <Button key={mode} label={t(labelKey)} icon={<Icon size={16} stroke={1.75} />} variant="secondary" onClick={() => handleReboot(mode)} isDisabled={busy} />
-          ))}
-          <Button label={t('devices.screenshot')} icon={<IconCamera size={16} stroke={1.75} />} variant="secondary" onClick={handleScreenshot} isDisabled={busy} />
-          <Button label={t('devices.refreshOverlay')} icon={<IconGauge size={16} stroke={1.75} />} variant="secondary" onClick={handleOverlayToggle} isDisabled={busy} />
-          <Button label={t('devices.root')} icon={<IconShieldLock size={16} stroke={1.75} />} variant="secondary" onClick={handleVivoRoot} isLoading={rootBusy} isDisabled={busy || rootBusy} />
-          <Button label={t('devices.installApk')} icon={<IconDownload size={16} stroke={1.75} />} variant="secondary" onClick={handleInstallApk} isLoading={installingApk} isDisabled={busy || installingApk} />
-        </HStack>
+        {/* Five equal action buttons filling the row: Power (screen
+            on/off), Screenshot, Refresh overlay, Root, Install APK.
+            Reboot actions live on the Dashboard. */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+          <Button label={t('devices.power')} icon={<IconPower size={16} stroke={1.75} />} variant="secondary" className="w-full" onClick={handlePowerToggle} isLoading={powerBusy} isDisabled={busy || powerBusy} />
+          <Button label={t('devices.screenshot')} icon={<IconCamera size={16} stroke={1.75} />} variant="secondary" className="w-full" onClick={handleScreenshot} isDisabled={busy} />
+          <Button label={t('devices.refreshOverlay')} icon={<IconGauge size={16} stroke={1.75} />} variant="secondary" className="w-full" onClick={handleOverlayToggle} isDisabled={busy} />
+          <Button label={t('devices.root')} icon={<IconShieldLock size={16} stroke={1.75} />} variant="secondary" className="w-full" onClick={handleVivoRoot} isLoading={rootBusy} isDisabled={busy || rootBusy} />
+          <Button label={t('devices.installApk')} icon={<IconDownload size={16} stroke={1.75} />} variant="secondary" className="w-full" onClick={handleInstallApk} isLoading={installingApk} isDisabled={busy || installingApk} />
+        </div>
       </div>
 
       {snapshot && (

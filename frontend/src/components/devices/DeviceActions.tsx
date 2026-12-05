@@ -4,11 +4,10 @@ import {
   IconPower as Power,
   IconRefresh as RefreshCw,
   IconArrowRight as ArrowRight,
-  IconWifiOff as WifiOff,
   IconCamera as Camera,
 } from "@tabler/icons-react"
 import { Button } from '@astryxdesign/core/Button'
-import { rebootDevice, disconnectWireless, takeDeviceScreenshot } from '@/services/deviceService'
+import { rebootDevice, takeDeviceScreenshot } from '@/services/deviceService'
 import { selectSaveFile } from '@/services/fileService'
 import { useDevices } from '@/hooks/useDevices'
 import { toast } from '@/lib/toast'
@@ -38,10 +37,6 @@ const RECOVERY_OPTIONS: RebootOption[] = [
   { mode: 'recovery', label: 'Recovery', icon: Power, variant: 'secondary' },
   { mode: 'fastboot', label: 'Reboot Fastbootd', icon: RotateCw, variant: 'secondary' },
 ]
-
-function isWireless(serial: string): boolean {
-  return /^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(serial)
-}
 
 function getOptionsForState(state: DeviceState): RebootOption[] {
   switch (state) {
@@ -78,7 +73,6 @@ export function DeviceActions() {
   const state = deviceInfo?.state ?? 'unknown'
   const options = getOptionsForState(state)
   const stateLabel = getStateLabel(state)
-  const isWirelessDevice = activeSerial ? isWireless(activeSerial) : false
 
   const handleReboot = async (mode: string) => {
     if (!activeSerial) return
@@ -110,19 +104,6 @@ export function DeviceActions() {
       })
     } finally {
       setScreenshotting(false)
-    }
-  }
-
-  const handleForget = async () => {
-    if (!activeSerial) return
-    try {
-      const message = await disconnectWireless(activeSerial)
-      toast.success('Device disconnected', { description: message })
-      refreshDevices()
-    } catch (e) {
-      toast.error('Disconnection failed', {
-        description: e instanceof Error ? e.message : String(e),
-      })
     }
   }
 
@@ -205,33 +186,6 @@ export function DeviceActions() {
             />
           )}
 
-          {isWirelessDevice && (
-            <div>
-              {confirmMode === 'forget' ? (
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    className="h-8 text-[14px] font-medium"
-                    onClick={handleForget}
-                    isDisabled={rebooting !== null}
-                    label="Confirm Disconnect"
-                  />
-                  <Button size="sm" variant="ghost" className="h-8 text-[14px] font-medium" onClick={() => setConfirmMode(null)} isDisabled={rebooting !== null} label="Cancel" />
-                </div>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="h-8 text-[14px] font-medium"
-                  onClick={() => setConfirmMode('forget')}
-                  isDisabled={rebooting !== null}
-                  icon={<WifiOff className="h-3.5 w-3.5 text-muted-foreground" />}
-                  label="Disconnect"
-                />
-              )}
-            </div>
-          )}
         </div>
       )}
     </section>

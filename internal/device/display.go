@@ -126,6 +126,21 @@ func (s *DisplayService) SetRefreshRateOverlay(ctx context.Context, serial strin
 	return "Refresh-rate overlay hidden", nil
 }
 
+// ToggleScreenPower sends the power key (keyevent 26), toggling the
+// screen on/off like a physical power-button press.
+func (s *DisplayService) ToggleScreenPower(ctx context.Context, serial string) (string, error) {
+	trimmedSerial := strings.TrimSpace(serial)
+	if trimmedSerial == "" {
+		return "", core.NewOperationError("toggle_screen_power", "device serial is required", "serial must not be empty", false)
+	}
+
+	if _, err := s.runShellCommand(ctx, trimmedSerial, "input keyevent 26"); err != nil {
+		return "", core.NewOperationError("toggle_screen_power", "failed to send power key", err.Error(), true)
+	}
+
+	return "Power key sent", nil
+}
+
 func (s *DisplayService) runShellCommand(ctx context.Context, serial string, command string) (string, error) {
 	result, err := core.RunCommand(ctx, core.ExecRequest{
 		Command: s.getBinPath().Adb,
