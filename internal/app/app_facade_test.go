@@ -68,7 +68,10 @@ func TestClearCustomBinary_HappyPath(t *testing.T) {
 }
 
 func TestCompleteSetup_RejectsWhenNotReady(t *testing.T) {
+	// Hermetic against CI runners with a real Android SDK installed.
+	t.Setenv("PATH", t.TempDir())
 	a, _ := newTestApp(t)
+	a.binSvc.SetCommonPathsOverrideForTest(func(string) []string { return nil })
 
 	_, err := a.CompleteSetup()
 	if err == nil {

@@ -67,7 +67,12 @@ func TestService_ClearCustomBinary_RejectsUnsupportedName(t *testing.T) {
 }
 
 func TestService_CompleteSetup_RejectsWhenNotReady(t *testing.T) {
+	// Hermetic: CI runners have a real Android SDK; without this the
+	// detection finds adb+fastboot and setup legitimately completes
+	// (scrcpy is optional since 2026-12-14).
+	t.Setenv("PATH", t.TempDir())
 	svc := NewService(t.TempDir())
+	svc.commonPathsOverride = func(string) []string { return nil }
 	cfg := &core.AppConfig{}
 	_, err := svc.CompleteSetup(cfg)
 	if err == nil {
@@ -117,7 +122,9 @@ func TestService_GetVersion_ErrorIncludesPathAndStderr(t *testing.T) {
 }
 
 func TestService_RevalidateConfig_DemotesSetupCompletedWhenBinaryInvalid(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
 	svc := NewService(t.TempDir())
+	svc.commonPathsOverride = func(string) []string { return nil }
 	cfg := &core.AppConfig{
 		AdbPath:        "/nonexistent/adb",
 		FastbootPath:   "/nonexistent/fastboot",

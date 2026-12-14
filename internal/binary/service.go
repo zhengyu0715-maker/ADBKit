@@ -50,6 +50,13 @@ func NewService(dataDir string) *Service {
 	return &Service{dataDir: dataDir}
 }
 
+// SetCommonPathsOverrideForTest replaces the well-known install locations
+// detection searches, so tests stay hermetic on machines (CI runners)
+// that really have adb/fastboot installed.
+func (bs *Service) SetCommonPathsOverrideForTest(fn func(string) []string) {
+	bs.commonPathsOverride = fn
+}
+
 func (bs *Service) DetectAll(cfg *core.AppConfig) []*BinaryInfo {
 	results := make([]*BinaryInfo, 0, 3)
 	results = append(results, bs.Detect(BinaryNameAdb, cfg.AdbPath))

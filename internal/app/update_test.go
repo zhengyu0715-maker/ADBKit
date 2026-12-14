@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -71,26 +72,27 @@ func TestCheckForUpdate(t *testing.T) {
 	defer func() { releaseAPIURL = oldURL }()
 	app := &App{}
 
-	newer := `{"tag_name":"v3.4","body":"## Notes\n- faster","assets":[
-		{"name":"ADBKit-v3.4-portable.zip","browser_download_url":"https://example.invalid/p.zip","size":123},
-		{"name":"ADBKit-v3.4-Setup.exe","browser_download_url":"https://github.com/x/y/releases/download/v3.4/ADBKit-v3.4-Setup.exe","size":19097898}]}`
+	// v99.0 stays newer than any real appVersion, including release
+	// builds where CI stamps the tag into appVersion.
+	newer := `{"tag_name":"v99.0","body":"## Notes\n- faster","assets":[
+		{"name":"ADBKit-v99.0-portable.zip","browser_download_url":"https://example.invalid/p.zip","size":123},
+		{"name":"ADBKit-v99.0-Setup.exe","browser_download_url":"https://github.com/x/y/releases/download/v99.0/ADBKit-v99.0-Setup.exe","size":19097898}]}`
 	releaseAPIURL = releaseServer(t, newer, http.StatusOK).URL
 	info, err := app.CheckForUpdate()
 	if err != nil {
 		t.Fatalf("CheckForUpdate error: %v", err)
 	}
-	// appVersion in this tree is 2.2.0, so v3.4 is newer.
-	if !info.Available || info.LatestVersion != "3.4" || info.CurrentVersion != appVersion {
+	if !info.Available || info.LatestVersion != "99.0" || info.CurrentVersion != appVersion {
 		t.Errorf("unexpected info: %+v", info)
 	}
-	if info.AssetName != "ADBKit-v3.4-Setup.exe" || info.AssetSize != 19097898 {
+	if info.AssetName != "ADBKit-v99.0-Setup.exe" || info.AssetSize != 19097898 {
 		t.Errorf("unexpected asset: %+v", info)
 	}
 	if !strings.Contains(info.ReleaseNotes, "faster") {
 		t.Errorf("release notes missing: %q", info.ReleaseNotes)
 	}
 
-	same := `{"tag_name":"v2.2.0","body":"","assets":[]}`
+	same := fmt.Sprintf(`{"tag_name":"v%s","body":"","assets":[]}`, appVersion)
 	releaseAPIURL = releaseServer(t, same, http.StatusOK).URL
 	info, err = app.CheckForUpdate()
 	if err != nil {
@@ -100,7 +102,7 @@ func TestCheckForUpdate(t *testing.T) {
 		t.Errorf("same version should not be available: %+v", info)
 	}
 
-	noInstaller := `{"tag_name":"v9.9.9","body":"","assets":[{"name":"app.zip","browser_download_url":"https://example.invalid/a.zip","size":1}]}`
+	noInstaller := `{"tag_name":"v99.0","body":"","assets":[{"name":"app.zip","browser_download_url":"https://example.invalid/a.zip","size":1}]}`
 	releaseAPIURL = releaseServer(t, noInstaller, http.StatusOK).URL
 	if _, err := app.CheckForUpdate(); err == nil {
 		t.Error("newer release without an installer asset should error")
@@ -184,8 +186,12 @@ func TestDownloadAndInstallUpdateValidation(t *testing.T) {
 	if err := app.DownloadAndInstallUpdate("https://github.com/x/y.exe", 0); err == nil {
 		t.Error("non-positive size should be rejected")
 	}
-	// On Linux the platform install is unsupported; the validation above
-	// must run first, and a well-formed call reaches the platform error.
+	// On non-Windows the platform install is unsupported; the validation
+	// above must run first, and a well-formed call reaches the platform
+	// error. On Windows it would really download, so stop here.
+	if runtime.GOOS == "windows" {
+		return
+	}
 	err := app.DownloadAndInstallUpdate("https://github.com/x/y.exe", 100)
 	if err == nil || !strings.Contains(err.Error(), "only supported on Windows") {
 		t.Errorf("expected Windows-only error, got %v", err)
