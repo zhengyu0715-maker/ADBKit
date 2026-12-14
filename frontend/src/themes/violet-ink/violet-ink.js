@@ -3,7 +3,7 @@
  * Source: src/themes/violet-ink/violetInkTheme.ts
  * Command: astryx theme build src/themes/violet-ink/violetInkTheme.ts
  * CLI: @astryxdesign/cli@0.7.17
- * Core: @astryxdesign/core@0.7.16
+ * Core: @astryxdesign/core@0.7.17
  */
 
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
@@ -92,8 +92,8 @@ export const violetInkTheme = {
     "--_astryx-pre-tempo-duration-slow": "700ms",
     "--_astryx-pre-tempo-duration-slow-max": "935ms",
     "--_astryx-motion-tempo": "1.1",
-    "--font-family-body": "\"Google Sans Flex Variable\", system-ui, sans-serif",
-    "--font-family-heading": "\"Google Sans Flex Variable\", system-ui, sans-serif",
+    "--font-family-body": "\"Google Sans Flex Variable\", \"Noto Sans SC Variable\", system-ui, sans-serif",
+    "--font-family-heading": "\"Google Sans Flex Variable\", \"Noto Sans SC Variable\", system-ui, sans-serif",
     "--font-family-code": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
     "--color-syntax-keyword": "light-dark(#6b187c, #efa8ff)",
     "--color-syntax-string": "light-dark(#0b5615, #a4d6a3)",
@@ -206,6 +206,7 @@ export const violetInkTheme = {
     "--radius-element": "10px",
     "--radius-container": "15px",
     "--radius-page": "35px",
+    "--radius-chat": "28px",
     "--radius-full": "9999px",
     "--shadow-low": "0 2px 4px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 25%)), 0 4px 8px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 40%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 8%))",
     "--shadow-med": "0 2px 4px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 35%)), 0 4px 12px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 50%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 12%))",
@@ -217,7 +218,6 @@ export const violetInkTheme = {
     "--shadow-inset-error": "inset 0px 0px 0px 2px #de47454D",
     "--color-background-inverted": "light-dark(#1D1A23, #FDFBFF)",
     "--color-track": "light-dark(#AEA8BA, #484554)",
-    "--radius-chat": "35px",
     "--ease-entrance": "cubic-bezier(0.3, 1.2, 0.5, 1)",
     "--ease-move": "cubic-bezier(0.3, 1.2, 0.5, 1)"
   },
@@ -474,9 +474,44 @@ export const violetInkTheme = {
         "--color-background-muted": "var(--color-border-emphasized)"
       }
     },
+    "progress-bar-fill": {
+      "variant:neutral": {
+        "backgroundColor": "light-dark(var(--color-text-secondary), #b9b9b9)"
+      },
+      "variant:disabled": {
+        "backgroundColor": "light-dark(var(--color-text-secondary), #b9b9b9)"
+      }
+    },
     "card": {
       "base": {
         "padding": "var(--spacing-3)"
+      },
+      "variant:blue": {
+        "--color-text-secondary": "light-dark(#474747, #b9b9b9)"
+      },
+      "variant:cyan": {
+        "--color-text-secondary": "light-dark(#474747, #b9b9b9)"
+      },
+      "variant:green": {
+        "--color-text-secondary": "light-dark(#474747, #b9b9b9)"
+      },
+      "variant:orange": {
+        "--color-text-secondary": "light-dark(#474747, #b9b9b9)"
+      },
+      "variant:pink": {
+        "--color-text-secondary": "light-dark(#474747, #b9b9b9)"
+      },
+      "variant:purple": {
+        "--color-text-secondary": "light-dark(#474747, #b9b9b9)"
+      },
+      "variant:red": {
+        "--color-text-secondary": "light-dark(#474747, #b9b9b9)"
+      },
+      "variant:teal": {
+        "--color-text-secondary": "light-dark(#474747, #b9b9b9)"
+      },
+      "variant:yellow": {
+        "--color-text-secondary": "light-dark(#474747, #b9b9b9)"
       }
     },
     "section": {
@@ -560,7 +595,7 @@ export const violetInkTheme = {
       },
       "body": {
         "family": "Google Sans Flex Variable",
-        "fallbacks": "system-ui, sans-serif"
+        "fallbacks": "\"Noto Sans SC Variable\", system-ui, sans-serif"
       },
       "heading": {
         "weights": {

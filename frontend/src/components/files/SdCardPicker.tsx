@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { IconDeviceSdCard } from '@tabler/icons-react'
-import { Popover } from '@astryxdesign/core/Popover'
+import { GlassPopover, GlassPopoverContent, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
 import { listSdCards } from '@/services/fileService'
 import type { SdCard } from '@/lib/types'
 
@@ -26,15 +26,12 @@ export function SdCardPicker({ onSelect, disabled }: SdCardPickerProps) {
   const externalCards = cards.filter((c) => c.isExternal)
 
   return (
-    <Popover
-      isOpen={open}
-      onOpenChange={setOpen}
-      placement="below"
-      alignment="end"
-      width={256}
-      padding={2}
-      label="Storage volumes"
-      content={
+    <GlassPopover open={open} onOpenChange={setOpen}>
+      <GlassPopoverTrigger disabled={disabled}>
+        <IconDeviceSdCard className="h-3.5 w-3.5" />
+        Storage
+      </GlassPopoverTrigger>
+      <GlassPopoverContent over="edge" side="bottom" align="end" className="w-64">
         <>
           {loading && (
             <p className="text-[14px] text-muted-foreground px-2 py-1">Detecting volumes…</p>
@@ -95,16 +92,7 @@ export function SdCardPicker({ onSelect, disabled }: SdCardPickerProps) {
             </div>
           )}
         </>
-      }
-    >
-      <button
-        type="button"
-        disabled={disabled}
-        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1.5 text-[14px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        <IconDeviceSdCard className="h-3.5 w-3.5" />
-        Storage
-      </button>
-    </Popover>
+      </GlassPopoverContent>
+    </GlassPopover>
   )
 }

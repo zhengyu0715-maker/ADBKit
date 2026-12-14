@@ -75,7 +75,7 @@ export function AudioControls({ options, onOptionChange }: AudioControlsProps) {
               const kbps = parseFloat(e.target.value) || 0
               onOptionChange('audio_bit_rate', Math.round(kbps * 1000))
             }}
-            className="h-11 w-full rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-50"
+            className="h-11 w-full rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-50"
           />
         </div>
       </div>

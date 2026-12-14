@@ -662,7 +662,7 @@ export interface ScrcpyPresetSnapshot {
 }
 
 export interface PreferencesPayload {
-  theme: 'dark' | 'light'
+  theme: 'dark' | 'light' | 'system'
   language?: 'en' | 'zh'
   device_nicknames?: Record<string, string>
   logcat_buffer_limit?: number

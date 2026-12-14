@@ -56,7 +56,7 @@ export function LogcatFilters() {
                 onClick={() => toggleLevel(value)}
                 aria-pressed={isActive}
                 className={cn(
-                  'flex h-11 items-center gap-3 rounded-xl px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]',
+                  'flex h-11 items-center gap-3 rounded-xl px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]',
                   isActive
                     ? 'bg-[var(--color-background-card)]'
                     : 'opacity-50 hover:bg-[var(--color-background-card)]/60 hover:opacity-80',
@@ -82,14 +82,14 @@ export function LogcatFilters() {
           onChange={(e) => setFilter({ tag: e.target.value })}
           placeholder="Tag"
           aria-label="Filter by tag"
-          className="h-11 w-full rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+          className="h-11 w-full rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
         />
         <input
           value={filter.text}
           onChange={(e) => setFilter({ text: e.target.value })}
           placeholder="Search messages"
           aria-label="Search messages"
-          className="h-11 w-full rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+          className="h-11 w-full rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
         />
       </div>
     </div>

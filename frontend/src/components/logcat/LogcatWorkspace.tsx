@@ -70,7 +70,7 @@ export function LogcatWorkspace() {
               aria-label="Clear logs"
               onClick={handleClear}
               disabled={logCount === 0}
-              className="flex size-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+              className="flex size-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
             >
               <Trash2 size={18} stroke={1.75} />
             </button>
@@ -79,7 +79,7 @@ export function LogcatWorkspace() {
               <button
                 type="button"
                 onClick={handleStop}
-                className="flex h-10 items-center gap-2 rounded-full bg-[var(--color-error)] px-5 text-[14px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-error)]"
+                className="flex h-10 items-center gap-2 rounded-full bg-[var(--color-error)] px-5 text-[14px] font-bold text-[var(--color-on-error)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-error)]"
               >
                 Stop
               </button>
@@ -88,7 +88,7 @@ export function LogcatWorkspace() {
                 type="button"
                 onClick={handleStart}
                 disabled={!activeSerial}
-                className="flex h-10 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[14px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+                className="flex h-10 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[14px] font-bold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
               >
                 <Play size={16} stroke={1.75} />
                 Start
@@ -113,7 +113,7 @@ export function LogcatWorkspace() {
               type="button"
               aria-label="Scroll to latest logs"
               onClick={scrollToBottom}
-              className="absolute bottom-4 right-4 flex size-11 items-center justify-center rounded-full bg-[var(--color-background-card)] text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+              className="absolute bottom-4 right-4 flex size-11 items-center justify-center rounded-full bg-[var(--color-background-card)] text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
             >
               <ArrowDownToLine size={18} stroke={1.75} />
             </button>
@@ -121,7 +121,7 @@ export function LogcatWorkspace() {
         </div>
 
         {error && (
-          <p className="rounded-xl bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)] px-4 py-3 text-[14px] font-medium text-[var(--color-error)]">
+          <p className="rounded-xl bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)] px-4 py-3 text-[14px] font-medium text-[var(--color-text-error)]">
             {error}
           </p>
         )}
@@ -136,7 +136,7 @@ export function LogcatWorkspace() {
             type="button"
             onClick={exportAsText}
             disabled={logCount === 0}
-            className="flex h-11 items-center gap-3 rounded-xl bg-[var(--color-background-card)] px-3 text-[15px] font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+            className="flex h-11 items-center gap-3 rounded-xl bg-[var(--color-background-card)] px-3 text-[15px] font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
           >
             <FileDown size={18} stroke={1.75} className="shrink-0 text-[var(--color-text-secondary)]" />
             <span className="flex-1 text-left">Export as TXT</span>
@@ -146,7 +146,7 @@ export function LogcatWorkspace() {
             type="button"
             onClick={exportAsJson}
             disabled={logCount === 0}
-            className="flex h-11 items-center gap-3 rounded-xl bg-[var(--color-background-card)] px-3 text-[15px] font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+            className="flex h-11 items-center gap-3 rounded-xl bg-[var(--color-background-card)] px-3 text-[15px] font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
           >
             <FileJson size={18} stroke={1.75} className="shrink-0 text-[var(--color-text-secondary)]" />
             <span className="flex-1 text-left">Export as JSON</span>
@@ -158,7 +158,7 @@ export function LogcatWorkspace() {
           <div className="flex items-center justify-between">
             <p className="text-[14px] font-semibold text-[var(--color-text-secondary)]">Buffer</p>
             {bufferFull && (
-              <span className="text-[14px] font-semibold text-[var(--color-warning)]">Full</span>
+              <span className="text-[14px] font-semibold text-[var(--color-text-warning)]">Full</span>
             )}
           </div>
           <div className="h-1 overflow-hidden rounded-full bg-[var(--color-background-card)]">
@@ -184,7 +184,7 @@ export function LogcatWorkspace() {
                   setBufferLimit(val)
                 }
               }}
-              className="h-9 w-24 rounded-full bg-[var(--color-background-card)] px-3 text-[14px] text-[var(--color-text-primary)] tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+              className="h-9 w-24 rounded-full bg-[var(--color-background-card)] px-3 text-[14px] text-[var(--color-text-primary)] tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
             />
             <span className="text-[14px] text-[var(--color-text-secondary)] tabular-nums">
               / {logCount.toLocaleString()}

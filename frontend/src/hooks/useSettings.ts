@@ -2,14 +2,12 @@ import { useEffect, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   getAppConfig,
-  getWindowState,
-  setWindowState,
   updatePreferences,
-  type WindowStateOption,
 } from '@/services/settingsService'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { normalizeLanguage, useI18nStore, type Language } from '@/lib/i18n'
 import type { AppConfigSnapshot, PreferencesPayload } from '@/lib/types'
+import { normalizeThemePreference, type ThemePreference } from '@/stores/useUIStore'
 
 const settingsQueryKeys = {
   config: ['settings', 'config'] as const,
@@ -23,7 +21,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 function configsAreEqual(a: PreferencesPayload, b: AppConfigSnapshot): boolean {
-  if (a.theme !== (b.theme === 'light' ? 'light' : 'dark')) return false
+  if (normalizeThemePreference(a.theme) !== normalizeThemePreference(b.theme)) return false
   if (normalizeLanguage(a.language) !== normalizeLanguage(b.language)) return false
   if ((a.logcat_buffer_limit ?? 5000) !== (b.logcat_buffer_limit ?? 5000)) return false
   if (JSON.stringify(a.device_nicknames ?? {}) !== JSON.stringify(b.device_nicknames ?? {})) return false
@@ -105,52 +103,31 @@ export function useSettings() {
     hydratePreferencesDraft(appConfig)
   }
 
-  async function setTheme(theme: 'dark' | 'light') {
-    if (!appConfig || appConfig.theme === theme) {
-      setPreferencesDraft({ theme })
-      return
-    }
+  // Every preference applies and persists immediately (2026-12-12,
+  // audit #17): there is no draft + Save model anymore, so leaving the
+  // page cannot silently drop an edit. The draft store now mirrors the
+  // last saved config and only carries values while a save is in flight.
+  async function applyPreferences(partial: Partial<PreferencesPayload>) {
+    setPreferencesDraft(partial)
+    if (!appConfig) return
     setPreferencesError(null)
     const nextConfig = await preferencesMutation
-      .mutateAsync({ ...preferencesDraft, theme })
+      .mutateAsync({ ...preferencesDraft, ...partial })
       .catch(() => null)
     if (nextConfig) {
       hydratePreferencesDraft(nextConfig)
     }
+  }
+
+  async function setTheme(theme: ThemePreference) {
+    await applyPreferences({ theme })
   }
 
   // Language applies immediately (re-renders chrome) and persists right
   // away, mirroring the sidebar theme switcher.
   async function setLanguage(language: Language) {
     useI18nStore.getState().setLanguage(language)
-    if (!appConfig || normalizeLanguage(appConfig.language) === language) {
-      setPreferencesDraft({ language })
-      return
-    }
-    setPreferencesError(null)
-    const nextConfig = await preferencesMutation
-      .mutateAsync({ ...preferencesDraft, language })
-      .catch(() => null)
-    if (nextConfig) {
-      hydratePreferencesDraft(nextConfig)
-    }
-  }
-
-  const windowStateQuery = useQuery({
-    queryKey: ['settings', 'window-state'] as const,
-    queryFn: getWindowState,
-    staleTime: 60_000,
-  })
-
-  const windowStateMutation = useMutation({
-    mutationFn: (state: WindowStateOption) => setWindowState(state),
-    onSuccess: (next) => {
-      queryClient.setQueryData(['settings', 'window-state'], next)
-    },
-  })
-
-  async function setPreferredWindowState(state: WindowStateOption) {
-    await windowStateMutation.mutateAsync(state)
+    await applyPreferences({ language })
   }
 
   const hasPreferenceChanges = useMemo(() => {
@@ -169,10 +146,8 @@ export function useSettings() {
     loadConfig: () => queryClient.invalidateQueries({ queryKey: settingsQueryKeys.config }),
     savePreferences,
     resetPreferencesDraft,
+    applyPreferences,
     setTheme,
     setLanguage,
-    windowState: windowStateQuery.data,
-    setPreferredWindowState,
-    savingWindowState: windowStateMutation.isPending,
   }
 }

@@ -3,7 +3,11 @@
   "env": {
     "browser": true
   },
-  "ignorePatterns": ["dist/**", "bindings/**"],
+  "ignorePatterns": [
+    "dist/**",
+    "bindings/**",
+    "src/components/liquid-glass/**"
+  ],
   "options": {
     "typeAware": true
   },

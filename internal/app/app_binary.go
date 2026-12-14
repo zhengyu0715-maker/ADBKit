@@ -83,7 +83,7 @@ func (a *App) GetCapabilities() map[string]bool {
 		"adbAvailable":             status.Adb.Status == core.BinaryReady,
 		"fastbootAvailable":        status.Fastboot.Status == core.BinaryReady,
 		"scrcpyAvailable":          status.Scrcpy.Status == core.BinaryReady,
-		"setupCompleted":           a.cfg.SetupCompleted && status.Ready,
+		"setupCompleted":           a.cfg.SetupCompleted && binary.CoreReady(status),
 		"wirelessPairingSupported": wirelessPairingSupported(status.Adb),
 		"clipboardSyncSupported":   status.Scrcpy.Status == core.BinaryReady,
 		"audioCaptureSupported":    audioCaptureSupported(status.Scrcpy),

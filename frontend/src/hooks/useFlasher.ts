@@ -303,19 +303,23 @@ export function useFlasher() {
     store.flashPlanSteps,
   ])
 
-  const executeWipeData = useCallback(async () => {
+  // Returns whether the wipe succeeded, so the slide-to-confirm card can
+  // show its error state instead of a false "Wipe complete" on failure.
+  const executeWipeData = useCallback(async (): Promise<boolean> => {
     const serial = store.activeFastbootSerial
-    if (operationInProgressRef.current) return
+    if (operationInProgressRef.current) return false
     if (!serial) {
       toast.error('No fastboot device connected')
-      return
+      return false
     }
     setStatus('wipe', 'running')
     try {
       const result = await fastbootSvc.wipeData(serial)
       toast.success(result || 'Device data wiped successfully')
+      return true
     } catch (err) {
       toast.error(getErrorMessage(err))
+      return false
     } finally {
       setStatus('wipe', 'idle')
     }

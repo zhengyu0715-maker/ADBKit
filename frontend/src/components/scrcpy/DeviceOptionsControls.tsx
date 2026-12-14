@@ -32,7 +32,7 @@ function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
 }
 
 const inputClass =
-  'h-11 w-full rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]'
+  'h-11 w-full rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]'
 const labelClass = 'text-[15px] font-semibold text-[var(--color-text-primary)]'
 
 export function DeviceOptionsControls({

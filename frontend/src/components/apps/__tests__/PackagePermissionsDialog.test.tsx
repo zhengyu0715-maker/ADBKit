@@ -42,7 +42,9 @@ describe('PackagePermissionsDialog', () => {
   it('renders runtime permissions grouped after fetch', async () => {
     render(<PackagePermissionsDialog open={true} onOpenChange={vi.fn()} packageName="com.example.app" />)
     await waitFor(() => expect(getPermissions).toHaveBeenCalledWith('com.example.app'))
-    expect(await screen.findByText('Fine location')).toBeInTheDocument()
+    // Label renders twice: row text + the Astryx Switch's hidden
+    // accessible label (2026-12-12, audit #2).
+    expect((await screen.findAllByText('Fine location')).length).toBeGreaterThan(0)
     // Camera appears at least once
     expect(screen.getAllByText('Camera').length).toBeGreaterThan(0)
   })
@@ -50,9 +52,9 @@ describe('PackagePermissionsDialog', () => {
   it('toggles permission via service', async () => {
     render(<PackagePermissionsDialog open={true} onOpenChange={vi.fn()} packageName="com.example.app" />)
     await waitFor(() => expect(getPermissions).toHaveBeenCalled())
-    // Find the Camera permission row and click its switch -> the Switch component uses role switch/checkbox
-    // We look for the Camera row then its switch input
-    const switches = await screen.findAllByLabelText(/permission/i)
+    // Find the Camera permission row and click its switch. Rows are
+    // Astryx Switches with hidden labels (2026-12-12, audit #2).
+    const switches = await screen.findAllByRole('switch')
     // First switch corresponds to Camera (granted true)
     expect(switches.length).toBeGreaterThan(0)
     fireEvent.click(switches[0])
@@ -83,7 +85,7 @@ describe('PackagePermissionsDialog', () => {
     await waitFor(() => {
       // still has Camera group visible, but Fine location filtered out
       expect(screen.getAllByText('Camera').length).toBeGreaterThan(0)
-      expect(screen.queryByText('Fine location')).not.toBeInTheDocument()
+      expect(screen.queryAllByText('Fine location')).toHaveLength(0)
     })
   })
 })

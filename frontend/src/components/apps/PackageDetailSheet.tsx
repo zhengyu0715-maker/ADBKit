@@ -1,7 +1,13 @@
 import { useState, useEffect } from 'react'
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
+import { IconX } from '@tabler/icons-react'
+import {
+  GlassDialog,
+  GlassDialogContent,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import type { PackageDetails } from '@/lib/types'
+import { DIALOG_WIDE_CLASS } from '@/lib/glass'
 
 interface PackageDetailSheetProps {
   open: boolean
@@ -57,25 +63,21 @@ export function PackageDetailSheet({
   }, [open, packageName])
 
   return (
-    <Dialog
-      isOpen={open}
-      onOpenChange={onOpenChange}
-      width={440}
-      padding={0}
-      className="overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-2xl supports-backdrop-filter:bg-card/70"
-    >
-      <div className="dashboard-scale">
-        <DialogHeader
-          className="border-b border-border/40 px-7 py-6"
-          onOpenChange={onOpenChange}
-          title={
-            <span className="break-all text-[24px] font-bold leading-tight tracking-tight text-[var(--color-text-primary)]">
-              {packageName}
-            </span>
-          }
-        />
+    <GlassDialog open={open} onOpenChange={onOpenChange}>
+      <GlassDialogContent className={DIALOG_WIDE_CLASS}>
+        <div className="flex items-start justify-between gap-4">
+          <GlassDialogTitle className="break-all">{packageName}</GlassDialogTitle>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => onOpenChange(false)}
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-text-secondary)] outline-none hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
+          >
+            <IconX size={16} stroke={1.75} />
+          </button>
+        </div>
 
-        <div className="px-7 py-3">
+        <div className="py-3">
           {loading ? (
             <div className="space-y-5 py-4">
               <Skeleton height={20} width="66.666667%" radius={2} />
@@ -99,7 +101,7 @@ export function PackageDetailSheet({
             </p>
           )}
         </div>
-      </div>
-    </Dialog>
+      </GlassDialogContent>
+    </GlassDialog>
   )
 }

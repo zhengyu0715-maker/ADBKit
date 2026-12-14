@@ -42,7 +42,7 @@ const MODE_OPTIONS: { value: TerminalMode; label: string }[] = [
   { value: 'fastboot-host', label: 'Fastboot' },
 ]
 
-const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1]
+const EASE: [number, number, number, number] = [0.2, 0.8, 0.2, 1]
 
 export default function TerminalPage() {
   const reduced = useReducedMotion()
@@ -266,7 +266,7 @@ export default function TerminalPage() {
   const hasDevice = targetSerial !== '' || devices.length > 0 || connected
 
   const iconButtonClass =
-    'flex size-11 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100'
+    'flex size-11 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100'
 
   if (!hasDevice) {
     return (
@@ -289,7 +289,7 @@ export default function TerminalPage() {
       <motion.div
         initial={reduced ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: EASE }}
+        transition={{ duration: 0.22, ease: EASE }}
         className="m3-surface flex flex-wrap items-center gap-3 rounded-3xl px-5 py-4"
       >
           <SegmentedControl
@@ -362,7 +362,7 @@ export default function TerminalPage() {
                 <button
                   type="button"
                   onClick={handleDisconnect}
-                  className="flex h-11 items-center rounded-full bg-[var(--color-error)] px-6 text-[15px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-error)]"
+                  className="flex h-11 items-center rounded-full bg-[var(--color-error)] px-6 text-[15px] font-bold text-[var(--color-on-error)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-error)]"
                 >
                   Disconnect
                 </button>
@@ -386,7 +386,7 @@ export default function TerminalPage() {
             initial={reduced ? { opacity: 0 } : { opacity: 0, x: 16 }}
             animate={{ opacity: 1, x: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, x: -16 }}
-            transition={{ duration: reduced ? 0.12 : 0.25, ease: EASE }}
+            transition={{ duration: reduced ? 0 : 0.22, ease: EASE }}
             className="m3-surface flex h-full min-h-0 flex-col overflow-hidden rounded-3xl"
           >
             {isShell ? (
@@ -398,7 +398,7 @@ export default function TerminalPage() {
                 />
 
                 {error && (
-                  <div className="border-t border-border/40 bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)] px-5 py-3 text-[14px] font-medium text-[var(--color-error)]">
+                  <div className="border-t border-border/40 bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)] px-5 py-3 text-[14px] font-medium text-[var(--color-text-error)]">
                     {error}
                   </div>
                 )}
@@ -423,7 +423,7 @@ export default function TerminalPage() {
                     onKeyDown={handleInputKeyDown}
                     placeholder={placeholderText(mode, connected)}
                     aria-label="Terminal command"
-                    className="h-12 min-w-0 flex-1 rounded-full bg-[var(--color-background-card)] px-5 font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                    className="h-12 min-w-0 flex-1 rounded-full bg-[var(--color-background-card)] px-5 font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                     disabled={!connected || !session}
                     autoComplete="off"
                     autoCapitalize="off"
@@ -432,7 +432,7 @@ export default function TerminalPage() {
                   <button
                     type="submit"
                     disabled={!connected || !session || command.trim() === ''}
-                    className="flex h-12 shrink-0 items-center gap-2 rounded-full bg-[var(--color-accent)] px-6 text-[16px] font-bold text-white transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
+                    className="flex h-12 shrink-0 items-center gap-2 rounded-full bg-[var(--color-accent)] px-6 text-[16px] font-bold text-[var(--color-on-accent)] transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
                   >
                     <CornerDownLeft size={18} stroke={1.75} />
                     Send

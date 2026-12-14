@@ -3,7 +3,7 @@
  * Source: src/themes/violet-ink/violetInkTheme.ts
  * Command: astryx theme build src/themes/violet-ink/violetInkTheme.ts
  * CLI: @astryxdesign/cli@0.7.17
- * Core: @astryxdesign/core@0.7.16
+ * Core: @astryxdesign/core@0.7.17
  */
 
 @layer reset, astryx-base, astryx-theme;
@@ -170,8 +170,8 @@
     --_astryx-pre-tempo-duration-slow: 700ms;
     --_astryx-pre-tempo-duration-slow-max: 935ms;
     --_astryx-motion-tempo: 1.1;
-    --font-family-body: "Google Sans Flex Variable", system-ui, sans-serif;
-    --font-family-heading: "Google Sans Flex Variable", system-ui, sans-serif;
+    --font-family-body: "Google Sans Flex Variable", "Noto Sans SC Variable", system-ui, sans-serif;
+    --font-family-heading: "Google Sans Flex Variable", "Noto Sans SC Variable", system-ui, sans-serif;
     --font-family-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --color-syntax-keyword: light-dark(#6b187c, #efa8ff);
     --color-syntax-string: light-dark(#0b5615, #a4d6a3);
@@ -204,7 +204,7 @@
     --color-overlay-hover: light-dark(#1D1A230D, #FFFFFF0D);
     --color-overlay-pressed: light-dark(#1D1A231A, #FFFFFF1A);
     --color-text-primary: light-dark(#1C1B19, #F2EEE8);
-    --color-text-secondary: light-dark(#6E675E, #A9A19A);
+    --color-text-secondary: light-dark(#5F594F, #A9A19A);
     --color-text-disabled: light-dark(#938E9F, #605C6C);
     --color-text-accent: light-dark(#5B46BA, #a59dfe);
     --color-on-dark: #ffffff;
@@ -216,10 +216,10 @@
     --color-info: light-dark(#0E7490, #22B8D4);
     --color-info-muted: light-dark(#b9d7ff, #88bcff3D);
     --color-on-info: light-dark(#ffffff, #111111);
-    --color-text-info: light-dark(#0067ce, #a1caff);
-    --color-text-success: light-dark(#2f7d33, #90ca90);
-    --color-text-warning: light-dark(#836700, #eec448);
-    --color-text-error: light-dark(#c0262c, #ffaea7);
+    --color-text-info: light-dark(#005CB8, #a1caff);
+    --color-text-success: light-dark(#276B2B, #90ca90);
+    --color-text-warning: light-dark(#755C00, #eec448);
+    --color-text-error: light-dark(#A81F26, #ffaea7);
     --color-on-info-muted: light-dark(#003978, #a1caff);
     --color-on-success-muted: light-dark(#00490b, #90ca90);
     --color-on-warning-muted: light-dark(#4b3900, #eec448);
@@ -284,6 +284,7 @@
     --radius-element: 10px;
     --radius-container: 15px;
     --radius-page: 35px;
+    --radius-chat: 28px;
     --radius-full: 9999px;
     --shadow-low: 0 2px 4px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 25%)), 0 4px 8px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 40%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 8%));
     --shadow-med: 0 2px 4px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 35%)), 0 4px 12px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 50%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 12%));
@@ -295,7 +296,6 @@
     --shadow-inset-error: inset 0px 0px 0px 2px #de47454D;
     --color-background-inverted: light-dark(#1D1A23, #FDFBFF);
     --color-track: light-dark(#AEA8BA, #484554);
-    --radius-chat: 35px;
     --ease-entrance: cubic-bezier(0.3, 1.2, 0.5, 1);
     --ease-move: cubic-bezier(0.3, 1.2, 0.5, 1);
     --color-icon-info: var(--color-text-info);
@@ -313,12 +313,12 @@
     --terminal-bg: light-dark(#EDEBE6, #0B0A0D);
     --terminal-surface: light-dark(#E3E1DB, #08070A);
     --terminal-text: light-dark(#3A3833, #DEDBD4);
-    --terminal-muted: light-dark(#6E675E, #8F8A82);
+    --terminal-muted: light-dark(#5F594F, #8F8A82);
     --terminal-border: light-dark(rgba(0,0,0,0.12), rgba(255,255,255,0.12));
-    --logcat-verbose: light-dark(#6E675E, #8F8A82);
-    --logcat-debug: light-dark(#6E675E, #8F8A82);
+    --logcat-verbose: light-dark(#5F594F, #8F8A82);
+    --logcat-debug: light-dark(#5F594F, #8F8A82);
     --logcat-info: light-dark(#6653ca, #8b80e6);
-    --logcat-warn: light-dark(#D97706, #E8A33D);
+    --logcat-warn: light-dark(#8A5203, #E8A33D);
     --logcat-error: light-dark(#DC2626, #E5484D);
     --logcat-fatal: light-dark(#991B1B, #F16A6E);
     --chart-primary: light-dark(#6653ca, #8b80e6);
@@ -554,8 +554,52 @@
     --color-background-muted: var(--color-border-emphasized);
   }
 
+  .astryx-progress-bar-fill[data-variant="neutral"] {
+    background-color: light-dark(var(--color-text-secondary), #b9b9b9);
+  }
+
+  .astryx-progress-bar-fill[data-variant="disabled"] {
+    background-color: light-dark(var(--color-text-secondary), #b9b9b9);
+  }
+
   .astryx-card {
     --astryx-card-padding: var(--spacing-3);
+  }
+
+  .astryx-card[data-variant="blue"] {
+    --color-text-secondary: light-dark(#474747, #b9b9b9);
+  }
+
+  .astryx-card[data-variant="cyan"] {
+    --color-text-secondary: light-dark(#474747, #b9b9b9);
+  }
+
+  .astryx-card[data-variant="green"] {
+    --color-text-secondary: light-dark(#474747, #b9b9b9);
+  }
+
+  .astryx-card[data-variant="orange"] {
+    --color-text-secondary: light-dark(#474747, #b9b9b9);
+  }
+
+  .astryx-card[data-variant="pink"] {
+    --color-text-secondary: light-dark(#474747, #b9b9b9);
+  }
+
+  .astryx-card[data-variant="purple"] {
+    --color-text-secondary: light-dark(#474747, #b9b9b9);
+  }
+
+  .astryx-card[data-variant="red"] {
+    --color-text-secondary: light-dark(#474747, #b9b9b9);
+  }
+
+  .astryx-card[data-variant="teal"] {
+    --color-text-secondary: light-dark(#474747, #b9b9b9);
+  }
+
+  .astryx-card[data-variant="yellow"] {
+    --color-text-secondary: light-dark(#474747, #b9b9b9);
   }
 
   .astryx-section {
@@ -710,8 +754,8 @@
     --text-display-3-size: var(--font-size-3xl);
     --text-display-3-weight: var(--font-weight-normal);
     --text-display-3-leading: 1.4667;
-    --font-family-body: "Google Sans Flex Variable", system-ui, sans-serif;
-    --font-family-heading: "Google Sans Flex Variable", system-ui, sans-serif;
+    --font-family-body: "Google Sans Flex Variable", "Noto Sans SC Variable", system-ui, sans-serif;
+    --font-family-heading: "Google Sans Flex Variable", "Noto Sans SC Variable", system-ui, sans-serif;
     --font-family-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   }
@@ -732,6 +776,22 @@
     --color-text-primary: var(--color-on-light);
     --color-icon-primary: var(--color-on-light);
     --color-accent: var(--color-on-light);
+  }
+
+  :where(:scope[data-theme="dark"]) [data-astryx-media-dark-page="light"], :where(:scope:not([data-theme="light"], [data-theme="dark"]):not(:is([data-theme="light"], [data-theme="dark"]) *):where(html[data-astryx-scheme="dark"] *)) [data-astryx-media-dark-page="light"] {
+    color-scheme: light;
+    --color-text-primary: var(--color-on-light);
+    --color-icon-primary: var(--color-on-light);
+    --color-accent: var(--color-on-light);
+  }
+
+  @media (prefers-color-scheme: dark) {
+  :where(:scope:not([data-theme="light"], [data-theme="dark"]):not(:is([data-theme="light"], [data-theme="dark"]) *):where(html:not([data-astryx-scheme]) *)) [data-astryx-media-dark-page="light"], :where(:is([data-theme="light"], [data-theme="dark"]) :scope:not([data-theme="light"], [data-theme="dark"])) [data-astryx-media-dark-page="light"] {
+    color-scheme: light;
+    --color-text-primary: var(--color-on-light);
+    --color-icon-primary: var(--color-on-light);
+    --color-accent: var(--color-on-light);
+  }
   }
 }
 }

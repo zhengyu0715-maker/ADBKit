@@ -42,7 +42,7 @@ export function PresetsManager({
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
             placeholder="Preset name"
-            className="h-11 min-w-0 flex-1 rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            className="h-11 min-w-0 flex-1 rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault()
@@ -54,7 +54,7 @@ export function PresetsManager({
             type="button"
             onClick={handleSave}
             disabled={!draftName.trim()}
-            className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+            className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-bold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
           >
             <Bookmark size={18} stroke={1.75} />
             Save
@@ -91,7 +91,7 @@ export function PresetsManager({
                     <button
                       type="button"
                       onClick={() => onApplyPreset(preset.options)}
-                      className="flex h-9 items-center rounded-full border border-border/50 px-4 text-[14px] font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                      className="flex h-9 items-center rounded-full border border-border/50 px-4 text-[14px] font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                     >
                       Apply
                     </button>
@@ -99,7 +99,7 @@ export function PresetsManager({
                       type="button"
                       onClick={() => onDeletePreset(preset.id)}
                       aria-label={`Delete preset ${preset.name}`}
-                      className="flex size-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-error)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                      className="flex size-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-error)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                     >
                       <Trash2 size={16} stroke={1.75} />
                     </button>

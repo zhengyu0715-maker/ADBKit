@@ -5,6 +5,7 @@
 
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/preflight.css" layer(base);
+@import "@fontsource-variable/noto-sans-sc";
 @import "@astryxdesign/core/reset.css";
 @import "@astryxdesign/core/astryx.css";
 @import "@astryxdesign/theme-neutral/theme.css";
@@ -64,6 +65,10 @@
 :root {
   /* App-owned tokens: radius + elevation tiers. */
   --radius: 0.75rem;
+  --scrollbar-width: 6px;
+  /* Focus ring: deep accent reads on light; on dark it drops to 2.78:1,
+     so dark uses the bright text tone (audit #9). */
+  --color-focus-ring: var(--color-accent);
 
   --shadow-card-val: 0 1px 2px oklch(0 0 0 / 6%), 0 1px 3px oklch(0 0 0 / 8%);
   --shadow-raised-val: 0 2px 6px oklch(0 0 0 / 8%), 0 4px 12px oklch(0 0 0 / 6%);
@@ -89,6 +94,7 @@
 /* Dark-mode variants of the legacy elevation tokens. These ride on the
    [data-theme="dark"] attribute that the Astryx root <Theme> syncs to <html>. */
 [data-theme='dark'] {
+  --color-focus-ring: var(--color-text-accent);
   --shadow-card-val: 0 1px 2px oklch(0 0 0 / 30%);
   --shadow-raised-val: 0 2px 8px oklch(0 0 0 / 36%), 0 1px 2px oklch(0 0 0 / 30%);
   --shadow-floating-val: 0 12px 40px oklch(0 0 0 / 50%), 0 2px 10px oklch(0 0 0 / 40%);
@@ -100,7 +106,12 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    /* Transparent root: Win11 Mica shows through where the in-window
+       ambient layer is transparent; Win10 / Linux fall back to the solid
+       window colour set in main.go. The themed tint comes from the
+       AmbientBackground layer inside AppShell, not from a flat body fill. */
+    background-color: transparent;
   }
 
   html {
@@ -117,10 +128,11 @@
     color: var(--color-text-primary);
   }
 
-  /* Custom scrollbar matching macOS style */
+  /* Custom scrollbar matching macOS style. Width is one token so
+     .scroll-pad reserves exactly the same space (audit #25). */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: var(--scrollbar-width);
+    height: var(--scrollbar-width);
   }
 
   ::-webkit-scrollbar-track {
@@ -168,14 +180,61 @@
   font-size: 1rem;
 }
 
+/* Two-layer colour scheme (2026-12-11, user-approved option 2): cards are
+   the card token (white in light, #262119 in dark), one step above the page
+   background — the old surface-container step is gone, so the page reads as
+   background + cards only. Terminal/inset surfaces keep their own tokens. */
 .m3-surface {
-  background-color: var(--color-surface-container);
+  background-color: var(--color-background-card);
   border-radius: 16px;
 }
 
 .m3-inset {
   background-color: var(--color-surface-inset);
   border-radius: 12px;
+}
+
+/* Display tile inside a card (2026-12-12): card fill + hairline instead of
+   the grey inset step, so the page reads as background + cards only.
+   Functional inset surfaces (terminal, logcat, inputs, output) keep
+   .m3-inset. */
+.m3-tile {
+  background-color: var(--color-background-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+/* Reserve exactly the custom scrollbar's width (audit #25: pr-1 was 4px
+   against a 6px scrollbar). */
+.scroll-pad {
+  padding-right: var(--scrollbar-width);
+}
+
+/* The vendored glass kit hardcodes its focus ring to Apple blue #3291FF;
+   repaint it with the app focus token without editing vendored files. */
+[data-glass-host]:focus-visible {
+  --tw-ring-color: var(--color-focus-ring) !important;
+}
+
+/* Accessibility states (2026-12-12, audit #13): Windows high contrast
+   (forced-colors) and Reduce Transparency get opaque glass with a system
+   border so control boundaries cannot vanish; Increase Contrast firms up
+   secondary text and borders. */
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  [data-glass-host] {
+    background-color: var(--color-background-card) !important;
+    border: 1px solid ButtonText;
+    backdrop-filter: none !important;
+  }
+  [data-glass-host] canvas {
+    display: none !important;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --color-text-secondary: var(--color-text-primary);
+    --color-border: var(--color-border-emphasized);
+  }
 }
 
 /* Native range: UA track follows the app theme, not the OS preference. */
@@ -387,5 +446,15 @@ input[type='range'].range-tonal:focus-visible {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* v3.5.0 liquid glass — 字号坑 B 方案：Astryx 的 Tailwind 桥把 --text-sm
+   映射到 --font-size-sm = 0.75rem (12px)，而玻璃组件内部大量用 text-sm，
+   是按 Tailwind 默认的 14px 设计的。每个玻璃组件的根元素都带
+   data-glass-host，所以在这里把变量恢复成 0.875rem (14px)，只影响玻璃
+   组件内部及其子树，不动 Astryx 组件。Switch / Checkbox 不用 text-sm
+  （写死 text-[13px] / text-[12px]），不受这条影响。*/
+[data-glass-host] {
+  --text-sm: 0.875rem;
 }
 

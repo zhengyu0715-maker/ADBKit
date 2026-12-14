@@ -50,7 +50,7 @@ export function NoDeviceState({ onRefresh, refreshing, description }: { onRefres
           variant="primary"
           isDisabled={refreshing}
           onClick={onRefresh}
-          className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+          className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
         />
       )}
     </EmptyShell>

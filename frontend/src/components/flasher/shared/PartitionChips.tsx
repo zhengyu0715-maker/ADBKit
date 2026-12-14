@@ -55,9 +55,9 @@ export function PartitionChips({ selected, onSelect, disabled }: PartitionChipsP
               disabled={disabled}
               onClick={() => onSelect(isSelected ? '' : p)}
               className={cn(
-                'rounded-full px-4 py-2.5 text-[16px] font-semibold transition-[background-color,color,transform] duration-150 outline-none select-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100',
+                'rounded-full px-4 py-2.5 text-[16px] font-semibold transition-[background-color,color,transform] duration-150 outline-none select-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100',
                 isSelected
-                  ? 'bg-[var(--color-accent)] text-white'
+                  ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
                   : 'bg-[var(--color-surface-inset)] text-[var(--color-text-secondary)] hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)]',
                 disabled && 'pointer-events-none opacity-40',
               )}
@@ -70,7 +70,7 @@ export function PartitionChips({ selected, onSelect, disabled }: PartitionChipsP
       <button
         type="button"
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[14px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40',
+          'inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[14px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40',
           disabled && 'pointer-events-none',
         )}
         onClick={() => setExpanded(!expanded)}

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { FilePicker } from '@/components/flasher/shared/FilePicker'
+import { ConfirmOverlay } from '@/components/flasher/cards/RomFlashCard'
 import { PartitionChips } from '@/components/flasher/shared/PartitionChips'
 import { Step } from '@/components/flasher/shared/Step'
 import { useFlasher } from '@/hooks/useFlasher'
@@ -26,6 +28,11 @@ export function PartitionFlashCard({ disabled }: PartitionFlashCardProps) {
     executeFlashPartition,
   } = useFlasher()
 
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  // userdata/system get the danger tier: flashing either can wipe the
+  // device or leave it unbootable (2026-12-12, audit #1).
+  const dangerPartition = selectedPartition === 'userdata' || selectedPartition === 'system'
+
   const needsUserspace =
     LOGICAL_PARTITIONS.includes(selectedPartition) && !isUserspace && !!activeFastbootSerial
   const canFlash =
@@ -40,7 +47,7 @@ export function PartitionFlashCard({ disabled }: PartitionFlashCardProps) {
         </p>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto pr-1">
+      <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto scroll-pad">
         <Step n={1} label="Choose partition">
           <PartitionChips
             selected={selectedPartition}
@@ -53,7 +60,7 @@ export function PartitionFlashCard({ disabled }: PartitionFlashCardProps) {
             onChange={(e) => setSelectedPartition(e.target.value)}
             disabled={disabled || runningFlash}
             aria-label="Custom partition name"
-            className="h-12 w-full rounded-full bg-[var(--color-surface-inset)] px-5 text-[16px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            className="h-12 w-full rounded-full bg-[var(--color-surface-inset)] px-5 text-[16px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           />
         </Step>
 
@@ -69,7 +76,7 @@ export function PartitionFlashCard({ disabled }: PartitionFlashCardProps) {
 
         {needsUserspace && (
           <div className="flex items-start gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--color-warning)_10%,transparent)] px-5 py-4">
-            <IconAlertTriangle size={20} stroke={1.75} className="mt-0.5 shrink-0 text-[var(--color-warning)]" />
+            <IconAlertTriangle size={20} stroke={1.75} className="mt-0.5 shrink-0 text-[var(--color-text-warning)]" />
             <p className="text-[16px] leading-relaxed text-[var(--color-text-secondary)]">
               Logical partitions need fastbootd. Run{' '}
               <code className="rounded bg-[color-mix(in_srgb,var(--color-warning)_15%,transparent)] px-1.5 py-0.5 font-mono text-[13px] text-[var(--color-text-primary)]">
@@ -89,14 +96,25 @@ export function PartitionFlashCard({ disabled }: PartitionFlashCardProps) {
         </p>
         <button
           type="button"
-          onClick={executeFlashPartition}
+          onClick={() => setConfirmOpen(true)}
           disabled={!canFlash || runningFlash}
-          className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-8 text-[16px] font-bold text-white transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
+          className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-8 text-[16px] font-bold text-[var(--color-on-accent)] transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
         >
           {runningFlash && <IconLoader2 size={18} stroke={1.75} className="animate-spin motion-reduce:animate-none" />}
           {runningFlash ? 'Flashing…' : 'Flash Partition'}
         </button>
       </footer>
+
+      {confirmOpen && (
+        <ConfirmOverlay
+          title={`Flash ${selectedPartition}?`}
+          body={`This will write ${basename(selectedImagePath)} to the ${selectedPartition} partition of the connected device.${dangerPartition ? ' Flashing this partition can erase user data or leave the device unbootable.' : ''} This action cannot be undone.`}
+          confirmLabel={`Flash ${selectedPartition}`}
+          danger={dangerPartition}
+          onConfirm={() => { setConfirmOpen(false); executeFlashPartition() }}
+          onCancel={() => setConfirmOpen(false)}
+        />
+      )}
     </div>
   )
 }

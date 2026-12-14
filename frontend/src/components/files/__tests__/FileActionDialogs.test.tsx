@@ -65,7 +65,9 @@ describe('FileActionDialogs', () => {
     const props = createProps()
     render(<FileActionDialogs {...props} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Choose Location' }))
+    // GlassDialog renders in the top layer via the Popover API, which jsdom
+    // leaves un-shown, so testing-library sees the dialog as hidden.
+    fireEvent.click(screen.getByRole('button', { name: 'Choose Location', hidden: true }))
 
     await waitFor(() => {
       expect(props.chooseLocalSaveFile).toHaveBeenCalledWith('file.bin')

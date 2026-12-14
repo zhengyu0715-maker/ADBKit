@@ -282,7 +282,7 @@ export function ScrcpyStep({ embedded = false, autoScan = true }: { embedded?: b
                 className="flex items-start gap-2 rounded-lg border border-warning/35 bg-warning/10 px-3 py-2 text-[14px] text-warning"
               >
                 <AlertTriangle className="h-5 w-5 mt-0.5 shrink-0 text-warning" />
-                <span>Scrcpy is required to proceed. Link an existing binary or use automatic download.</span>
+                <span>Scrcpy is optional. Link an existing binary or download it now, or continue and set it up later — mirroring stays unavailable until then.</span>
               </motion.div>
             )}
           </AnimatePresence>

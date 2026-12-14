@@ -1,14 +1,15 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { IconRefresh } from '@tabler/icons-react'
-import { Button } from '@astryxdesign/core/Button'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Heading } from '@astryxdesign/core/Heading'
 import { HStack } from '@astryxdesign/core/HStack'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { useDevices } from '@/hooks/useDevices'
 import { rebootDevice } from '@/services/deviceService'
 import { DeviceStage } from '@/components/dashboard/DeviceStage'
 import { NoDeviceState } from '@/components/apps/EmptyStates'
 import { toast } from '@/lib/toast'
+import { GLASS_REGULAR_TINT } from '@/lib/glass'
 
 export default function DashboardPage() {
   const {
@@ -48,7 +49,7 @@ export default function DashboardPage() {
     show: {
       opacity: 1,
       y: 0,
-      transition: { duration: reduced ? 0.18 : 0.5, ease: [0.16, 1, 0.3, 1] as const },
+      transition: { duration: reduced ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] as const },
     },
   }
 
@@ -86,7 +87,7 @@ export default function DashboardPage() {
       <motion.div variants={item}>
       <HStack gap={3} vAlign="center" wrap="wrap" className="dashboard-header">
         <div className="min-w-0 flex-1">
-          <Heading level={1} type="display-2" weight="semibold" maxLines={1}>
+          <Heading level={1} type="display-1" weight="semibold" maxLines={1}>
             Dashboard
           </Heading>
         </div>
@@ -97,15 +98,17 @@ export default function DashboardPage() {
               ? <Badge variant="warning" label="Authorize" className="px-3 py-2 !text-[16px]" />
               : <Badge variant="error" label="Offline" className="px-3 py-2 !text-[16px]" />
         )}
-        <Button
-          label="Refresh"
-          icon={<IconRefresh size={20} stroke={1.75} />}
-          variant="secondary"
+        <GlassButton
+          tint={GLASS_REGULAR_TINT}
           size="lg"
-          className="px-6 py-2 text-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
-          isLoading={refreshing}
+          icon={<IconRefresh size={18} stroke={1.75} />}
+          iconPosition="start"
+          disabled={refreshing}
           onClick={refreshDevices}
-        />
+          
+        >
+          Refresh
+        </GlassButton>
       </HStack>
       </motion.div>
 

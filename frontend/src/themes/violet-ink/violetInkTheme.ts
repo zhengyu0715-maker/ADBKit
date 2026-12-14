@@ -26,7 +26,10 @@ export const violetInkTheme = defineTheme({
   typography: {
     body: {
       family: 'Google Sans Flex Variable',
-      fallbacks: 'system-ui, sans-serif',
+      // Noto Sans SC Variable (bundled woff2, v3.5.0): unified Chinese
+      // font for all Chinese pages; Google Sans Flex has no CJK glyphs,
+      // so Chinese falls back to this instead of system-ui.
+      fallbacks: '"Noto Sans SC Variable", system-ui, sans-serif',
     },
     code: {
       family: 'ui-monospace',
@@ -53,7 +56,7 @@ export const violetInkTheme = defineTheme({
     '--color-background-popover': ['#FFFFFF', '#262119'],
     '--color-background-muted': ['#EDE9E1', '#2E2922'],
     '--color-text-primary': ['#1C1B19', '#F2EEE8'],
-    '--color-text-secondary': ['#6E675E', '#A9A19A'],
+    '--color-text-secondary': ['#5F594F', '#A9A19A'], // darkened 2026-12-12: 5.38:1 on light inset (was 4.32)
     '--color-border': ['rgba(0,0,0,0.10)', 'rgba(255,255,255,0.10)'],
     '--color-border-emphasized': ['rgba(0,0,0,0.14)', 'rgba(255,255,255,0.16)'],
     // Status (kept close to the legacy hues so device states read the same).
@@ -61,6 +64,13 @@ export const violetInkTheme = defineTheme({
     '--color-warning': ['#D97706', '#E8A33D'],
     '--color-error': ['#DC2626', '#E5484D'],
     '--color-info': ['#0E7490', '#22B8D4'],
+    // Semantic TEXT tones, one step darker than the generated defaults so
+    // they clear 4.5:1 even on light inset/muted (2026-12-12 HIG batch B2).
+    // Fill tokens above stay for icons/dots/fills only.
+    '--color-text-success': ['#276B2B', '#90ca90'],
+    '--color-text-warning': ['#755C00', '#eec448'],
+    '--color-text-error': ['#A81F26', '#ffaea7'],
+    '--color-text-info': ['#005CB8', '#a1caff'],
   },
   localTokens: {
     // M3 tonal ladder: section cards sit above the frame; insets sit below it.
@@ -71,13 +81,13 @@ export const violetInkTheme = defineTheme({
     '--terminal-bg': ['#EDEBE6', '#0B0A0D'],
     '--terminal-surface': ['#E3E1DB', '#08070A'],
     '--terminal-text': ['#3A3833', '#DEDBD4'],
-    '--terminal-muted': ['#6E675E', '#8F8A82'],
+    '--terminal-muted': ['#5F594F', '#8F8A82'],
     '--terminal-border': ['rgba(0,0,0,0.12)', 'rgba(255,255,255,0.12)'],
     // Logcat levels.
-    '--logcat-verbose': ['#6E675E', '#8F8A82'],
-    '--logcat-debug': ['#6E675E', '#8F8A82'],
+    '--logcat-verbose': ['#5F594F', '#8F8A82'],
+    '--logcat-debug': ['#5F594F', '#8F8A82'],
     '--logcat-info': [palette.violet.light[45], palette.violet.dark[60]],
-    '--logcat-warn': ['#D97706', '#E8A33D'],
+    '--logcat-warn': ['#8A5203', '#E8A33D'], // 5.36:1 on light terminal bg (was 2.67)
     '--logcat-error': ['#DC2626', '#E5484D'],
     '--logcat-fatal': ['#991B1B', '#F16A6E'],
     // Monitor charts.

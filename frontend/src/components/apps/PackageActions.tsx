@@ -12,10 +12,12 @@ import {
   IconShieldLock,
 } from '@tabler/icons-react'
 import {
-  DropdownMenu,
-  DropdownMenuItem,
-  DropdownMenuDivider,
-} from '@astryxdesign/core/DropdownMenu'
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuSeparator,
+  GlassDropdownMenuTrigger,
+} from '@/components/liquid-glass/glass-dropdown-menu'
 
 interface PackageActionsProps {
   packageName: string
@@ -30,9 +32,6 @@ interface PackageActionsProps {
   onPullApk: (name: string) => void
   onUninstall: (name: string) => void
 }
-
-const ITEM = 'px-4 py-2.5 text-[15px] font-medium'
-const ICON = 'size-[18px] stroke-[1.75]'
 
 export function PackageActions({
   packageName,
@@ -55,24 +54,18 @@ export function PackageActions({
   }
 
   return (
-    <DropdownMenu
-      isMenuOpen={open}
-      onOpenChange={setOpen}
-      placement="below"
-      alignment="end"
-      menuWidth={256}
-      renderTrigger={(props) => (
+    <GlassDropdownMenu open={open} onOpenChange={setOpen}>
+      <GlassDropdownMenuTrigger asChild>
         <button
-          {...props}
           type="button"
           disabled={isBusy}
           aria-label={`Actions for ${packageName}`}
-          className="flex size-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+          className="flex size-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
         >
           <IconDotsVertical size={20} stroke={1.75} />
         </button>
-      )}
-      header={
+      </GlassDropdownMenuTrigger>
+      <GlassDropdownMenuContent align="end" className="w-64">
         <div className="border-b border-border/40 px-4 pb-2.5 pt-2">
           <p className="truncate text-[14px] font-bold tracking-tight text-[var(--color-text-primary)]">
             {packageName}
@@ -81,44 +74,47 @@ export function PackageActions({
             {isEnabled ? 'Enabled' : 'Disabled'} app
           </p>
         </div>
-      }
-    >
-      <DropdownMenuItem className={ITEM} icon={<IconShieldLock className={ICON} />} label="Permissions" onClick={run(onPermissions)} />
-      <DropdownMenuItem className={ITEM} icon={<IconInfoCircle className={ICON} />} label="Details" onClick={run(onDetails)} />
-      <DropdownMenuItem className={ITEM} icon={<IconPlayerPlay className={ICON} />} label="Launch" onClick={run(onLaunch)} />
-      <DropdownMenuItem className={ITEM} icon={<IconSquare className={ICON} />} label="Force stop" onClick={run(onForceStop)} />
-      <DropdownMenuDivider className="my-1.5" />
-      <DropdownMenuItem
-        className={ITEM}
-        icon={isEnabled ? <IconEyeOff className={ICON} /> : <IconEye className={ICON} />}
-        label={isEnabled ? 'Disable' : 'Enable'}
-        onClick={run(onToggleEnabled)}
-      />
-      <DropdownMenuItem
-        className={ITEM}
-        icon={<IconEraser className={ICON} />}
-        label={
+        <GlassDropdownMenuItem onSelect={run(onPermissions)}>
+          <IconShieldLock />
+          Permissions
+        </GlassDropdownMenuItem>
+        <GlassDropdownMenuItem onSelect={run(onDetails)}>
+          <IconInfoCircle />
+          Details
+        </GlassDropdownMenuItem>
+        <GlassDropdownMenuItem onSelect={run(onLaunch)}>
+          <IconPlayerPlay />
+          Launch
+        </GlassDropdownMenuItem>
+        <GlassDropdownMenuItem onSelect={run(onForceStop)}>
+          <IconSquare />
+          Force stop
+        </GlassDropdownMenuItem>
+        <GlassDropdownMenuSeparator />
+        <GlassDropdownMenuItem onSelect={run(onToggleEnabled)}>
+          {isEnabled ? <IconEyeOff /> : <IconEye />}
+          {isEnabled ? 'Disable' : 'Enable'}
+        </GlassDropdownMenuItem>
+        <GlassDropdownMenuItem onSelect={run(onClearData)}>
+          <IconEraser />
           <span className="flex w-full items-center gap-2">
             Clear data
             <span className="ml-auto text-[14px] text-[var(--color-text-secondary)]">data & cache</span>
           </span>
-        }
-        onClick={run(onClearData)}
-      />
-      <DropdownMenuItem className={ITEM} icon={<IconDownload className={ICON} />} label="Export APK" onClick={run(onPullApk)} />
-      <DropdownMenuDivider className="my-1.5" />
-      <DropdownMenuItem
-        className={ITEM}
-        variant="destructive"
-        icon={<IconTrash className={ICON} />}
-        label={
+        </GlassDropdownMenuItem>
+        <GlassDropdownMenuItem onSelect={run(onPullApk)}>
+          <IconDownload />
+          Export APK
+        </GlassDropdownMenuItem>
+        <GlassDropdownMenuSeparator />
+        <GlassDropdownMenuItem destructive onSelect={run(onUninstall)}>
+          <IconTrash />
           <span className="flex w-full items-center gap-2">
             Uninstall
             <span className="ml-auto text-[14px] opacity-70">removes app</span>
           </span>
-        }
-        onClick={run(onUninstall)}
-      />
-    </DropdownMenu>
+        </GlassDropdownMenuItem>
+      </GlassDropdownMenuContent>
+    </GlassDropdownMenu>
   )
 }

@@ -39,7 +39,7 @@ export function ClipboardPanel({ onPushClipboard, onPullClipboard, isConnected }
           placeholder="Text to send to device"
           aria-label="Text to send to device"
           disabled={!isConnected}
-          className="h-12 w-full rounded-full bg-[var(--color-surface-inset)] pl-5 pr-24 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-50"
+          className="h-12 w-full rounded-full bg-[var(--color-surface-inset)] pl-5 pr-24 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-50"
           onKeyDown={(e) => {
             if (e.key === 'Enter' && clipboardDraft && isConnected) push()
           }}
@@ -48,7 +48,7 @@ export function ClipboardPanel({ onPushClipboard, onPullClipboard, isConnected }
           type="button"
           onClick={push}
           disabled={!clipboardDraft || !isConnected}
-          className="absolute right-1.5 top-1.5 bottom-1.5 rounded-full bg-[var(--color-accent)] px-5 text-[14px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+          className="absolute right-1.5 top-1.5 bottom-1.5 rounded-full bg-[var(--color-accent)] px-5 text-[14px] font-bold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
         >
           Push
         </button>
@@ -58,7 +58,7 @@ export function ClipboardPanel({ onPushClipboard, onPullClipboard, isConnected }
         type="button"
         onClick={onPullClipboard}
         disabled={!isConnected}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border/50 text-[15px] font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border/50 text-[15px] font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
       >
         <ClipboardCopy size={18} stroke={1.75} className="text-[var(--color-text-secondary)]" />
         Pull device clipboard
@@ -92,7 +92,7 @@ export function EncodersPanel({
           aria-label="Refresh encoders"
           onClick={onRefreshEncoder}
           disabled={isFetchingEncoder || !isConnected}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
         >
           <RefreshCw size={18} stroke={1.75} className={isFetchingEncoder ? 'animate-spin motion-reduce:animate-none' : undefined} />
         </button>

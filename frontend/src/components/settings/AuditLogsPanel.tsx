@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
-import { Selector } from '@astryxdesign/core/Selector'
+import { GlassSelect } from '@/components/liquid-glass/glass-select'
+import { GlassTabs } from '@/components/liquid-glass'
+import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
 import { useAuditLogs } from '@/hooks/useAuditLogs'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
-import { AlertDialog } from '@astryxdesign/core/AlertDialog'
 import { cn } from '@/lib/utils'
+import { DIALOG_CONFIRM_CLASS, DIALOG_WIDE_CLASS } from '@/lib/glass'
 import type { AuditLogEntry, AuditLogLevel } from '@/lib/types'
 import { AUDIT_LOG_LIMIT_OPTIONS } from '@/services/settingsService'
 import { selectSaveFile, selectFile } from '@/services/binaryService'
@@ -36,10 +37,10 @@ const LEVEL_ICON: Record<AuditLogLevel, React.ReactNode> = {
 
 const LEVEL_CLASS: Record<AuditLogLevel, string> = {
   info: 'text-[var(--logcat-info)]',
-  warning: 'text-[var(--color-warning)]',
-  error: 'text-[var(--color-error)]',
+  warning: 'text-[var(--color-text-warning)]',
+  error: 'text-[var(--color-text-error)]',
   debug: 'text-[var(--color-text-secondary)]',
-  success: 'text-[var(--color-success)]',
+  success: 'text-[var(--color-text-success)]',
 }
 
 const ALL_LEVELS: AuditLogLevel[] = ['info', 'warning', 'error', 'debug', 'success']
@@ -52,7 +53,7 @@ function formatTimestamp(timestamp: string): string {
 }
 
 const outlineButton =
-  'flex h-10 items-center gap-2 rounded-full border border-border/50 px-4 text-[14px] font-semibold text-[var(--color-text-primary)] transition-[background-color,opacity] duration-150 hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40 motion-reduce:transition-none'
+  'flex h-10 items-center gap-2 rounded-full border border-border/50 px-4 text-[14px] font-semibold text-[var(--color-text-primary)] transition-[background-color,opacity] duration-150 hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40 motion-reduce:transition-none'
 
 interface AuditRowProps {
   entry: AuditLogEntry
@@ -68,7 +69,7 @@ function AuditRow({ entry, isOpen, onToggle }: AuditRowProps) {
         onClick={onToggle}
         aria-expanded={isOpen}
         className={cn(
-          'grid w-full grid-cols-12 items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-[var(--color-background-card)]/40 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]',
+          'grid w-full grid-cols-12 items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-[var(--color-background-card)]/40 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]',
           isOpen && 'bg-[var(--color-background-card)]/50',
         )}
       >
@@ -87,9 +88,9 @@ function AuditRow({ entry, isOpen, onToggle }: AuditRowProps) {
         </div>
         <div className="col-span-1 flex items-center justify-end gap-1.5">
           {entry.success ? (
-            <CheckCircle2 size={16} stroke={1.75} className="text-[var(--color-success)]" />
+            <CheckCircle2 size={16} stroke={1.75} className="text-[var(--color-text-success)]" />
           ) : (
-            <XCircle size={16} stroke={1.75} className="text-[var(--color-error)]" />
+            <XCircle size={16} stroke={1.75} className="text-[var(--color-text-error)]" />
           )}
           <ChevronDown
             size={16}
@@ -182,6 +183,21 @@ export function AuditLogsPanel() {
     setAuditLogFilters({ levels: next })
   }
 
+  // GlassDialogClose closes on click, but the original AlertDialog did not
+  // auto-close on action: the parent only closes on success (clear) or after
+  // a file is picked (import). A close requested by the action button
+  // (value="confirm") is cancelled here; the action handler closes the dialog
+  // itself when it succeeds. Cancel / Escape still close normally.
+  function handleAlertOpenChange(setOpen: (open: boolean) => void) {
+    return (open: boolean, details: { returnValue?: string; cancel: () => void }) => {
+      if (!open && details?.returnValue === 'confirm') {
+        details.cancel()
+        return
+      }
+      setOpen(open)
+    }
+  }
+
   function handleClear() {
     clearLogs().then((ok) => {
       if (ok) setShowClearDialog(false)
@@ -242,7 +258,7 @@ export function AuditLogsPanel() {
             type="button"
             onClick={() => setShowClearDialog(true)}
             disabled={clearingAuditLogs || auditLogs.length === 0}
-            className="flex h-10 items-center gap-2 rounded-full border border-[var(--color-error)]/30 px-4 text-[14px] font-semibold text-[var(--color-error)] transition-[background-color,opacity] duration-150 hover:bg-[var(--color-error)]/10 focus-visible:outline-2 focus-visible:outline-[var(--color-error)] disabled:opacity-40 motion-reduce:transition-none"
+            className="flex h-10 items-center gap-2 rounded-full border border-[var(--color-error)]/30 px-4 text-[14px] font-semibold text-[var(--color-text-error)] transition-[background-color,opacity] duration-150 hover:bg-[var(--color-error)]/10 focus-visible:outline-2 focus-visible:outline-[var(--color-error)] disabled:opacity-40 motion-reduce:transition-none"
           >
             <Trash2 size={16} stroke={1.75} />
             Clear
@@ -251,7 +267,7 @@ export function AuditLogsPanel() {
       }
     >
       {error && (
-        <p className="mb-3 text-[14px] font-semibold text-[var(--color-error)]">{error}</p>
+        <p className="mb-3 text-[14px] font-semibold text-[var(--color-text-error)]">{error}</p>
       )}
 
       <div className="m3-inset flex flex-wrap items-center gap-3 p-3">
@@ -260,51 +276,42 @@ export function AuditLogsPanel() {
           aria-label="Search logs"
           value={auditLogFilters.text}
           onChange={(event) => setAuditLogFilters({ text: event.target.value })}
-          className="h-11 min-w-[220px] flex-1 rounded-full bg-[var(--color-background-card)] px-4 font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+          className="h-11 min-w-[220px] flex-1 rounded-full bg-[var(--color-background-card)] px-4 font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
         />
-        <div className="w-[160px]">
-          <Selector
-            label="Outcome"
-            isLabelHidden
-            value={auditLogFilters.outcome}
-            onChange={(value) =>
-              setAuditLogFilters({ outcome: value as 'all' | 'succeeded' | 'failed' })
-            }
-            options={[
-              { value: 'all', label: 'All outcomes' },
-              { value: 'succeeded', label: 'Succeeded' },
-              { value: 'failed', label: 'Failed' },
-            ]}
-          />
-        </div>
-        <div className="w-[180px]">
-          <Selector
-            label="Operation"
-            isLabelHidden
-            value={auditLogFilters.operation || ALL_OPERATIONS_VALUE}
-            onChange={(value) =>
-              setAuditLogFilters({
-                operation: value === ALL_OPERATIONS_VALUE ? '' : String(value ?? ''),
-              })
-            }
-            options={[
-              { value: ALL_OPERATIONS_VALUE, label: 'All operations' },
-              ...availableOperations.map((op) => ({ value: op, label: op })),
-            ]}
-          />
-        </div>
-        <div className="w-[140px]">
-          <Selector
-            label="Entry limit"
-            isLabelHidden
-            value={String(auditLogLimit)}
-            onChange={(value) => changeLimit(Number(value))}
-            options={AUDIT_LOG_LIMIT_OPTIONS.map((value) => ({
-              value: String(value),
-              label: `${value} entries`,
-            }))}
-          />
-        </div>
+        <GlassSelect
+          label="Outcome"
+          value={auditLogFilters.outcome}
+          onValueChange={(value) =>
+            setAuditLogFilters({ outcome: (value ?? 'all') as 'all' | 'succeeded' | 'failed' })
+          }
+          options={[
+            { value: 'all', label: 'All outcomes' },
+            { value: 'succeeded', label: 'Succeeded' },
+            { value: 'failed', label: 'Failed' },
+          ]}
+        />
+        <GlassSelect
+          label="Operation"
+          value={auditLogFilters.operation || ALL_OPERATIONS_VALUE}
+          onValueChange={(value) =>
+            setAuditLogFilters({
+              operation: value === ALL_OPERATIONS_VALUE ? '' : String(value ?? ''),
+            })
+          }
+          options={[
+            { value: ALL_OPERATIONS_VALUE, label: 'All operations' },
+            ...availableOperations.map((op) => ({ value: op, label: op })),
+          ]}
+        />
+        <GlassSelect
+          label="Entry limit"
+          value={String(auditLogLimit)}
+          onValueChange={(value) => changeLimit(Number(value))}
+          options={AUDIT_LOG_LIMIT_OPTIONS.map((value) => ({
+            value: String(value),
+            label: `${value} entries`,
+          }))}
+        />
         <div className="flex items-center gap-1 rounded-full border border-border/50 bg-[var(--color-background-card)]/60 p-1">
           {ALL_LEVELS.map((level) => {
             const isActive = auditLogFilters.levels.includes(level)
@@ -315,7 +322,7 @@ export function AuditLogsPanel() {
                 onClick={() => toggleLevel(level)}
                 aria-pressed={isActive}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]',
+                  'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]',
                   isActive
                     ? 'bg-[var(--color-surface-inset)] text-[var(--color-text-primary)]'
                     : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
@@ -329,14 +336,16 @@ export function AuditLogsPanel() {
             )
           })}
         </div>
-        <SegmentedControl
+        <GlassTabs
+          aria-label="Sort order"
+          size="lg"
           value={auditLogFilters.sort}
-          onChange={(v) => setAuditLogFilters({ sort: v as 'newest' | 'oldest' })}
-          label="Sort order"
-        >
-          <SegmentedControlItem value="newest" label="Newest" />
-          <SegmentedControlItem value="oldest" label="Oldest" />
-        </SegmentedControl>
+          onValueChange={(v) => setAuditLogFilters({ sort: v as 'newest' | 'oldest' })}
+          options={[
+            { value: 'newest', label: 'Newest' },
+            { value: 'oldest', label: 'Oldest' },
+          ]}
+        />
       </div>
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-border/40">
@@ -424,27 +433,33 @@ export function AuditLogsPanel() {
         <span>Backend buffer keeps 1000 entries. Export to back up history</span>
       </div>
 
-      <AlertDialog
-        isOpen={showClearDialog}
-        onOpenChange={setShowClearDialog}
-        title="Clear all audit logs?"
-        description={`This will remove all audit log entries from local storage (${auditLogs.length} total). This action cannot be undone.`}
-        actionLabel="Clear logs"
-        onAction={handleClear}
-        cancelLabel="Cancel"
-        actionVariant="destructive"
-      />
+      <GlassDialog alert open={showClearDialog} onOpenChange={handleAlertOpenChange(setShowClearDialog)}>
+        <GlassDialogContent>
+          <GlassDialogTitle>Clear all audit logs?</GlassDialogTitle>
+          <GlassDialogDescription>{`This will remove all audit log entries from local storage (${auditLogs.length} total). This action cannot be undone.`}</GlassDialogDescription>
+          <GlassDialogFooter>
+            <GlassDialogClose>Cancel</GlassDialogClose>
+            <GlassDialogClose variant="destructive" value="confirm" onClick={handleClear}>
+              Clear logs
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
 
-      <AlertDialog
-        isOpen={showImportDialog}
-        onOpenChange={setShowImportDialog}
-        title="Import audit logs?"
-        description="This will replace the current audit log with the contents of the selected JSON file. The backend keeps at most 1000 entries, anything beyond that will be dropped."
-        actionLabel="Select file and import"
-        onAction={() => void handleImport()}
-        cancelLabel="Cancel"
-        actionVariant="primary"
-      />
+      <GlassDialog alert open={showImportDialog} onOpenChange={handleAlertOpenChange(setShowImportDialog)}>
+        <GlassDialogContent className={DIALOG_WIDE_CLASS}>
+          <GlassDialogTitle>Import audit logs?</GlassDialogTitle>
+          <GlassDialogDescription>
+            This will replace the current audit log with the contents of the selected JSON file. The backend keeps at most 1000 entries, anything beyond that will be dropped.
+          </GlassDialogDescription>
+          <GlassDialogFooter>
+            <GlassDialogClose>Cancel</GlassDialogClose>
+            <GlassDialogClose variant="solid" className={DIALOG_CONFIRM_CLASS} value="confirm" onClick={() => void handleImport()}>
+              Select file and import
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
     </SettingsSection>
   )
 }

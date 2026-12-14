@@ -14,17 +14,18 @@ import {
   IconShieldLock,
   IconPalette,
 } from '@tabler/icons-react'
-import { Button } from '@astryxdesign/core/Button'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
 import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { useDisplayStatus } from '@/hooks/useDisplayStatus'
 import { useRootStatus } from '@/hooks/useRootStatus'
 import { useMonitor } from '@/hooks/useMonitor'
 import { useMetricsHistoryStore } from '@/stores/metricsHistoryStore'
 import { translate, useI18nStore, useT, type Language } from '@/lib/i18n'
 import type { DeviceInfo } from '@/lib/types'
+import { GLASS_REGULAR_TINT } from '@/lib/glass'
 
 interface DeviceStageProps {
   deviceInfo: DeviceInfo
@@ -73,7 +74,7 @@ function BigTile({
   children?: React.ReactNode
 }) {
   return (
-    <div className="m3-inset flex flex-col gap-2 p-4">
+    <div className="m3-tile flex flex-col gap-2 p-4">
       <HStack gap={2} vAlign="center">
         {icon}
         <Text type="body" color="secondary">{label}</Text>
@@ -115,7 +116,7 @@ function RefreshSparkline({ values }: { values: number[] }) {
   const t = useT()
   if (values.length < 2) {
     return (
-      <div className="m3-inset flex h-10 items-center justify-center px-2">
+      <div className="m3-tile flex h-10 items-center justify-center px-2">
         <Text type="body" color="secondary">{t('dashboard.collectingSamples')}</Text>
       </div>
     )
@@ -139,7 +140,7 @@ function RefreshSparkline({ values }: { values: number[] }) {
   const lastYPct = (coords[coords.length - 1].y / SPARK_HEIGHT) * 100
 
   return (
-    <div className="m3-inset relative h-10 overflow-hidden">
+    <div className="m3-tile relative h-10 overflow-hidden">
       <svg
         viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`}
         preserveAspectRatio="none"
@@ -174,7 +175,7 @@ function RefreshSparkline({ values }: { values: number[] }) {
 
 function StatusTile({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
   return (
-    <div className="m3-inset flex flex-col gap-2 p-4">
+    <div className="m3-tile flex flex-col gap-2 p-4">
       <HStack gap={2} vAlign="center">
         {icon}
         <Text type="body" color="secondary">{label}</Text>
@@ -224,8 +225,11 @@ export function DeviceStage({
     : null
   const battery = snapshot?.batteryLevel ?? (batteryFromInfo !== null && Number.isFinite(batteryFromInfo) ? batteryFromInfo : null)
 
+  // Plain card surface (2026-12-12, audit #5): the whole content card is
+  // layout, and glass belongs on controls, never on layout. Only the
+  // shortcut/reboot buttons below are glass.
   return (
-    <div className="m3-surface flex h-full flex-col p-5">
+    <div className="m3-surface flex h-full flex-col rounded-[24px] p-5">
       <VStack gap={5} className="h-full" justify="between">
         <VStack gap={5} className="flex-1">
           <HStack gap={4} vAlign="center" wrap="wrap">
@@ -304,15 +308,17 @@ export function DeviceStage({
               {SHORTCUTS.map((shortcut) => {
                 const Icon = shortcut.icon
                 return (
-                  <Button
+                  <GlassButton
                     key={shortcut.key}
-                    label={shortcut.label}
-                    icon={<Icon size={28} stroke={1.5} />}
-                    variant="secondary"
+                    tint={GLASS_REGULAR_TINT}
                     size="lg"
-                    className="min-w-0 flex-1"
+                    icon={<Icon size={18} stroke={1.5} />}
+                    iconPosition="start"
                     onClick={() => navigate(shortcut.path)}
-                  />
+                    className="min-w-0 flex-1"
+                  >
+                    {shortcut.label}
+                  </GlassButton>
                 )
               })}
             </div>
@@ -322,15 +328,18 @@ export function DeviceStage({
         <div className="flex justify-end">
           {isOnline && (
             <div className="relative">
-              <Button
-                label={t('dashboard.rebootDevice')}
-                icon={<IconPower size={22} stroke={1.5} />}
-                variant="secondary"
-                size="md"
+              {/* Reboot is a low-frequency destructive-adjacent action:
+                  regular glass, no accent (audit #5). */}
+              <GlassButton
+                tint={GLASS_REGULAR_TINT}
+                size="lg"
+                icon={<IconPower size={18} stroke={1.5} />}
+                iconPosition="start"
                 aria-expanded={rebootOpen}
                 onClick={() => setRebootOpen((open) => !open)}
-                className="gap-3 bg-[var(--color-accent)] px-6 text-[18px] text-[var(--color-on-accent)] hover:bg-[var(--color-accent)] aria-expanded:bg-[var(--color-accent)] aria-expanded:text-[var(--color-on-accent)]"
-              />
+              >
+                {t('dashboard.rebootDevice')}
+              </GlassButton>
               <div
                 className="reboot-flyout"
                 data-open={rebootOpen}
@@ -345,7 +354,7 @@ export function DeviceStage({
                       setRebootOpen(false)
                       onReboot(mode.value)
                     }}
-                    className="rounded-lg bg-[var(--color-surface-inset)] px-4 py-2 text-[16px] font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-accent-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                    className="rounded-lg bg-[var(--color-surface-inset)] px-4 py-2 text-[16px] font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-accent-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                   >
                     {mode.value === 'system' ? t('dashboard.system') : mode.label}
                   </button>

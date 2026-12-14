@@ -43,7 +43,7 @@ export function EncoderRow({ codec }: { codec: ScrcpyCodecSupport }) {
             className={cn(
               'shrink-0 text-[14px] font-semibold',
               !codec.recommended && 'ml-auto',
-              codec.hardware ? 'text-[var(--color-success)]' : 'text-[var(--color-text-secondary)]',
+              codec.hardware ? 'text-[var(--color-text-success)]' : 'text-[var(--color-text-secondary)]',
             )}
           >
             {codec.hardware ? 'HW' : 'SW'}
@@ -64,7 +64,7 @@ export function EncoderLegend() {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] leading-relaxed text-[var(--color-text-secondary)]">
       <span>
-        <span className="font-semibold text-[var(--color-success)]">HW</span> hardware
+        <span className="font-semibold text-[var(--color-text-success)]">HW</span> hardware
       </span>
       <span>
         <span className="font-semibold">SW</span> software

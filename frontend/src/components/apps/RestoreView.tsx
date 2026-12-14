@@ -63,7 +63,7 @@ export function RestoreView({
 
   return (
     <>
-      <div className="m3-surface px-4 py-2.5 text-[13px] text-[var(--color-text-secondary)]">
+      <div className="m3-surface px-4 py-2.5 text-[14px] text-[var(--color-text-secondary)]">
         Lists system packages uninstalled for user 0. Restore runs <code className="font-mono text-[var(--color-text-primary)]">cmd package install-existing</code> without a factory reset.
       </div>
 
@@ -95,14 +95,14 @@ export function RestoreView({
             className="m3-surface flex h-full flex-col overflow-hidden"
             initial={reduced ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
           >
             <div className="flex shrink-0 items-center gap-3 border-b border-border/40 px-6 py-3">
               <CheckboxInput
                 value={isAllSelected}
                 onChange={() => onToggleAll(visibleNames)}
                 size="sm"
-                label="Select all restorable packages"
+                label="Select all visible packages"
                 isLabelHidden
               />
               <span className="text-[14px] font-semibold text-[var(--color-text-secondary)]">
@@ -169,7 +169,7 @@ export function RestoreView({
                             )}
                           </div>
                           {item.description && (
-                            <p className="mt-0.5 truncate text-[13px] text-[var(--color-text-secondary)]">
+                            <p className="mt-0.5 truncate text-[14px] text-[var(--color-text-secondary)]">
                               {item.description}
                             </p>
                           )}

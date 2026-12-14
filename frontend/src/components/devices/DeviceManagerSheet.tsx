@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import {
@@ -10,13 +10,14 @@ import {
 import { Button } from '@astryxdesign/core/Button'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
+import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
 import { useDevices } from '@/hooks/useDevices'
 import { connectWireless } from '@/services/deviceService'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { useDialogFocus } from '@/lib/useDialogFocus'
 import type { DeviceSummary } from '@/lib/types'
 
 function DeviceRow({ device, nickname, isActive, onSelect }: {
@@ -32,7 +33,7 @@ function DeviceRow({ device, nickname, isActive, onSelect }: {
     <button
       onClick={onSelect}
       className={cn(
-        'w-full rounded-xl p-3 text-left transition-[transform,background-color] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-50',
+        'w-full rounded-xl p-3 text-left transition-[transform,background-color] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-50',
         isActive
           ? 'bg-[var(--color-accent-muted)]'
           : 'hover:bg-[var(--color-background-muted)]',
@@ -60,6 +61,8 @@ export function DeviceManagerSheet({ open, onClose }: { open: boolean; onClose: 
   const { devices, activeSerial, nicknames, loading, refreshing, refreshDevices, selectDevice } = useDevices()
   const [address, setAddress] = useState('')
   const [connecting, setConnecting] = useState(false)
+  const panelRef = useRef<HTMLElement>(null)
+  useDialogFocus(open, panelRef)
 
   const onlineCount = devices.filter((d) => d.state === 'device').length
 
@@ -102,13 +105,15 @@ export function DeviceManagerSheet({ open, onClose }: { open: boolean; onClose: 
         >
           <div className="absolute inset-0 bg-black/50" onClick={onClose} />
           <motion.aside
+            ref={panelRef}
             role="dialog"
+            aria-modal="true"
             aria-label="Device manager"
             className="m3-surface absolute inset-y-2 right-2 flex w-80 flex-col overflow-hidden rounded-2xl p-4 shadow-[var(--shadow-floating)]"
             initial={reduced ? { x: 0 } : { x: '110%' }}
             animate={{ x: 0 }}
             exit={reduced ? { x: 0 } : { x: '110%' }}
-            transition={{ duration: reduced ? 0.15 : 0.32, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: reduced ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] }}
           >
             <HStack gap={2} vAlign="center" className="pb-3">
               <div className="min-w-0 flex-1">
@@ -154,15 +159,18 @@ export function DeviceManagerSheet({ open, onClose }: { open: boolean; onClose: 
               <Text type="body" weight="medium">Pair wireless</Text>
               <HStack gap={2}>
                 <div className="min-w-0 flex-1">
-                  <TextInput
-                    label="Address"
-                    isLabelHidden
-                    placeholder="192.168.1.100:5555"
-                    value={address}
-                    onChange={setAddress}
-                    onEnter={handleConnect}
-                    isDisabled={connecting}
-                  />
+                  <GlassInput
+                  material="tinted"
+                  placeholder="192.168.1.100:5555"
+                  aria-label="Address"
+                  value={address}
+                  onValueChange={setAddress}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void handleConnect()
+                  }}
+                  disabled={connecting}
+                  className="w-full border border-[var(--color-border)] bg-[var(--color-surface-inset)]"
+                />
                 </div>
                 <Button label="Pair" icon={connecting ? <IconLoader2 size={18} className="animate-spin" /> : <IconWifi size={18} stroke={1.75} />} variant="primary" onClick={handleConnect} isDisabled={connecting} />
               </HStack>

@@ -32,12 +32,12 @@ export default function DevicesPage() {
           label="Manage devices"
           icon={<IconDevices size={18} stroke={1.75} />}
           variant="secondary"
-          className="focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] active:scale-[0.98] disabled:opacity-50"
+          className="focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.98] disabled:opacity-50"
           onClick={() => setManagerOpen(true)}
         />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 overflow-y-auto scroll-pad">
         <div className="flex min-h-full flex-col gap-4">
         <ConnectionPanel />
         {activeSerial && deviceInfo ? (
@@ -45,7 +45,7 @@ export default function DevicesPage() {
             key={activeSerial}
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduced ? 0.18 : 0.45, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: reduced ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] }}
           >
             <DeviceInspector snapshot={snapshot} monitorError={monitorError} onRename={() => setRenameOpen(true)} />
           </motion.div>
@@ -66,7 +66,7 @@ export default function DevicesPage() {
               label="Manage devices"
               icon={<IconDevices size={18} stroke={1.75} />}
               variant="primary"
-              className="focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] active:scale-[0.98] disabled:opacity-50"
+              className="focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.98] disabled:opacity-50"
               onClick={() => setManagerOpen(true)}
             />
           </div>

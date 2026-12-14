@@ -15,6 +15,7 @@ export function BinarySetupStep() {
   const { setupState, loading, prevStep, nextStep, setSetupState, setLoading, setError } =
     useSetupWizardStore()
   const ready = Boolean(setupState?.canFinish)
+  const scrcpyReady = setupState?.status?.scrcpy?.status === 'ready'
   const [scanning, setScanning] = useState(false)
 
   const handleScan = async () => {
@@ -69,8 +70,10 @@ export function BinarySetupStep() {
           )}
           <span>
             {ready
-              ? 'All binaries detected. Continue to finish setup.'
-              : 'Awaiting ADB, Fastboot, and Scrcpy.'}
+              ? scrcpyReady
+                ? 'All binaries detected. Continue to finish setup.'
+                : 'ADB and Fastboot ready. Scrcpy is optional and can be set up later.'
+              : 'Awaiting ADB and Fastboot. Scrcpy is optional.'}
           </span>
         </div>
 

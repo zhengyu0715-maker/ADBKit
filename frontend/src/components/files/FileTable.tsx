@@ -38,7 +38,7 @@ function SortHeader({
       type="button"
       onClick={() => onSort(field)}
       className={cn(
-        'inline-flex items-center gap-1 select-none rounded-md px-1 py-0.5 text-[14px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]',
+        'inline-flex items-center gap-1 select-none rounded-md px-1 py-0.5 text-[14px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]',
         isActive
           ? 'text-[var(--color-text-primary)]'
           : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
@@ -127,7 +127,7 @@ export function FileTable({
       className="relative flex min-h-0 flex-1 flex-col"
       initial={reduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
     >
       {/* Header */}
       <div

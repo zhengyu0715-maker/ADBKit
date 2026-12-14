@@ -21,7 +21,7 @@ import {
 
 type TaskId = 'image' | 'rom' | 'sideload' | 'power' | 'wipe'
 
-const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1]
+const EASE: [number, number, number, number] = [0.2, 0.8, 0.2, 1]
 
 const TASKS: { id: TaskId; label: string; hint: string; needs: string; icon: typeof IconBolt }[] = [
   { id: 'image', label: 'Flash Image', hint: 'Single .img to a partition', needs: 'Needs fastboot', icon: IconBolt },
@@ -61,7 +61,7 @@ export function FlasherBento() {
       <motion.aside
         initial={reduced ? false : { opacity: 0, x: -12 }}
         animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.4, ease: EASE }}
+        transition={{ duration: 0.22, ease: EASE }}
         className="m3-surface flex shrink-0 flex-col gap-4 rounded-3xl p-4 lg:min-h-0 lg:w-[300px]"
       >
         <FlasherHeader />
@@ -78,7 +78,7 @@ export function FlasherBento() {
                 disabled={!isAvailable}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'relative flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 lg:w-full',
+                  'relative flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 lg:w-full',
                   !isAvailable && 'opacity-40',
                   isAvailable && !isActive && 'hover:bg-[var(--color-background-card)]/60',
                 )}
@@ -121,9 +121,9 @@ export function FlasherBento() {
                 className="absolute inset-0 rounded-2xl bg-[color-mix(in_srgb,var(--color-error)_12%,transparent)]"
               />
             )}
-            <IconTrash size={20} stroke={1.75} className="relative z-10 shrink-0 text-[var(--color-error)]" />
+            <IconTrash size={20} stroke={1.75} className="relative z-10 shrink-0 text-[var(--color-text-error)]" />
             <span className="relative z-10 min-w-0">
-              <span className="block whitespace-nowrap text-[16px] font-semibold text-[var(--color-error)]">Wipe Data</span>
+              <span className="block whitespace-nowrap text-[16px] font-semibold text-[var(--color-text-error)]">Wipe Data</span>
               <span className="block whitespace-nowrap text-[14px] text-[var(--color-text-secondary)]">
                 {available('wipe') ? 'Factory reset' : 'Needs fastboot'}
               </span>
@@ -132,14 +132,14 @@ export function FlasherBento() {
         </nav>
       </motion.aside>
 
-      <main className="m3-surface min-h-[480px] flex-1 rounded-3xl p-6 lg:min-h-0 lg:p-8">
+      <main className="m3-surface min-h-[480px] flex-1 rounded-3xl p-5 lg:min-h-0">
         <AnimatePresence mode="wait">
           <motion.div
             key={workspaceKey}
             initial={reduced ? { opacity: 0 } : { opacity: 0, x: 16 }}
             animate={{ opacity: 1, x: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, x: -16 }}
-            transition={{ duration: reduced ? 0.12 : 0.25, ease: EASE }}
+            transition={{ duration: reduced ? 0 : 0.22, ease: EASE }}
             className="h-full min-h-0"
           >
             {!hasDevice && <ConnectGuide refreshing={refreshingDevices} onRefresh={() => syncFastbootDevices(true)} />}
@@ -165,7 +165,7 @@ function ConnectGuide({ refreshing, onRefresh }: { refreshing: boolean; onRefres
         </p>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-7 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 space-y-7 overflow-y-auto scroll-pad">
         <Step n={1} label="Fastboot: flash images, ROM folders, wipe">
           <p className="max-w-2xl text-[16px] leading-relaxed text-[var(--color-text-secondary)]">
             Power the phone off, then hold <span className="font-semibold text-[var(--color-text-primary)]">Vol Down</span> while
@@ -186,7 +186,7 @@ function ConnectGuide({ refreshing, onRefresh }: { refreshing: boolean; onRefres
           type="button"
           onClick={onRefresh}
           disabled={refreshing}
-          className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-8 text-[16px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+          className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-8 text-[16px] font-bold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
         >
           <IconRefresh size={18} stroke={1.75} className={refreshing ? 'animate-spin motion-reduce:animate-none' : undefined} />
           {refreshing ? 'Scanning…' : 'Refresh Devices'}

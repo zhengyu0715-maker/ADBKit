@@ -86,8 +86,6 @@ vi.mock('@/services/settingsService', () => ({
     audit_enabled: true,
   }),
   savePreferences: vi.fn().mockResolvedValue(undefined),
-  getWindowState: vi.fn().mockResolvedValue('maximised'),
-  setWindowState: vi.fn().mockResolvedValue(undefined),
   updatePreferences: vi.fn().mockResolvedValue({
     adb_path: '',
     fastboot_path: '',

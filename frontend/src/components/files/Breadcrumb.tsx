@@ -32,7 +32,7 @@ export function Breadcrumb({ items, onNavigate }: BreadcrumbProps) {
               disabled={isLast}
               aria-current={isLast ? 'page' : undefined}
               title={item.path}
-              className={`flex max-w-[220px] items-center gap-1.5 truncate rounded-full px-3 py-1.5 text-[14px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${
+              className={`flex max-w-[220px] items-center gap-1.5 truncate rounded-full px-3 py-1.5 text-[14px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] ${
                 isLast
                   ? 'bg-[var(--color-background-muted)] text-[var(--color-text-primary)] cursor-default'
                   : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] active:scale-[0.97]'

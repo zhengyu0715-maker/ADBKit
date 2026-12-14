@@ -1,6 +1,7 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { ScrcpyOptions } from '@/lib/types'
 import { Selector } from '@astryxdesign/core/Selector'
+import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
   IconVideo,
   IconCpu,
@@ -28,9 +29,9 @@ const HW_DECODING = [
 ]
 
 const inputClass =
-  'h-11 w-full rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]'
+  'h-11 w-full rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]'
 const keycapClass =
-  'h-11 w-24 shrink-0 rounded-full bg-[var(--color-background-card)] text-center font-mono text-[14px] text-[var(--color-text-primary)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]'
+  'h-11 w-24 shrink-0 rounded-full bg-[var(--color-background-card)] text-center font-mono text-[14px] text-[var(--color-text-primary)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]'
 
 function Tile({
   icon,
@@ -114,17 +115,17 @@ export function QualityControls({ options, onOptionChange }: QualityControlsProp
           readout={options.bit_rate === 0 ? 'Default' : `${(options.bit_rate / 1_000_000).toFixed(1)} Mbps`}
         >
           <div className="flex items-center gap-4">
-            <input
-              type="range"
-              min={0}
-              max={20_000_000}
-              step={500_000}
-              value={options.bit_rate}
-              onChange={(e) => onOptionChange('bit_rate', Number(e.target.value))}
-              aria-label="Video bitrate"
-              className="range-tonal w-full"
-              style={{ '--range-fill': `${(options.bit_rate / 20_000_000) * 100}%` } as CSSProperties}
-            />
+            <div className="min-w-0 flex-1">
+              <RangeSlider
+                label="Video bitrate"
+                showValue={false}
+                min={0}
+                max={20_000_000}
+                step={500_000}
+                value={options.bit_rate}
+                onChange={(v) => onOptionChange('bit_rate', v)}
+              />
+            </div>
             <input
               type="number"
               min={0}
@@ -147,17 +148,17 @@ export function QualityControls({ options, onOptionChange }: QualityControlsProp
           readout={options.max_fps === 0 ? 'Unlimited' : `${options.max_fps} FPS`}
         >
           <div className="flex items-center gap-4">
-            <input
-              type="range"
-              min={0}
-              max={120}
-              step={5}
-              value={options.max_fps}
-              onChange={(e) => onOptionChange('max_fps', Number(e.target.value))}
-              aria-label="Max FPS"
-              className="range-tonal w-full"
-              style={{ '--range-fill': `${(options.max_fps / 120) * 100}%` } as CSSProperties}
-            />
+            <div className="min-w-0 flex-1">
+              <RangeSlider
+                label="Max FPS"
+                showValue={false}
+                min={0}
+                max={120}
+                step={5}
+                value={options.max_fps}
+                onChange={(v) => onOptionChange('max_fps', v)}
+              />
+            </div>
             <input
               type="number"
               min={0}

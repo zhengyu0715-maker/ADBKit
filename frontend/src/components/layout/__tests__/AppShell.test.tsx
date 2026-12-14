@@ -13,8 +13,6 @@ vi.mock('@/services/binaryService', () => ({
 vi.mock('@/services/settingsService', () => ({
   getAppConfig: vi.fn().mockResolvedValue({ theme: 'dark' }),
   updatePreferences: vi.fn().mockResolvedValue({ theme: 'dark' }),
-  getWindowState: vi.fn().mockResolvedValue('maximised'),
-  setWindowState: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('@/hooks/useDeviceSync', () => ({
@@ -67,7 +65,10 @@ describe('AppShell', () => {
     )
     expect(content).toBeTruthy()
     expect(content?.className).toContain('border-border')
-    expect(content?.className).toContain('bg-card')
+    // Two-layer scheme (2026-12-11): the container takes the body
+    // background, so it matches the sidebar area; the cards inside it are
+    // the white surfaces.
+    expect(content?.className).toContain('bg-background')
     expect(content?.textContent).toContain('ROUTE_CONTENT')
   })
 

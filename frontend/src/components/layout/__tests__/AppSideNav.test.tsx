@@ -28,7 +28,7 @@ function railButtons() {
 }
 
 describe('AppSideNav', () => {
-  it('renders one rail button per route plus device status and theme switcher', async () => {
+  it('renders one rail button per route plus device status (theme switcher lives in Settings now)', async () => {
     renderSideNav('/')
 
     await waitFor(() => {

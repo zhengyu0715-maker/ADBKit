@@ -1,7 +1,7 @@
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
-import { Button } from '@astryxdesign/core/Button'
+import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
 import { IconSettings } from '@tabler/icons-react'
 import type { UnblockResult } from '@/lib/types'
+import { DIALOG_CONFIRM_CLASS } from '@/lib/glass'
 
 interface UnblockPathDialogProps {
   result: UnblockResult | null
@@ -21,54 +21,43 @@ export function UnblockPathDialog({
   const isVolumeMissing = result.type === 2
 
   return (
-    <Dialog isOpen={open} onOpenChange={onOpenChange} width={448} padding={6}>
-      <div className="grid gap-6">
-        <DialogHeader
-          onOpenChange={onOpenChange}
-          title={
-            <span className="font-heading text-base leading-none font-medium">
-              {isVolumeMissing ? 'Storage Not Available' : 'Path Not Accessible'}
-            </span>
-          }
-          subtitle={
-            <span className="block space-y-2 text-sm text-muted-foreground">
-              <span className="block font-mono text-[13px] bg-muted px-2 py-1.5 rounded border">
-                {result.path}
-              </span>
-              {result.reason && (
-                <span className="block text-[14px] text-foreground">{result.reason}</span>
-              )}
-              <span className="block text-[14px]">
-                {isVolumeMissing
-                  ? 'The removable storage is currently disconnected. Reconnect it and try again.'
-                  : 'This path is protected by Android and cannot be accessed through File Explorer.'}
-              </span>
-            </span>
-          }
-        />
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-0">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            label="Cancel"
-          />
+    <GlassDialog open={open} onOpenChange={onOpenChange}>
+      <GlassDialogContent>
+        <GlassDialogTitle>
+          {isVolumeMissing ? 'Storage Not Available' : 'Path Not Accessible'}
+        </GlassDialogTitle>
+        <GlassDialogDescription className="space-y-2">
+          <span className="block font-mono text-[13px] bg-muted px-2 py-1.5 rounded border">
+            {result.path}
+          </span>
+          {result.reason && (
+            <span className="block text-[14px] text-foreground">{result.reason}</span>
+          )}
+          <span className="block text-[14px]">
+            {isVolumeMissing
+              ? 'The removable storage is currently disconnected. Reconnect it and try again.'
+              : 'This path is protected by Android and cannot be accessed through File Explorer.'}
+          </span>
+        </GlassDialogDescription>
+        <GlassDialogFooter>
+          <GlassDialogClose onClick={() => onOpenChange(false)}>
+            Cancel
+          </GlassDialogClose>
           {isVolumeMissing && (
-            <Button variant="primary" size="sm" onClick={onRetry} label="Retry" />
+            <GlassDialogClose variant="solid" className={DIALOG_CONFIRM_CLASS} onClick={onRetry}>
+              Retry
+            </GlassDialogClose>
           )}
           {!isVolumeMissing && (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                onOpenChange(false)
-              }}
-              icon={<IconSettings className="h-3.5 w-3.5" />}
-              label="Open Device Settings"
-            />
+            <GlassDialogClose onClick={() => {
+              onOpenChange(false)
+            }}>
+              <IconSettings className="h-3.5 w-3.5" />
+              Open Device Settings
+            </GlassDialogClose>
           )}
-        </div>
-      </div>
-    </Dialog>
+        </GlassDialogFooter>
+      </GlassDialogContent>
+    </GlassDialog>
   )
 }

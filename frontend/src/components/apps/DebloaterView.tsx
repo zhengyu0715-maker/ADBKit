@@ -72,7 +72,7 @@ export function DebloaterView({
 
   return (
     <>
-      <div className="m3-surface flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[13px] text-[var(--color-text-secondary)]">
+      <div className="m3-surface flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[14px] text-[var(--color-text-secondary)]">
         <span>
           Debloat only lists packages installed on this device. System apps can be recovered in Restore; critical packages are blocked on the backend.
         </span>
@@ -84,7 +84,7 @@ export function DebloaterView({
                 type="button"
                 title={preset.description}
                 onClick={() => onApplyPreset(preset.id)}
-                className="rounded-full bg-[var(--color-background-muted)] px-3 py-1 text-[12px] font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-accent)_16%,transparent)] hover:text-[var(--color-accent)]"
+                className="rounded-full bg-[var(--color-background-muted)] px-3 py-1 text-[14px] font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-accent)_16%,transparent)] hover:text-[var(--color-accent)]"
               >
                 {preset.name} ({preset.packageNames.length})
               </button>
@@ -121,14 +121,14 @@ export function DebloaterView({
             className="m3-surface flex h-full flex-col overflow-hidden"
             initial={reduced ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
           >
             <div className="flex shrink-0 items-center gap-3 border-b border-border/40 px-6 py-3">
               <CheckboxInput
                 value={isAllSelected}
                 onChange={() => onToggleAll(visibleNames)}
                 size="sm"
-                label="Select all visible candidates"
+                label="Select all visible packages"
                 isLabelHidden
               />
               <span className="text-[14px] font-semibold text-[var(--color-text-secondary)]">
@@ -191,7 +191,7 @@ export function DebloaterView({
                               {item.packageName}
                             </span>
                           </div>
-                          <p className="mt-0.5 truncate text-[13px] text-[var(--color-text-secondary)]">
+                          <p className="mt-0.5 truncate text-[14px] text-[var(--color-text-secondary)]">
                             {item.description}
                           </p>
                         </div>
@@ -199,26 +199,26 @@ export function DebloaterView({
 
                       <div className="flex shrink-0 items-center gap-1.5">
                         {item.aospReused && (
-                          <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--color-text-secondary)]">
+                          <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[14px] font-medium text-[var(--color-text-secondary)]">
                             AOSP Reused
                           </span>
                         )}
                         {item.autoEnableWarning && (
-                          <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--color-text-secondary)]">
+                          <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[14px] font-medium text-[var(--color-text-secondary)]">
                             Auto-enable
                           </span>
                         )}
                         {item.legacy && (
-                          <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--color-text-secondary)]">
+                          <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[14px] font-medium text-[var(--color-text-secondary)]">
                             Legacy
                           </span>
                         )}
                         {item.source === 'custom' && (
-                          <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--color-text-secondary)]">
+                          <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[14px] font-medium text-[var(--color-text-secondary)]">
                             Custom
                           </span>
                         )}
-                        <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--color-text-secondary)]">
+                        <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[14px] font-medium text-[var(--color-text-secondary)]">
                           {item.isSystemApp ? 'System' : 'User'}
                         </span>
                         <Badge
@@ -267,7 +267,7 @@ export function DebloaterView({
                 isDisabled={busy}
                 isLoading={busyAction === 'debloat'}
                 onClick={onDebloat}
-                className="h-10 gap-2 rounded-full bg-[var(--color-error)] px-6 text-[14px] font-bold text-white hover:bg-[color-mix(in_srgb,var(--color-error)_90%,black)] active:scale-95"
+                className="h-10 gap-2 rounded-full bg-[var(--color-error)] px-6 text-[14px] font-bold text-[var(--color-on-error)] hover:bg-[color-mix(in_srgb,var(--color-error)_90%,black)] active:scale-95"
                 icon={<IconTrash size={18} stroke={1.75} />}
                 label="Debloat (--user 0)"
               />

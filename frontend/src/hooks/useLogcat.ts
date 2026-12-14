@@ -166,10 +166,23 @@ export function useLogcat() {
     }
 
     function handleKeyDown(event: KeyboardEvent) {
+      // Never steal keys from text fields (filter box, terminal input).
+      const target = event.target
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
       const isMac = navigator.platform.toUpperCase().includes('MAC')
       const mod = isMac ? event.metaKey : event.ctrlKey
 
-      if (mod && event.key === 'k') {
+      // Ctrl+Shift+K clears (2026-12-12, audit #4): plain Ctrl+K belongs
+      // to the command palette; both used to fire together.
+      if (mod && event.shiftKey && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         actions.handleClear()
       }

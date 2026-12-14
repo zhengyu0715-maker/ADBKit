@@ -96,7 +96,7 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
               type="button"
               aria-label="Clear all history"
               onClick={clearHistory}
-              className="flex size-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-error)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+              className="flex size-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-error)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
             >
               <Trash2 size={17} stroke={1.75} />
             </button>
@@ -105,7 +105,7 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
             type="button"
             aria-label="Close history"
             onClick={onClose}
-            className="flex size-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            className="flex size-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           >
             <X size={17} stroke={1.75} />
           </button>
@@ -119,7 +119,7 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
           onChange={(event) => setSearchTerm(event.target.value)}
           placeholder="Filter history"
           aria-label="Filter history"
-          className="h-11 w-full rounded-full bg-[var(--color-surface-inset)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+          className="h-11 w-full rounded-full bg-[var(--color-surface-inset)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
         />
       </div>
 
@@ -166,7 +166,7 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
                           type="button"
                           aria-label="Load command"
                           onClick={() => onReExecute(entry.command)}
-                          className="flex size-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--color-surface-inset)] hover:text-[var(--color-text-primary)] active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] motion-reduce:transition-none motion-reduce:active:scale-100"
+                          className="flex size-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--color-surface-inset)] hover:text-[var(--color-text-primary)] active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] motion-reduce:transition-none motion-reduce:active:scale-100"
                         >
                           <Send size={15} stroke={1.75} />
                         </button>
@@ -174,7 +174,7 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
                           type="button"
                           aria-label="Remove entry"
                           onClick={() => removeHistoryEntry(entry.id)}
-                          className="flex size-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--color-surface-inset)] hover:text-[var(--color-error)] active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] motion-reduce:transition-none motion-reduce:active:scale-100"
+                          className="flex size-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--color-surface-inset)] hover:text-[var(--color-text-error)] active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] motion-reduce:transition-none motion-reduce:active:scale-100"
                         >
                           <X size={15} stroke={1.75} />
                         </button>

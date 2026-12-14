@@ -136,7 +136,7 @@ export default function FilesPage() {
             onClick={() => { refreshDevices(); fe.refreshFiles() }}
             disabled={devicesRefreshing || fe.refreshing}
             title="Re-check ADB device and refresh files"
-            className="flex size-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+            className="flex size-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
           >
             <IconRefresh
               size={18}
@@ -208,7 +208,7 @@ export default function FilesPage() {
               <button
                 type="button"
                 onClick={fe.openBatchPullDialog}
-                className="flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                className="flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               >
                 <Download size={18} stroke={1.75} />
                 Export
@@ -223,7 +223,7 @@ export default function FilesPage() {
                     )
                     if (selected) fe.openRenameDialog(selected)
                   }}
-                  className="flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                  className="flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                 >
                   <Pencil size={18} stroke={1.75} />
                   Rename
@@ -233,7 +233,7 @@ export default function FilesPage() {
               <button
                 type="button"
                 onClick={fe.openBatchDeleteDialog}
-                className="flex h-11 items-center gap-2 rounded-full bg-[var(--color-error)] px-6 text-[15px] font-bold text-white transition-[background-color,transform] duration-150 hover:bg-[color-mix(in_srgb,var(--color-error)_90%,black)] active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--color-error)] motion-reduce:transition-none motion-reduce:duration-0"
+                className="flex h-11 items-center gap-2 rounded-full bg-[var(--color-error)] px-6 text-[15px] font-bold text-[var(--color-on-error)] transition-[background-color,transform] duration-150 hover:bg-[color-mix(in_srgb,var(--color-error)_90%,black)] active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--color-error)] motion-reduce:transition-none motion-reduce:duration-0"
               >
                 <Trash2 size={18} stroke={1.75} />
                 Delete
@@ -243,7 +243,7 @@ export default function FilesPage() {
                 type="button"
                 aria-label="Clear selection"
                 onClick={fe.clearSelection}
-                className="ml-1 flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                className="ml-1 flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               >
                 <X size={18} stroke={2} />
               </button>

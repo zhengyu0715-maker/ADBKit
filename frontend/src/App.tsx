@@ -11,6 +11,7 @@ const FlasherPage = lazy(() => import('@/routes/FlasherPage'))
 const TerminalPage = lazy(() => import('@/routes/TerminalPage'))
 const ScrcpyPage = lazy(() => import('@/routes/ScrcpyPage'))
 const SettingsPage = lazy(() => import('@/routes/SettingsPage'))
+const FloatPage = lazy(() => import('@/routes/FloatPage'))
 
 function PageLoader() {
   return (
@@ -18,7 +19,7 @@ function PageLoader() {
       <div className="flex flex-col items-center gap-3">
         <img src="/logo.webp" alt="ADBKit" className="h-10 w-10 object-contain opacity-80" />
         <div className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary" />
-        <span className="text-xs text-muted-foreground">Loading…</span>
+        <span className="text-[14px] text-muted-foreground">Loading…</span>
       </div>
     </div>
   )
@@ -33,6 +34,12 @@ function routeElement(page: ReactNode) {
 }
 
 export const router = createHashRouter([
+  // The floating command window lives outside AppShell: no side rail,
+  // just the glass panel.
+  {
+    path: 'float',
+    element: routeElement(<FloatPage />),
+  },
   {
     path: '/',
     element: <AppShell />,
@@ -45,6 +52,9 @@ export const router = createHashRouter([
         path: 'devices',
         element: routeElement(<DevicesPage />),
       },
+      // Apps and Flasher are intentionally hidden (user decision
+      // 2026-12-04): no side-rail entry, no command-palette entry, code
+      // kept reachable by hash route only. Do not add nav entries.
       {
         path: 'apps',
         element: routeElement(<AppsPage />),
@@ -72,3 +82,4 @@ export const router = createHashRouter([
     ],
   },
 ])
+

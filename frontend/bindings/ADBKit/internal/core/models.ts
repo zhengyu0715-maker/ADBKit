@@ -54,6 +54,15 @@ export enum BinaryStatus {
     BinaryReady = "ready",
 };
 
+/**
+ * FloatSelection is one saved floating-window pick: a tab plus the
+ * ticked .bat paths inside it.
+ */
+export interface FloatSelection {
+    "tab_id": string;
+    "paths": string[] | null;
+}
+
 export interface PreferencesPayload {
     "theme": string;
     "language": string;

@@ -2,6 +2,9 @@ package binary
 
 import (
 	"ADBKit/internal/core"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -72,6 +75,44 @@ func TestService_CompleteSetup_RejectsWhenNotReady(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "required binaries are not ready") {
 		t.Errorf("expected friendly error, got %v", err)
+	}
+}
+
+func TestCoreReady_ScrcpyIsOptional(t *testing.T) {
+	status := &BinarySetupResult{
+		Adb:      &BinaryInfo{Name: BinaryNameAdb, Status: BinaryReady},
+		Fastboot: &BinaryInfo{Name: BinaryNameFastboot, Status: BinaryReady},
+		Scrcpy:   &BinaryInfo{Name: BinaryNameScrcpy, Status: BinaryMissing},
+	}
+	if !CoreReady(status) {
+		t.Error("expected CoreReady with adb+fastboot ready and scrcpy missing")
+	}
+	status.Adb.Status = BinaryMissing
+	if CoreReady(status) {
+		t.Error("expected not CoreReady when adb is missing")
+	}
+}
+
+func TestService_GetVersion_ErrorIncludesPathAndStderr(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell-script fake binary is POSIX-only")
+	}
+	dir := t.TempDir()
+	fake := filepath.Join(dir, "scrcpy")
+	script := "#!/bin/sh\necho 'blocked by policy' >&2\nexit 1\n"
+	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	svc := NewService(t.TempDir())
+	_, err := svc.getVersion(BinaryNameScrcpy, fake)
+	if err == nil {
+		t.Fatal("expected error from failing version command")
+	}
+	if !strings.Contains(err.Error(), fake) {
+		t.Errorf("expected error to name the path tried, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "blocked by policy") {
+		t.Errorf("expected error to include stderr, got %v", err)
 	}
 }
 

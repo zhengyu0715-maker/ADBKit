@@ -1,9 +1,7 @@
-import { useState } from 'react'
-import { ConfirmOverlay } from './RomFlashCard'
+import { GlassSlideToConfirm } from '@/components/liquid-glass/glass-slide-to-confirm'
 import { useFlasher } from '@/hooks/useFlasher'
 import {
   IconAlertTriangle,
-  IconLoader2,
 } from "@tabler/icons-react"
 
 interface WipeDataCardProps {
@@ -14,13 +12,12 @@ const ERASED_ITEMS = ['All user data and personal files', 'Installed apps and th
 
 export function WipeDataCard({ disabled }: WipeDataCardProps) {
   const { activeFastbootSerial, runningWipe, executeWipeData } = useFlasher()
-  const [confirmOpen, setConfirmOpen] = useState(false)
   const hasDevice = !!activeFastbootSerial && !disabled
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="mb-6">
-        <h3 className="flex items-center gap-3 text-[32px] font-semibold tracking-tight text-[var(--color-error)]">
+        <h3 className="flex items-center gap-3 text-[32px] font-semibold tracking-tight text-[var(--color-text-error)]">
           <IconAlertTriangle size={20} stroke={1.75} />
           Wipe Data
         </h3>
@@ -29,7 +26,7 @@ export function WipeDataCard({ disabled }: WipeDataCardProps) {
         </p>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto scroll-pad">
         <p className="text-[16px] font-semibold text-[var(--color-text-primary)]">This erases:</p>
         <ul className="space-y-3">
           {ERASED_ITEMS.map((item) => (
@@ -48,27 +45,22 @@ export function WipeDataCard({ disabled }: WipeDataCardProps) {
       </div>
 
       <footer className="mt-6 border-t border-[color-mix(in_srgb,var(--color-error)_25%,transparent)] pt-5">
-        <button
-          type="button"
-          onClick={() => setConfirmOpen(true)}
+        <GlassSlideToConfirm
+          onConfirm={async () => {
+            // executeWipeData toasts the failure itself; throwing here only
+            // keeps the slider out of its success state.
+            if (!(await executeWipeData())) throw new Error('wipe failed')
+          }}
+          pendingLabel="Wiping device…"
+          successLabel="Wipe complete"
+          errorLabel="Wipe failed — slide to retry"
+          fillClassName="bg-[var(--color-error)] text-[var(--color-on-error)]"
+          resetAfter={5000}
           disabled={!hasDevice || runningWipe}
-          className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[var(--color-error)] text-[16px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-error)] disabled:opacity-40"
         >
-          {runningWipe && <IconLoader2 size={18} stroke={1.75} className="animate-spin motion-reduce:animate-none" />}
-          {runningWipe ? 'Wiping device…' : 'Wipe Everything (Factory Reset)'}
-        </button>
+          Slide to wipe everything
+        </GlassSlideToConfirm>
       </footer>
-
-      {confirmOpen && (
-        <ConfirmOverlay
-          title="Confirm Factory Reset"
-          body="This will erase ALL user data, installed apps, and accounts on the device. This action is permanent and cannot be undone."
-          confirmLabel="Wipe Everything"
-          danger
-          onConfirm={() => { setConfirmOpen(false); executeWipeData() }}
-          onCancel={() => setConfirmOpen(false)}
-        />
-      )}
     </div>
   )
 }

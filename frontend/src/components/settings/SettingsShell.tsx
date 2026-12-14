@@ -7,8 +7,9 @@ import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { BinaryManager } from './BinaryManager'
 import { PreferencesPanel } from './PreferencesPanel'
 import { AuditLogsPanel } from './AuditLogsPanel'
+import { AboutPanel } from './AboutPanel'
 
-const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1]
+const EASE: [number, number, number, number] = [0.2, 0.8, 0.2, 1]
 
 export function SettingsShell() {
   const t = useT()
@@ -17,23 +18,16 @@ export function SettingsShell() {
   const enter = (delay: number) => ({
     initial: reduced ? { opacity: 0 } : { opacity: 0, y: 8 },
     animate: { opacity: 1, y: 0 },
-    transition: { duration: reduced ? 0.12 : 0.35, delay: reduced ? 0 : delay, ease: EASE },
+    transition: { duration: reduced ? 0 : 0.22, delay: reduced ? 0 : delay, ease: EASE },
   })
 
   const {
     appConfig,
     preferencesDraft,
     loadingConfig,
-    savingPreferences,
     error,
-    hasPreferenceChanges,
-    setPreferencesDraft,
-    savePreferences,
-    resetPreferencesDraft,
+    applyPreferences,
     setLanguage,
-    windowState,
-    setPreferredWindowState,
-    savingWindowState,
   } = useSettings()
 
   if (loadingConfig && !appConfig) {
@@ -56,18 +50,11 @@ export function SettingsShell() {
 
       <motion.div {...enter(0.05)}>
         <PreferencesPanel
-          preferencesDraft={preferencesDraft}
-          saving={savingPreferences}
-          hasChanges={hasPreferenceChanges}
+          preferences={preferencesDraft}
           errorMessage={error}
-          onDraftChange={setPreferencesDraft}
-          onSave={() => void savePreferences()}
-          onReset={resetPreferencesDraft}
+          onApply={(partial) => void applyPreferences(partial)}
           language={normalizeLanguage(appConfig?.language)}
           onLanguageChange={(language) => void setLanguage(language)}
-          windowState={windowState}
-          savingWindowState={savingWindowState}
-          onWindowStateChange={(state) => void setPreferredWindowState(state)}
         />
       </motion.div>
 
@@ -77,6 +64,10 @@ export function SettingsShell() {
 
       <motion.div {...enter(0.2)}>
         <AuditLogsPanel />
+      </motion.div>
+
+      <motion.div {...enter(0.25)}>
+        <AboutPanel />
       </motion.div>
     </div>
   )

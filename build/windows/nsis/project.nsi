@@ -117,6 +117,12 @@ Section
 !else
     WriteRegStr HKLM "${UNINST_KEY}" "InstallLocation" "$INSTDIR"
 !endif
+
+    ; Silent installs come from the in-app updater (/S): relaunch the app
+    ; when the install finishes, so the update ends on the new version.
+    ; Interactive installs offer the same via the finish page instead.
+    IfSilent 0 +1
+    Exec '"$INSTDIR\${PRODUCT_EXECUTABLE}"'
 SectionEnd
 
 Section "uninstall" 

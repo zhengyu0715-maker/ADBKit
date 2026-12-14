@@ -93,6 +93,69 @@ theme); import generated Wails bindings outside `src/services/`; store
 state outside zustand; animate width/height/top/left; use uppercase
 tracked labels or sub-14px text.
 
+## Liquid glass (v3.5.0)
+
+- Glass components live in `src/components/liquid-glass/` (copied verbatim
+  from bilalgursen/liquid-glass, pinned commit in `改装进度-20261210.md`).
+  Customise only through documented props / class names; never rewrite the
+  engine or shader files. oxlint ignores this directory (vendored code, same
+  as `dist/` and `bindings/`); its `react/only-export-components` findings
+  are the library's own re-exports, not app code.
+- **Exemptions — glass surfaces only, everything else keeps the rules above:**
+  - Springs are allowed on glass components (the library is spring physics
+    throughout); non-glass components keep 150-250ms `[0.2, 0.8, 0.2, 1]`
+    transform/opacity-only motion. Page tempo is `setGlassTempo('quick')`
+    (250ms in, 200ms out).
+  - Glow / fresnel rim light / dispersion / caustic are part of the glass
+    material itself and are allowed on glass surfaces; no gradients, glows
+    or colored shadows anywhere else.
+  - Frost (`backdrop-blur`) is allowed on glass controls, not only on
+    transient overlays. Panels, sidebars, pages and list rows stay plain —
+    glass goes on controls, never on layout (layout.md rule).
+  - Reduced motion is still a contract: the glass engine settles all
+    springs instantly under `prefers-reduced-motion`; do not wrap glass
+    components in extra `useReducedMotion()` guards.
+- **Regular material is the default button skin (2026-12-12, Apple HIG):**
+  ordinary glass buttons are colorless — kit `clear` material with
+  `tint={GLASS_REGULAR_TINT}` (0.65, `src/lib/glass.ts`), monochrome
+  label/icon, defined by fill/blur/edge-highlight/shadow. This maps to
+  Apple "regular" material; the kit has no separate regular enum, and
+  its clear fallback (white/60 + border + blur + shadow) is the regular
+  equivalent. `material="tinted"` + a `bg-*` class is now reserved for
+  the screen's primary action (violet accent) and destructive confirms
+  (error fill) only. Never write `bg-accent` for the violet accent — in
+  ADBKit that name resolves to a grey surface; use
+  `bg-[var(--color-accent)]` or `bg-primary-container`. `Switch` /
+  `Checkbox` `color` takes the shared constant `GLASS_ACCENT`
+  (`src/lib/glass.ts`), never a CSS variable. Per-row switches/checkboxes
+  in dense lists are Astryx (labelled, hidden label), not glass.
+- **Sweep lives only on one-click Connect success** (2026-12-12): route
+  navigation is a plain instant switch; the violet sweep was removed
+  from sidebar navigation (too large, laggy) and kept, weakened, on the
+  Connect `GlassActionButton` only. Failure = error toast, no sweep.
+- **Floating window is functional-layer glass**: the whole panel stays
+  glass (regular material, colorless buttons) because it floats over
+  the desktop; `prefers-reduced-transparency` / `forced-colors` make
+  glass opaque with a system border, `prefers-contrast: more` raises
+  secondary text and borders (see `index.css`).
+- **Ambient background is atmosphere only**: it sits behind opaque
+  panels, never under glass controls; do not tune glass against it.
+- **Apps / Flasher have no nav entry on purpose** (user decision
+  2026-12-04, intentional hiding) — do not add entries back.
+- Dialogs: primary action only is tinted; Cancel is ghost/plain;
+  inputs are opaque inset with a hairline border; content dialogs use
+  `DIALOG_WIDE_CLASS`, confirms use `DIALOG_CONFIRM_CLASS` (violet,
+  not the kit's Apple blue). Text floor 14px; 13px is mono meta only
+  (vendored glass Switch/Checkbox/Tabs labels are exempt — cannot edit
+  vendored files).
+- Font-size trap: Astryx maps `text-sm` to 12px; glass components were
+  designed for 14px. The fix is a scope override in `index.css`:
+  `[data-glass-host] { --text-sm: 0.875rem; }`. Prefer `lg` glass sizes
+  (explicit `text-[15px]`) for primary actions.
+- One `GlassActionButton` per screen, for the screen's main action.
+- `GlassBadge` holds one short word only (~6 letters); status badges stay
+  Astryx `Badge`.
+
 ## Residual audit notes (2026-11)
 
 - Backdrop blur persists only on transient overlays 7 files

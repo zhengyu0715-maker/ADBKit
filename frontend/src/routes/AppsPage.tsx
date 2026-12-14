@@ -11,8 +11,8 @@ import { Button } from '@astryxdesign/core/Button'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
 import { HStack } from '@astryxdesign/core/HStack'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import { Selector } from '@astryxdesign/core/Selector'
+import { GlassTabs } from '@/components/liquid-glass'
 import { useDevices } from '@/hooks/useDevices'
 import { DeviceManagerSheet } from '@/components/devices/DeviceManagerSheet'
 import { useAppManager } from '@/hooks/useAppManager'
@@ -207,9 +207,9 @@ export default function AppsPage() {
       className="dashboard-scale js flex h-full min-h-0 flex-col gap-4 p-5"
       initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduced ? 0.18 : 0.45, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: reduced ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] }}
     >
-      <div className="m3-surface flex flex-wrap items-center justify-between gap-3 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <Heading level={1} type="display-1" weight="semibold" maxLines={1}>Apps</Heading>
           <Text type="body" color="secondary">{headerSubtitle}</Text>
@@ -217,7 +217,7 @@ export default function AppsPage() {
         <motion.div
           initial={reduced ? false : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.35, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
         >
         <HStack gap={2}>
           {mode === 'packages' && (
@@ -280,22 +280,23 @@ export default function AppsPage() {
       </div>
 
       {activeError && (
-        <div className="m3-surface px-4 py-3 text-[14px] text-[var(--color-error)]">
+        <div className="m3-surface px-4 py-3 text-[14px] text-[var(--color-text-error)]">
           {activeError}
         </div>
       )}
 
       <div className="m3-surface flex flex-wrap items-center gap-2 rounded-3xl px-4 py-2.5">
-        <SegmentedControl
-          label="Apps view"
-          size="sm"
+        <GlassTabs
+          aria-label="Apps view"
+          size="lg"
           value={mode}
-          onChange={(v) => debloater.setActiveMode(v as AppsViewMode)}
-        >
-          <SegmentedControlItem value="packages" label="Packages" />
-          <SegmentedControlItem value="debloater" label="Debloater" />
-          <SegmentedControlItem value="restore" label="Restore" />
-        </SegmentedControl>
+          onValueChange={(v) => debloater.setActiveMode(v as AppsViewMode)}
+          options={[
+            { value: 'packages', label: 'Packages' },
+            { value: 'debloater', label: 'Debloater' },
+            { value: 'restore', label: 'Restore' },
+          ]}
+        />
 
         <div className="relative min-w-[240px] flex-1">
           <IconSearch
@@ -331,7 +332,7 @@ export default function AppsPage() {
                   ? 'Search uninstalled packages'
                   : 'Search packages'
             }
-            className="h-11 w-full rounded-full bg-[color-mix(in_srgb,var(--color-background-muted)_88%,black)] pl-10 pr-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:bg-[color-mix(in_srgb,var(--color-background-muted)_70%,black)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            className="h-11 w-full rounded-full bg-[color-mix(in_srgb,var(--color-background-muted)_88%,black)] pl-10 pr-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:bg-[color-mix(in_srgb,var(--color-background-muted)_70%,black)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           />
         </div>
 
@@ -400,7 +401,7 @@ export default function AppsPage() {
 
       {mode === 'packages' && (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+          <div className="min-h-0 flex-1 overflow-y-auto scroll-pad">
             {isEmpty ? (
               hasSearch ? <NoSearchResultsState term={appManager.searchTerm} /> : <NoPackagesState filter={appManager.filter} />
             ) : (

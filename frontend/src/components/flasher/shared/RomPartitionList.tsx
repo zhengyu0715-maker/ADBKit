@@ -19,10 +19,10 @@ interface RomPartitionListProps {
 
 function StatusIndicator({ status }: { status: FlashPlanStepStatus['status'] }) {
   if (status === 'success') {
-    return <CheckCircle2 className="h-[18px] w-[18px] text-[var(--color-success)] shrink-0" />
+    return <CheckCircle2 className="h-[18px] w-[18px] text-[var(--color-text-success)] shrink-0" />
   }
   if (status === 'error') {
-    return <XCircle className="h-[18px] w-[18px] text-[var(--color-error)] shrink-0" />
+    return <XCircle className="h-[18px] w-[18px] text-[var(--color-text-error)] shrink-0" />
   }
   if (status === 'running') {
     return <Loader2 className="h-[18px] w-[18px] text-[var(--color-accent)] animate-spin motion-reduce:animate-none shrink-0" />
@@ -59,7 +59,7 @@ export function RomPartitionList({
         </span>
         <button
           type="button"
-          className="rounded-full px-2 py-1 text-[14px] font-semibold text-[var(--color-accent)] transition-colors hover:opacity-80 cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+          className="rounded-full px-2 py-1 text-[14px] font-semibold text-[var(--color-accent)] transition-colors hover:opacity-80 cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
           onClick={noneSelected ? onSelectAll : onDeselectAll}
           disabled={disabled}
         >
@@ -86,7 +86,7 @@ export function RomPartitionList({
                     onChange={() => onToggle(step.partition)}
                     isDisabled={disabled}
                     size="sm"
-                    label={step.partition}
+                    label={`Flash ${step.partition}`}
                     isLabelHidden
                   />
                   <StatusIndicator status={step.status} />

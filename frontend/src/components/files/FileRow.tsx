@@ -11,6 +11,7 @@ import {
 } from "@tabler/icons-react"
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { FileActions } from './FileActions'
+import { FileContextMenu } from './FileContextMenu'
 import type { FileEntry } from '@/lib/types'
 
 const GRID = 'grid grid-cols-[44px_minmax(0,1fr)_110px_120px_150px_48px]'
@@ -50,13 +51,13 @@ function FileIcon({ name, type }: { name: string; type: FileEntry['type'] }) {
     return <IconMusic size={20} stroke={1.75} className="shrink-0 text-violet-500 fill-violet-500/10" />
   }
   if (ext === 'apk') {
-    return <IconFileCode size={20} stroke={1.75} className="shrink-0 text-[var(--color-success)] fill-[color-mix(in_srgb,var(--color-success)_10%,transparent)]" />
+    return <IconFileCode size={20} stroke={1.75} className="shrink-0 text-[var(--color-text-success)] fill-[color-mix(in_srgb,var(--color-success)_10%,transparent)]" />
   }
   if (['pdf', 'txt', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'csv'].includes(ext)) {
-    return <IconFileText size={20} stroke={1.75} className="shrink-0 text-[var(--color-error)] fill-[color-mix(in_srgb,var(--color-error)_10%,transparent)]" />
+    return <IconFileText size={20} stroke={1.75} className="shrink-0 text-[var(--color-text-error)] fill-[color-mix(in_srgb,var(--color-error)_10%,transparent)]" />
   }
   if (['zip', 'rar', 'tar', 'gz', '7z', 'bz2', 'xz'].includes(ext)) {
-    return <IconArchive size={20} stroke={1.75} className="shrink-0 text-[var(--color-warning)] fill-[color-mix(in_srgb,var(--color-warning)_10%,transparent)]" />
+    return <IconArchive size={20} stroke={1.75} className="shrink-0 text-[var(--color-text-warning)] fill-[color-mix(in_srgb,var(--color-warning)_10%,transparent)]" />
   }
   if (
     [
@@ -91,14 +92,40 @@ export function FileRow({
   onGetSize,
 }: FileRowProps) {
   return (
+    <FileContextMenu
+      file={file}
+      isBusy={isBusy}
+      onOpen={onOpen}
+      onPull={onPull}
+      onPush={onPush}
+      onPushFolder={onPushFolder}
+      onMove={onMove}
+      onRename={onRename}
+      onDelete={onDelete}
+      onGetSize={onGetSize}
+    >
     <div
-      className={`${GRID} group h-16 cursor-pointer select-none items-center transition-colors duration-150 ${
+      tabIndex={0}
+      aria-label={file.name}
+      className={`${GRID} group h-16 cursor-pointer select-none items-center outline-none transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] ${
         isSelected
           ? 'bg-[color-mix(in_srgb,var(--color-accent)_10%,transparent)]'
           : 'hover:bg-[var(--color-background-muted)]'
       } ${isBusy ? 'pointer-events-none opacity-60' : ''}`}
       onDoubleClick={() => {
         if (file.type === 'directory') onOpen(file)
+      }}
+      onKeyDown={(e) => {
+        // Keyboard parity with the mouse (audit #10): Enter opens a
+        // folder (double-click), Space toggles selection (checkbox).
+        if (e.target !== e.currentTarget) return
+        if (e.key === 'Enter' && file.type === 'directory') {
+          e.preventDefault()
+          onOpen(file)
+        } else if (e.key === ' ') {
+          e.preventDefault()
+          onSelect(file.path)
+        }
       }}
     >
       <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
@@ -148,5 +175,6 @@ export function FileRow({
         />
       </div>
     </div>
+    </FileContextMenu>
   )
 }

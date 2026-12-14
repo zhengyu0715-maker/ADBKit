@@ -6,8 +6,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 // declares its own layer order; otherwise Tailwind's base layer beats
 // astryx-base and every Astryx control loses its chrome.
 import './index.css'
+import { setGlassTempo } from '@/components/liquid-glass/engine'
 import { AppErrorBoundary } from '@/components/common/ErrorBoundary'
 import { ThemedApp } from '@/components/common/ThemedApp'
+
+// v3.5.0 liquid glass: quick tempo for the whole page (250ms in, 200ms out),
+// closest to ADBKit's 150-250ms rhythm. A component's `tempo` prop wins.
+setGlassTempo('quick')
+
 
 const queryClient = new QueryClient({
   defaultOptions: {

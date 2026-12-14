@@ -6,19 +6,17 @@ import {
   IconTerminal as Terminal,
   IconCast as MonitorPlay,
   IconSettings as Settings,
-  IconSun as Sun,
-  IconMoon as Moon,
   IconCheck as Check,
   IconBolt as ModeZap,
   IconHelp as HelpCircle,
+  IconSearch as Search,
 } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDevices } from '@/hooks/useDevices'
-import { useUIStore } from '@/stores/useUIStore'
-import { useSettings } from '@/hooks/useSettings'
 import { useT, type TranslationKey } from '@/lib/i18n'
 import type { DeviceMode } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { useUIStore } from '@/stores/useUIStore'
 
 const NAV_ITEMS: { to: string; labelKey: TranslationKey; icon: typeof LayoutDashboard }[] = [
   { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
@@ -33,8 +31,8 @@ const MODE_CONFIG: Record<
   DeviceMode,
   { label: string; icon: typeof Smartphone; tone: string }
 > = {
-  adb: { label: 'ADB', icon: Smartphone, tone: 'text-[var(--color-success)]' },
-  fastboot: { label: 'Fastboot', icon: ModeZap, tone: 'text-[var(--color-warning)]' },
+  adb: { label: 'ADB', icon: Smartphone, tone: 'text-[var(--color-text-success)]' },
+  fastboot: { label: 'Fastboot', icon: ModeZap, tone: 'text-[var(--color-text-warning)]' },
   unknown: { label: 'No device', icon: HelpCircle, tone: 'text-[var(--color-text-secondary)]' },
 }
 
@@ -64,7 +62,7 @@ function RailButton({
       title={title}
       aria-label={ariaLabel ?? label}
       aria-current={active ? 'page' : undefined}
-      className="flex w-full flex-col items-center gap-1.5 rounded-2xl py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+      className="flex w-full flex-col items-center gap-1.5 rounded-2xl py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
     >
       <span
         className={cn(
@@ -141,7 +139,7 @@ function DeviceStatus() {
                 <button
                   key={device.serial}
                   onClick={() => handleSelect(device.serial)}
-                  className="flex w-full items-center gap-3 px-3 py-2 text-left text-[14px] transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                  className="flex w-full items-center gap-3 px-3 py-2 text-left text-[14px] transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                 >
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate font-medium">
@@ -173,39 +171,10 @@ function DeviceStatus() {
         </div>
       )}
 
-      {/* Mode is shown by the device icon color only (green = ADB,
-          warning = Fastboot); the mode text lives in the button's
-          aria-label and hover title, not as a visible caption. */}
+      {/* No visible mode text under the device label (user decision
+          2026-12-14, reversing audit #26): the icon colour carries the
+          mode, and the mode stays in the aria-label and title above. */}
     </div>
-  )
-}
-
-function ThemeSwitcher() {
-  const t = useT()
-  const { theme, setTheme: setLocalTheme } = useUIStore()
-  const { appConfig, setTheme: persistTheme } = useSettings()
-
-  useEffect(() => {
-    if (!appConfig) return
-    const next = appConfig.theme === 'light' ? 'light' : 'dark'
-    if (next !== theme) setLocalTheme(next)
-  }, [appConfig, theme, setLocalTheme])
-
-  function handleToggleTheme() {
-    const next: 'dark' | 'light' = theme === 'dark' ? 'light' : 'dark'
-    setLocalTheme(next)
-    void persistTheme(next)
-  }
-
-  const target = theme === 'dark' ? t('nav.light') : t('nav.dark')
-  return (
-    <RailButton
-      label={target}
-      ariaLabel={theme === 'dark' ? t('nav.switchToLight') : t('nav.switchToDark')}
-      onClick={handleToggleTheme}
-    >
-      {theme === 'dark' ? <Sun size={22} stroke={1.75} /> : <Moon size={22} stroke={1.75} />}
-    </RailButton>
   )
 }
 
@@ -247,9 +216,19 @@ export function AppSideNav() {
         })}
       </nav>
 
+      {/* The theme switcher moved to the Settings page (PreferencesPanel)
+          in v3.5.0; the sidebar no longer carries one. */}
       <div className="flex w-full flex-col items-center gap-2">
+        {/* Visible command-palette entry (2026-12-12, audit #7): the
+            palette was Ctrl+K-only with nothing on screen pointing to it. */}
+        <RailButton
+          label={t('nav.search')}
+          title={t('nav.searchHint')}
+          onClick={() => useUIStore.getState().setCommandPaletteOpen(true)}
+        >
+          <Search size={22} stroke={1.75} />
+        </RailButton>
         <DeviceStatus />
-        <ThemeSwitcher />
       </div>
     </aside>
   )

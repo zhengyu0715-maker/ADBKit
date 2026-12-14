@@ -1,6 +1,5 @@
-import { useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Command } from 'cmdk'
 import {
   IconLayoutDashboard as LayoutDashboard,
   IconDeviceMobile as Smartphone,
@@ -11,13 +10,20 @@ import {
   IconSun as Sun,
   IconMoon as Moon,
   IconRefresh as RefreshCw,
-  IconCamera as Camera
+  IconCamera as Camera,
+  IconBolt as Bolt,
 } from "@tabler/icons-react"
+import {
+  GlassSearch,
+  type GlassSearchItem,
+  type GlassSearchLayer,
+} from '@/components/liquid-glass/glass-search'
 import { useUIStore } from '@/stores/useUIStore'
 import { useDeviceStore } from '@/stores/useDeviceStore'
 import { useSettings } from '@/hooks/useSettings'
 import { getDevices } from '@/services/deviceService'
 import { toast } from '@/lib/toast'
+import { useDialogFocus } from '@/lib/useDialogFocus'
 
 const routeCommands = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -29,15 +35,16 @@ const routeCommands = [
 ]
 
 export function CommandPalette() {
-  const { commandPaletteOpen, setCommandPaletteOpen, theme, setTheme } = useUIStore()
+  const { commandPaletteOpen, setCommandPaletteOpen, theme, setThemePreference } = useUIStore()
   const { setTheme: persistTheme } = useSettings()
   const navigate = useNavigate()
+  const containerRef = useRef<HTMLDivElement>(null)
 
   const handleToggleTheme = useCallback(() => {
     const next: 'dark' | 'light' = theme === 'dark' ? 'light' : 'dark'
-    setTheme(next)
+    setThemePreference(next)
     void persistTheme(next)
-  }, [theme, setTheme, persistTheme])
+  }, [theme, setThemePreference, persistTheme])
 
   const handleRefreshDevices = useCallback(async () => {
     setCommandPaletteOpen(false)
@@ -61,17 +68,120 @@ export function CommandPalette() {
     navigate('/scrcpy')
   }, [setCommandPaletteOpen, navigate])
 
+  // The same ten commands as before, as GlassSearch layers: six navigation
+  // targets and four actions. Only the search field's presentation changed.
+  const layers = useMemo<GlassSearchLayer[]>(
+    () => [
+      {
+        value: 'navigation',
+        label: 'Navigation',
+        icon: <LayoutDashboard />,
+        items: routeCommands.map(({ path, label, icon: Icon }) => ({
+          value: path,
+          label,
+          icon: <Icon />,
+          keywords: [label.toLowerCase()],
+        })),
+      },
+      {
+        value: 'actions',
+        label: 'Actions',
+        icon: <Bolt />,
+        items: [
+          {
+            value: 'refresh-devices',
+            label: 'Refresh connected devices',
+            icon: <RefreshCw />,
+            keywords: ['refresh', 'reload', 'devices'],
+          },
+          {
+            value: 'open-terminal',
+            label: 'Open terminal session',
+            icon: <Terminal />,
+            keywords: ['terminal', 'shell'],
+          },
+          {
+            value: 'screenshot',
+            label: 'Open Scrcpy Hub',
+            icon: <Camera />,
+            keywords: ['screenshot', 'capture', 'scrcpy'],
+          },
+          {
+            value: 'toggle-theme',
+            label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+            icon: theme === 'dark' ? <Sun /> : <Moon />,
+            keywords: ['theme', 'dark', 'light', 'mode'],
+          },
+        ],
+      },
+    ],
+    [theme],
+  )
+
+  const handleAction = useCallback(
+    (item: GlassSearchItem, layer: GlassSearchLayer) => {
+      if (layer.value === 'navigation') {
+        void navigate(item.value)
+        setCommandPaletteOpen(false)
+        return
+      }
+      switch (item.value) {
+        case 'refresh-devices':
+          return handleRefreshDevices()
+        case 'open-terminal':
+          void navigate('/terminal')
+          setCommandPaletteOpen(false)
+          return
+        case 'screenshot':
+          return handleScreenshot()
+        case 'toggle-theme':
+          handleToggleTheme()
+          setCommandPaletteOpen(false)
+          return
+        default:
+          return
+      }
+    },
+    [
+      navigate,
+      setCommandPaletteOpen,
+      handleRefreshDevices,
+      handleScreenshot,
+      handleToggleTheme,
+    ],
+  )
+
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setCommandPaletteOpen(!commandPaletteOpen)
       }
+      // Ctrl+, opens Settings (platform convention). Unlike the palette
+      // itself, it does not fire while typing in a text field.
+      if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+        const target = e.target
+        const editable =
+          target instanceof HTMLElement &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+        if (!editable) {
+          e.preventDefault()
+          setCommandPaletteOpen(false)
+          void navigate('/settings')
+        }
+      }
       if (e.key === 'Escape') {
+        // GlassSearch eats the first Escape while its field still holds text
+        // (or a chosen layer): it clears the field and calls preventDefault.
+        // Only close the palette when Escape reached us unhandled.
+        if (e.defaultPrevented) return
         setCommandPaletteOpen(false)
       }
     },
-    [commandPaletteOpen, setCommandPaletteOpen],
+    [commandPaletteOpen, setCommandPaletteOpen, navigate],
   )
 
   useEffect(() => {
@@ -79,98 +189,32 @@ export function CommandPalette() {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [handleKeyDown])
 
+  // The summoned field takes focus so typing starts filtering at once;
+  // the hook traps Tab inside and restores focus on close (audit #10).
+  useDialogFocus(commandPaletteOpen, containerRef)
+  useEffect(() => {
+    if (commandPaletteOpen) {
+      containerRef.current?.querySelector('input')?.focus()
+    }
+  }, [commandPaletteOpen])
+
   if (!commandPaletteOpen) return null
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[20vh]">
+    <div ref={containerRef} role="dialog" aria-modal="true" aria-label="Command palette" className="fixed inset-0 z-[100] flex items-start justify-center pt-[20vh]">
       <div
         className="fixed inset-0 bg-background/60 backdrop-blur-sm"
         onClick={() => setCommandPaletteOpen(false)}
       />
-      <Command className="relative z-10 w-full max-w-md overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-[var(--shadow-raised)]">
-        <Command.Input
-          placeholder="Type a command or search..."
-          className="flex h-11 w-full rounded-t-xl border-b border-border bg-transparent px-4 text-[14px] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
-        />
-        <Command.List className="max-h-72 overflow-y-auto p-1.5">
-          <Command.Empty className="py-6 text-center text-[14px] text-muted-foreground">
-            No results found.
-          </Command.Empty>
-
-          <Command.Group heading="Navigation" className="text-[14px] text-muted-foreground">
-            {routeCommands.map(({ path, label, icon: Icon }) => (
-              <Command.Item
-                key={path}
-                value={label}
-                onSelect={() => {
-                  navigate(path)
-                  setCommandPaletteOpen(false)
-                }}
-                className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[14px] transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] data-[selected=true]:bg-accent/60"
-              >
-                <Icon className="h-4 w-4 text-muted-foreground" />
-                <span>{label}</span>
-              </Command.Item>
-            ))}
-          </Command.Group>
-
-          <Command.Separator className="my-1 h-px bg-border/50" />
-
-          <Command.Group heading="Actions" className="text-[14px] text-muted-foreground">
-            <Command.Item
-              value="Refresh devices"
-              onSelect={() => void handleRefreshDevices()}
-              className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[14px] transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] data-[selected=true]:bg-accent/60"
-            >
-              <RefreshCw className="h-4 w-4 text-muted-foreground" />
-              <span>Refresh connected devices</span>
-            </Command.Item>
-            <Command.Item
-              value="Open terminal"
-              onSelect={() => {
-                navigate('/terminal')
-                setCommandPaletteOpen(false)
-              }}
-              className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[14px] transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] data-[selected=true]:bg-accent/60"
-            >
-              <Terminal className="h-4 w-4 text-muted-foreground" />
-              <span>Open terminal session</span>
-            </Command.Item>
-            <Command.Item
-              value="Screenshot"
-              onSelect={handleScreenshot}
-              className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[14px] transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] data-[selected=true]:bg-accent/60"
-            >
-              <Camera className="h-4 w-4 text-muted-foreground" />
-              <span>Open Scrcpy Hub</span>
-            </Command.Item>
-            <Command.Item
-              value="Toggle theme"
-              onSelect={() => {
-                handleToggleTheme()
-                setCommandPaletteOpen(false)
-              }}
-              className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[14px] transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] data-[selected=true]:bg-accent/60"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4 text-muted-foreground" />
-              ) : (
-                <Moon className="h-4 w-4 text-muted-foreground" />
-              )}
-              <span>{theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}</span>
-            </Command.Item>
-          </Command.Group>
-        </Command.List>
-
-        <div className="flex items-center justify-between border-t border-border px-3 py-1.5">
-          <span className="text-[14px] text-muted-foreground">
-            Press <kbd className="rounded border border-border bg-muted px-1 py-0.5 text-[14px]">Esc</kbd> to close
-          </span>
-          <span className="text-[14px] text-muted-foreground">
-            <kbd className="rounded border border-border bg-muted px-1 py-0.5 text-[14px]">Ctrl+K</kbd> to toggle
-          </span>
-        </div>
-      </Command>
+      <GlassSearch
+        arrive
+        label="Search commands"
+        placeholder="Type a command or search..."
+        empty="No results found."
+        layers={layers}
+        onAction={handleAction}
+        className="w-full max-w-md"
+      />
     </div>
   )
 }

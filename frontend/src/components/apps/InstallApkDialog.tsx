@@ -9,9 +9,15 @@ import {
   IconAlertTriangle as AlertTriangle,
 } from "@tabler/icons-react"
 import { motion } from 'motion/react'
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
-import { Button } from '@astryxdesign/core/Button'
+import {
+  GlassDialog,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { cn } from '@/lib/utils'
+import { GLASS_REGULAR_TINT, DIALOG_WIDE_CLASS } from '@/lib/glass'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { inspectAPK } from '@/services/packageService'
 import type { APKPreview } from '@/lib/types'
@@ -128,40 +134,42 @@ export function InstallApkDialog({
   const isDone = status === 'success' || status === 'error'
 
   return (
-    <Dialog
-      isOpen={open}
+    <GlassDialog
+      open={open}
       onOpenChange={(v) => {
         if (!isInstalling) onOpenChange(v)
       }}
-      width={560}
-      padding={0}
-      className="overflow-hidden rounded-3xl border border-border/50 bg-card/60 backdrop-blur-2xl supports-backdrop-filter:bg-card/70"
     >
-      <div className="dashboard-scale">
-        <DialogHeader
-          className="flex-row items-start justify-between space-y-0 border-b border-border/40 px-8 pb-5 pt-7"
-          onOpenChange={(v) => {
-            if (!isInstalling) onOpenChange(v)
-          }}
-          title={
-            <span className="text-[22px] font-bold leading-tight tracking-tight text-[var(--color-text-primary)]">
+      <GlassDialogContent className={DIALOG_WIDE_CLASS}>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 space-y-1.5">
+            <GlassDialogTitle>
               {isDone
                 ? status === 'success' ? 'Installed' : 'Install failed'
                 : 'Install APK'}
-            </span>
-          }
-          subtitle={
-            <span className="text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
+            </GlassDialogTitle>
+            <GlassDialogDescription>
               {isDone
                 ? status === 'success'
                   ? 'Installation completed successfully.'
                   : 'An error occurred during installation.'
                 : 'Select or drop an APK file to install on your connected device.'}
-            </span>
-          }
-        />
+            </GlassDialogDescription>
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => {
+              if (!isInstalling) onOpenChange(false)
+            }}
+            disabled={isInstalling}
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-text-secondary)] outline-none hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
 
-        <div className="flex flex-col gap-5 px-8 py-6 w-full min-w-0">
+        <div className="flex w-full min-w-0 flex-col gap-5">
           {/* Dropzone */}
           <div
             onDragOver={(e) => {
@@ -206,7 +214,7 @@ export function InstallApkDialog({
                 className={cn(
                   'flex h-16 w-16 items-center justify-center rounded-2xl transition-colors',
                   isDragOver
-                    ? 'bg-[var(--color-accent)] text-white'
+                    ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
                     : 'bg-[var(--color-background-card)] text-[var(--color-text-secondary)]',
                 )}
               >
@@ -235,9 +243,9 @@ export function InstallApkDialog({
                 className={cn(
                   'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl',
                   status === 'success'
-                    ? 'bg-[color-mix(in_srgb,var(--color-success)_15%,transparent)] text-[var(--color-success)]'
+                    ? 'bg-[color-mix(in_srgb,var(--color-success)_15%,transparent)] text-[var(--color-text-success)]'
                     : status === 'error'
-                      ? 'bg-[color-mix(in_srgb,var(--color-error)_15%,transparent)] text-[var(--color-error)]'
+                      ? 'bg-[color-mix(in_srgb,var(--color-error)_15%,transparent)] text-[var(--color-text-error)]'
                       : 'bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)] text-[var(--color-accent)]',
                 )}
               >
@@ -263,14 +271,13 @@ export function InstallApkDialog({
                 </p>
               </div>
               {status === 'idle' && (
-                <Button
-                  variant="ghost"
-                  isIconOnly
-                  size="sm"
-                  onClick={handleReset}
-                  label="Remove file"
-                  className="shrink-0 size-9 rounded-full text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                <GlassButton
+                  tint={GLASS_REGULAR_TINT}
+                  size="md"
                   icon={<X className="h-4 w-4" />}
+                  aria-label="Remove file"
+                  onClick={handleReset}
+                  className="shrink-0"
                 />
               )}
             </motion.div>
@@ -306,7 +313,7 @@ export function InstallApkDialog({
               )}
               {previewStatus === 'error' && (
                 <div className="flex items-start gap-2.5 rounded-2xl bg-[color-mix(in_srgb,var(--color-warning)_10%,transparent)] px-5 py-4 text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-warning)]" />
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-text-warning)]" />
                   Could not read APK metadata. You can still try installing this file.
                 </div>
               )}
@@ -321,54 +328,67 @@ export function InstallApkDialog({
           )}
 
           {status === 'error' && errorMsg && (
-            <p className="rounded-2xl bg-[color-mix(in_srgb,var(--color-error)_10%,transparent)] px-5 py-4 text-[15px] leading-relaxed text-[var(--color-error)]">
+            <p className="rounded-2xl bg-[color-mix(in_srgb,var(--color-error)_10%,transparent)] px-5 py-4 text-[15px] leading-relaxed text-[var(--color-text-error)]">
               {errorMsg}
             </p>
           )}
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 border-t border-border/40 bg-[var(--color-background-muted)]/50 px-8 py-5">
+        <div className="flex items-center justify-end gap-2.5">
           {isDone ? (
-            <Button
-              className="h-12 rounded-full px-7 text-[15px] font-bold"
-              variant={status === 'error' ? 'secondary' : 'primary'}
+            <GlassButton
+              {...(status === 'error'
+                ? { tint: GLASS_REGULAR_TINT }
+                : { material: 'tinted' as const })}
+              size="lg"
               onClick={() => {
                 if (status === 'success') onOpenChange(false)
                 else handleReset()
               }}
-              label={status === 'success' ? 'Done' : 'Try again'}
-            />
+              className={
+                status === 'error'
+                  ? ''
+                  : 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
+              }
+            >
+              {status === 'success' ? 'Done' : 'Try again'}
+            </GlassButton>
           ) : (
             <>
-              <Button
-                variant="secondary"
-                className="h-12 rounded-full px-7 text-[15px] font-bold"
+              <button
+                type="button"
                 onClick={() => onOpenChange(false)}
-                isDisabled={isInstalling}
-                label="Cancel"
-              />
+                disabled={isInstalling}
+                className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full px-6 text-[15px] font-semibold text-[var(--color-text-primary)] outline-none transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Cancel
+              </button>
               {!filePath ? (
-                <Button
-                  variant="primary"
-                  className="h-12 rounded-full px-7 text-[15px] font-bold"
+                <GlassButton
+                  material="tinted"
+                  size="lg"
                   onClick={handleBrowse}
-                  label="Browse File"
-                />
+                  className="bg-[var(--color-accent)] text-[var(--color-on-accent)]"
+                >
+                  Browse File
+                </GlassButton>
               ) : (
-                <Button
-                  variant="primary"
-                  className="h-12 gap-2 rounded-full bg-[var(--color-accent)] px-7 text-[15px] font-bold text-white hover:opacity-90 active:scale-[0.98]"
+                <GlassButton
+                  material="tinted"
+                  size="lg"
                   onClick={handleInstall}
-                  isDisabled={isInstalling}
-                  isLoading={isInstalling}
-                  label={isInstalling ? 'Installing…' : 'Install Now'}
-                />
+                  disabled={isInstalling}
+                  aria-busy={isInstalling}
+                  className="bg-[var(--color-accent)] text-[var(--color-on-accent)]"
+                >
+                  {isInstalling ? 'Installing…' : 'Install Now'}
+                </GlassButton>
               )}
             </>
           )}
         </div>
-      </div>
-    </Dialog>
+      </GlassDialogContent>
+    </GlassDialog>
   )
 }

@@ -36,7 +36,7 @@ export function SideloadCard({ disabled }: SideloadCardProps) {
         </p>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto pr-1">
+      <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto scroll-pad">
         <Step n={1} label="Choose ZIP package">
           <FilePicker
             value={sideloadFilePath}
@@ -74,7 +74,7 @@ export function SideloadCard({ disabled }: SideloadCardProps) {
           type="button"
           onClick={() => setConfirmOpen(true)}
           disabled={disabled || !hasDevice || !hasFile || runningSideload}
-          className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-8 text-[16px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+          className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-8 text-[16px] font-bold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
         >
           {runningSideload && <IconLoader2 size={18} stroke={1.75} className="animate-spin motion-reduce:animate-none" />}
           {runningSideload ? 'Sideloading…' : 'Sideload Package'}

@@ -31,7 +31,7 @@ export function FilePicker({
       disabled={disabled}
       type="button"
       className={cn(
-        'flex w-full items-center gap-4 rounded-2xl px-5 py-4 text-left transition-colors duration-150 outline-none select-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]',
+        'flex w-full items-center gap-4 rounded-2xl px-5 py-4 text-left transition-colors duration-150 outline-none select-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]',
         hasValue
           ? 'bg-[var(--color-surface-inset)]'
           : 'border-2 border-dashed border-border/50 bg-[var(--color-surface-inset)]/60 hover:border-[var(--color-accent)]/50 hover:bg-[var(--color-surface-inset)]',

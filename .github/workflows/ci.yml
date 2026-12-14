@@ -106,6 +106,16 @@ jobs:
     needs: [frontend-check]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history so scripts/set-version.sh can see the release tag.
+          fetch-depth: 0
+
+      # Version is derived from the nearest Git tag (single source of
+      # truth) and written into Makefile, build/config.yml, nfpm.yaml,
+      # project.nsi, frontend/src/lib/version.ts and
+      # internal/app/version_generated.go — before any build reads them.
+      - name: Set version from Git tag
+        run: bash scripts/set-version.sh
 
       - uses: oven-sh/setup-bun@v2
 
@@ -148,6 +158,19 @@ jobs:
     needs: [frontend-check]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history so scripts/set-version.sh can see the release tag.
+          fetch-depth: 0
+
+      # Version is derived from the nearest Git tag (single source of
+      # truth) and written into Makefile, build/config.yml, nfpm.yaml,
+      # project.nsi, frontend/src/lib/version.ts and
+      # internal/app/version_generated.go — before any build reads them.
+      # `wails3 package` below regenerates wails_tools.nsh from
+      # build/config.yml, so the installer metadata follows the tag.
+      - name: Set version from Git tag
+        shell: bash
+        run: bash scripts/set-version.sh
 
       - uses: oven-sh/setup-bun@v2
 
@@ -293,6 +316,14 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history so scripts/set-version.sh can see the release tag.
+          fetch-depth: 0
+
+      # Version is derived from the nearest Git tag (single source of
+      # truth) — see the comment in windows-portable-build.
+      - name: Set version from Git tag
+        run: bash scripts/set-version.sh
 
       - uses: oven-sh/setup-bun@v2
 

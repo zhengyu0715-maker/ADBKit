@@ -74,12 +74,22 @@ func (bs *Service) GetBinaryStatus(cfg *core.AppConfig) *BinarySetupResult {
 	}
 }
 
+// CoreReady reports whether the binaries setup cannot proceed without
+// (adb and fastboot) are ready. Scrcpy is optional: on an offline host
+// its download is unavailable, and a missing or blocked scrcpy must not
+// trap the user in the setup wizard or invalidate a completed setup
+// (2026-12-14: antivirus blocked ADBKit-spawned scrcpy over a weekend,
+// and the wizard offered no way through).
+func CoreReady(status *BinarySetupResult) bool {
+	return status.Adb.Status == BinaryReady && status.Fastboot.Status == BinaryReady
+}
+
 func (bs *Service) GetSetupState(cfg *core.AppConfig) *SetupState {
 	status := bs.GetBinaryStatus(cfg)
 	return &SetupState{
 		Status:         status,
-		SetupCompleted: cfg.SetupCompleted && status.Ready,
-		CanFinish:      status.Ready,
+		SetupCompleted: cfg.SetupCompleted && CoreReady(status),
+		CanFinish:      CoreReady(status),
 	}
 }
 
@@ -107,7 +117,7 @@ func (bs *Service) ClearCustomBinary(cfg *core.AppConfig, name string) error {
 func (bs *Service) CompleteSetup(cfg *core.AppConfig) (*SetupState, error) {
 	state := bs.GetSetupState(cfg)
 	if !state.CanFinish {
-		return nil, core.NewOperationError("complete_setup", "required binaries are not ready", "adb, fastboot, and scrcpy must be ready", false)
+		return nil, core.NewOperationError("complete_setup", "required binaries are not ready", "adb and fastboot must be ready (scrcpy is optional)", false)
 	}
 	// Persist detected binary paths so they survive app restart
 	syncBinaryConfig(cfg, BinaryNameAdb, state.Status.Adb)
@@ -123,7 +133,7 @@ func (bs *Service) RevalidateConfig(cfg *core.AppConfig) *RevalidationResult {
 	changed = syncBinaryConfig(cfg, BinaryNameAdb, status.Adb) || changed
 	changed = syncBinaryConfig(cfg, BinaryNameFastboot, status.Fastboot) || changed
 	changed = syncBinaryConfig(cfg, BinaryNameScrcpy, status.Scrcpy) || changed
-	if cfg.SetupCompleted && !status.Ready {
+	if cfg.SetupCompleted && !CoreReady(status) {
 		cfg.SetupCompleted = false
 		changed = true
 	}

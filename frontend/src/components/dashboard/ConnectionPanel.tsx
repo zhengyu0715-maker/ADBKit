@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion } from 'motion/react'
 import {
   IconWifi,
   IconUsb,
@@ -7,15 +6,15 @@ import {
   IconAlertTriangle,
   IconDownload,
 } from '@tabler/icons-react'
-import { Button } from '@astryxdesign/core/Button'
-import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { Heading } from '@astryxdesign/core/Heading'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
+import { GlassActionButton } from '@/components/liquid-glass/glass-action-button'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogIcon, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
 import {
   connectWireless,
   connectWirelessAutoPort,
@@ -26,14 +25,13 @@ import {
   getWirelessHistory,
   saveWirelessHistory,
   getAutoInstallSettings,
-  saveAutoInstallSettings,
 } from '@/services/deviceService'
 import { installPackageToSerial } from '@/services/packageService'
 import { useDeviceStore } from '@/stores/useDeviceStore'
-import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { useT } from '@/lib/i18n'
 import type { WirelessHistoryEntry } from '@/lib/types'
 import { toast } from '@/lib/toast'
+import { GLASS_REGULAR_TINT } from '@/lib/glass'
 
 function autoPortForIP(ip: string): string {
   const parts = ip.trim().split('.')
@@ -48,13 +46,17 @@ interface InstallFailure {
   error: string
 }
 
+// v3.5.0 connection page: true one-click flow. No IP / name boxes, no
+// "install APK after connecting" checkbox on this page. The device IP comes
+// from the USB-attached phone's Wi-Fi address (auto-detected) or from a
+// saved device; the port is derived (9900 + last octet) in one-click mode.
+// Auto-install still applies from the saved setting, without a checkbox here.
 export function ConnectionPanel() {
   const t = useT()
   const { devices, activeSerial } = useDeviceStore()
-  const reduced = useReducedMotion()
   const [ip, setIp] = useState('')
+  const [ipDetecting, setIpDetecting] = useState(false)
   const [port, setPort] = useState('5555')
-  const [deviceName, setDeviceName] = useState('')
   const [history, setHistory] = useState<WirelessHistoryEntry[]>([])
   const [selectedAddress, setSelectedAddress] = useState('')
   const [enabling, setEnabling] = useState(false)
@@ -63,11 +65,12 @@ export function ConnectionPanel() {
   // One-click (auto-port) is the default mode on open.
   const [autoPort, setAutoPort] = useState(true)
   const [backingToUsb, setBackingToUsb] = useState(false)
+  // Auto-install settings are still honoured from the saved preference;
+  // there is no checkbox for them on this page anymore.
   const [autoInstall, setAutoInstall] = useState(false)
   const [apkPath, setApkPath] = useState('')
   const [installing, setInstalling] = useState(false)
   const [installFailure, setInstallFailure] = useState<InstallFailure | null>(null)
-  const [settingsLoaded, setSettingsLoaded] = useState(false)
   const wlanLookupSerial = useRef('')
 
   const hasUsbDevice = devices.some((d) => d.mode === 'adb' && d.state === 'device')
@@ -97,35 +100,31 @@ export function ConnectionPanel() {
         if (cancelled) return
         setAutoInstall(settings.enabled)
         setApkPath(settings.apk_path)
-        setSettingsLoaded(true)
       })
-      .catch(() => {
-        if (!cancelled) setSettingsLoaded(true)
-      })
+      .catch(() => {})
     return () => {
       cancelled = true
     }
   }, [])
 
-  // Persist auto-install settings (debounced so typing a path does not
-  // write on every keystroke).
-  useEffect(() => {
-    if (!settingsLoaded) return
-    const timer = window.setTimeout(() => {
-      void saveAutoInstallSettings({ enabled: autoInstall, apk_path: apkPath }).catch(() => {})
-    }, 600)
-    return () => window.clearTimeout(timer)
-  }, [autoInstall, apkPath, settingsLoaded])
-
-  // Pre-fill the device IP from the USB-attached phone's wlan0 address.
+  // Read the device IP from the USB-attached phone's wlan0 address.
   useEffect(() => {
     if (ip || !usbSerial || wlanLookupSerial.current === usbSerial) return
     wlanLookupSerial.current = usbSerial
+    let cancelled = false
+    setIpDetecting(true)
     void getDeviceWlanIP(usbSerial)
       .then((detected) => {
+        if (cancelled) return
         if (detected) setIp((current) => current || detected)
       })
       .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIpDetecting(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [ip, usbSerial])
 
   const handleEnable = async () => {
@@ -177,7 +176,8 @@ export function ConnectionPanel() {
   }
 
   const rememberDevice = async (address: string) => {
-    const entry = { address, name: deviceName.trim() || address }
+    const existing = history.find((saved) => saved.address.toLowerCase() === address.toLowerCase())
+    const entry = { address, name: existing?.name || address }
     const next = [
       entry,
       ...history.filter((saved) => saved.address.toLowerCase() !== address.toLowerCase()),
@@ -193,10 +193,12 @@ export function ConnectionPanel() {
     }
   }
 
-  const handleConnect = async () => {
+  // Returns false when the connect fails (the toast already explains why),
+  // so the one-click GlassActionButton can show its error state.
+  const handleConnect = async (): Promise<boolean> => {
     if (!ip) {
-      toast.error(t('connection.toastIpRequired'))
-      return
+      toast.error(t('connection.toastNoDevice'), { description: t('connection.toastNoDeviceHint') })
+      return false
     }
     setConnecting(true)
     try {
@@ -213,31 +215,46 @@ export function ConnectionPanel() {
         await rememberDevice(address)
         await maybeAutoInstall(address)
       }
+      return true
     } catch (e) {
       toast.error(t('connection.toastConnectionFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: `${e instanceof Error ? e.message : String(e)} — ${t('connection.toastConnectionFailedHint')}`,
       })
+      return false
     } finally {
       setConnecting(false)
     }
   }
 
+  // Disconnect also switches the phone back to wired/USB by default.
   const handleDisconnect = async () => {
-    if (!ip) {
-      toast.error(t('connection.toastIpRequired'))
+    const address = wirelessSerial || selectedAddress || (ip ? `${ip.trim()}:${port.trim()}` : '')
+    if (!address) {
+      toast.error(t('connection.toastNoDevice'), { description: t('connection.toastNoDeviceHint') })
       return
     }
     setDisconnecting(true)
     try {
-      const address = `${ip.trim()}:${port.trim()}`
       const message = await disconnectWireless(address)
       toast.success(t('connection.toastDisconnected'), { description: message })
     } catch (e) {
       toast.error(t('connection.toastDisconnectionFailed'), {
         description: e instanceof Error ? e.message : String(e),
       })
+      return
     } finally {
       setDisconnecting(false)
+    }
+    setBackingToUsb(true)
+    try {
+      const message = await backToUSBWireless(wirelessSerial)
+      toast.success(t('connection.toastBackToUsb'), { description: message })
+    } catch (e) {
+      toast.error(t('connection.toastBackToUsbFailed'), {
+        description: e instanceof Error ? e.message : String(e),
+      })
+    } finally {
+      setBackingToUsb(false)
     }
   }
 
@@ -264,8 +281,17 @@ export function ConnectionPanel() {
       setIp(address.slice(0, separator))
       setPort(address.slice(separator + 1))
     }
-    setDeviceName(entry.name)
   }
+
+  const statusText = wirelessSerial
+    ? t('connection.statusConnected', { address: wirelessSerial })
+    : ip
+      ? t('connection.statusDetected', { ip })
+      : hasUsbDevice
+        ? ipDetecting
+          ? t('connection.statusReadingIp')
+          : t('connection.statusNoWlanIp')
+        : t('connection.statusNoUsb')
 
   return (
     <div className="m3-surface flex h-full flex-col justify-between p-5">
@@ -279,15 +305,16 @@ export function ConnectionPanel() {
           <HStack gap={2} vAlign="center" wrap="wrap">
             {/* Mode switch maps onto the existing autoPort state: auto = one-click
                 auto-port flow, manual = fixed-port flow. */}
-            <SegmentedControl
+            <GlassTabs
+              options={[
+                { value: 'auto', label: t('connection.oneClick') },
+                { value: 'manual', label: t('connection.manual') },
+              ]}
               value={autoPort ? 'auto' : 'manual'}
-              onChange={(value) => setAutoPort(value === 'auto')}
-              label={t('connection.connectionMode')}
-              isDisabled={busy}
-            >
-              <SegmentedControlItem value="auto" label={t('connection.oneClick')} />
-              <SegmentedControlItem value="manual" label={t('connection.manual')} />
-            </SegmentedControl>
+              onValueChange={(value) => setAutoPort(value === 'auto')}
+              aria-label={t('connection.connectionMode')}
+              size="lg"
+            />
 
           {history.length > 0 && (
             // shortcut: native select, Astryx Selector uses popover positioning that is unreliable in WebKitGTK.
@@ -296,7 +323,7 @@ export function ConnectionPanel() {
               value={selectedAddress}
               onChange={(event) => loadSaved(event.target.value)}
               disabled={busy}
-              className="h-9 max-w-[220px] rounded-lg bg-[var(--color-surface-inset)] px-2.5 text-[14px] text-[var(--color-text-primary)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+              className="h-9 max-w-[220px] rounded-lg bg-[var(--color-surface-inset)] px-2.5 text-[14px] text-[var(--color-text-primary)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
             >
               <option value="">{t('connection.savedDevices')}</option>
               {history.map((entry) => (
@@ -309,37 +336,73 @@ export function ConnectionPanel() {
           </HStack>
         </div>
 
+        {/* Connection status, shown directly instead of an IP box. */}
+        <Text type="body" color="secondary">
+          {statusText}
+        </Text>
+
+        {/* One-click prerequisites (user request 2026-12-14): shown
+            until the wireless connection is up, then gone. */}
+        {autoPort && !wirelessSerial && (
+          <Text type="body" color="secondary">
+            {t('connection.oneClickHint')}
+          </Text>
+        )}
+
         {/* One shared grid for the whole form so every box aligns:
-            column 1 is the flexible input column (Device IP / Name share
-            it, same width and left edge); columns 2-3 are equal action
-            columns (Port / Connect / Disconnect / Back to USB all share
-            these widths). */}
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_148px_148px]">
-          <TextInput
-            label={t('connection.deviceIp')}
-            placeholder={t('connection.deviceIpPlaceholder')}
-            value={ip}
-            onChange={(value) => {
-              setIp(value)
-              setSelectedAddress('')
-            }}
-            isDisabled={busy}
-            size="lg"
-          />
+            column 1 is the device address display; columns 2-3 are equal
+            action columns (Port / Connect / Disconnect / Back to USB all
+            share these widths). */}
+        <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_148px_148px]">
+          {/* 48px to match the Connect button (user report 2026-12-14):
+              stretching the glass action button instead blew its Wi-Fi
+              droplet up into a detached circle, so the box shrinks. */}
+          <div className="flex h-12 flex-col justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-background-card)] px-4 py-2">
+            <p className="text-[13px] font-medium leading-4 text-[var(--color-text-secondary)]">
+              {t('connection.deviceAddress')}
+            </p>
+            <code className="block truncate font-mono text-[14px] leading-4 text-[var(--color-text-primary)]">
+              {wirelessSerial ||
+                (ip
+                  ? autoPort
+                    ? computedPort
+                      ? `${ip}:${computedPort}`
+                      : ip
+                    : `${ip}:${port.trim() || '5555'}`
+                  : '—')}
+            </code>
+          </div>
           {autoPort ? (
             /* One-click mode: port is derived from the IP, no Port box and
                no Activate TCP/IP (the connect flow enables the listener).
-               Connect spans both action columns so it stays prominent. */
-            <Button
-              label={t('connection.connect')}
-              icon={<IconWifi size={16} stroke={1.75} />}
-              variant="primary"
+               Connect spans both action columns so it stays prominent.
+               The screen's one GlassActionButton: its pending state comes
+               from the connect promise, its error state from a false
+               return; resetKey drops it back to idle when the connection
+               changes. The sweep is the app's only one (2026-12-12):
+               route changes switch plainly; a successful one-click
+               connect earns the band, paler and narrower than the old
+               route sweep. Failure lets the page go, error toast as
+               before. */
+            <GlassActionButton
+              material="tinted"
               size="lg"
-              className="w-full sm:col-span-2"
-              isLoading={connecting || installing}
-              isDisabled={busy || !ip}
-              onClick={handleConnect}
-            />
+              icon={<IconWifi size={16} stroke={1.75} />}
+              onAction={async () => {
+                if (!(await handleConnect())) {
+                  throw new Error(t('connection.toastConnectionFailed'))
+                }
+              }}
+              sweep={{
+                colors: ['#6653ca', '#8b7ae0', '#b3a6f2', '#e6e1fb'],
+                tune: { gather: 700, wake: 320, dots: 0, line: 18 },
+              }}
+              resetKey={wirelessSerial || 'none'}
+              disabled={!ip || disconnecting || backingToUsb}
+              className="w-full bg-[var(--color-accent)] text-[var(--color-on-accent)] sm:col-span-2"
+            >
+              {t('connection.connect')}
+            </GlassActionButton>
           ) : (
             <>
               <TextInput
@@ -350,16 +413,17 @@ export function ConnectionPanel() {
                 isDisabled={busy}
                 size="lg"
               />
-              <Button
-                label={t('connection.connectIp')}
-                icon={<IconWifi size={16} stroke={1.75} />}
-                variant="primary"
+              <GlassButton
+                material="tinted"
                 size="lg"
-                className="w-full"
-                isLoading={connecting || installing}
-                isDisabled={busy || !ip}
-                onClick={handleConnect}
-              />
+                icon={<IconWifi size={16} stroke={1.75} />}
+                iconPosition="start"
+                disabled={busy || !ip}
+                onClick={() => void handleConnect()}
+                className="w-full self-end bg-[var(--color-accent)] text-[var(--color-on-accent)]"
+              >
+                {t('connection.connectIp')}
+              </GlassButton>
             </>
           )}
 
@@ -376,16 +440,17 @@ export function ConnectionPanel() {
               {/* Manual mode: listener enabled via Activate TCP/IP, aligned
                   under the Port + Connect columns. */}
               <div className="sm:col-start-2 sm:col-span-2">
-                <Button
-                  label={t('connection.activateTcpip')}
-                  icon={<IconUsb size={16} stroke={1.75} />}
-                  variant="secondary"
+                <GlassButton
+                  tint={GLASS_REGULAR_TINT}
                   size="lg"
-                  className="w-full"
-                  isLoading={enabling}
-                  isDisabled={!hasUsbDevice}
+                  icon={<IconUsb size={16} stroke={1.75} />}
+                  iconPosition="start"
+                  disabled={enabling || !hasUsbDevice}
                   onClick={handleEnable}
-                />
+                  className="w-full"
+                >
+                  {t('connection.activateTcpip')}
+                </GlassButton>
               </div>
               <div className="sm:col-span-3">
                 <Text type="body" color="secondary">
@@ -395,123 +460,82 @@ export function ConnectionPanel() {
             </>
           )}
 
-          {/* Common to both modes: saved-device name + disconnect actions. */}
-          <TextInput
-            label={t('connection.name')}
-            placeholder={t('connection.deviceNameOptional')}
-            value={deviceName}
-            onChange={setDeviceName}
-            isDisabled={busy}
-            size="lg"
-          />
-          <Button
-            label={t('connection.disconnect')}
-            icon={<IconPlugConnected size={16} stroke={1.75} />}
-            variant="secondary"
-            size="lg"
-            className="w-full"
-            isLoading={disconnecting}
-            isDisabled={busy || !ip}
-            onClick={handleDisconnect}
-          />
-          <Button
-            label={t('connection.backToUsb')}
-            icon={<IconUsb size={16} stroke={1.75} />}
-            variant="secondary"
-            size="lg"
-            className="w-full"
-            isLoading={backingToUsb}
-            isDisabled={busy || (!wirelessSerial && !hasUsbDevice)}
-            onClick={handleBackToUsb}
-          />
-
-          <div className="sm:col-span-3">
-            <CheckboxInput
-              value={autoInstall}
-              onChange={setAutoInstall}
-              label={t('connection.installApkAfterConnecting')}
-              isDisabled={busy}
-            />
+          {/* Disconnect also switches the phone back to wired/USB by
+              default. The pair sits in the shared grid's action columns
+              (2026-12-12, audit #15): 148 px each, the same total width
+              as Connect above, instead of a full-width row wider than
+              the primary action. Separate regular glass pills, 48 px
+              (lg); each keeps its own disabled condition. */}
+          <div className="grid grid-cols-2 gap-3 sm:col-start-2 sm:col-span-2">
+            <GlassButton
+              tint={GLASS_REGULAR_TINT}
+              size="lg"
+              icon={<IconPlugConnected size={16} stroke={1.75} />}
+              iconPosition="start"
+              disabled={busy || (!wirelessSerial && !selectedAddress && !ip)}
+              onClick={handleDisconnect}
+              title={t('connection.disconnectHint')}
+              className="w-full min-w-0"
+            >
+              {t('connection.disconnect')}
+            </GlassButton>
+            <GlassButton
+              tint={GLASS_REGULAR_TINT}
+              size="lg"
+              icon={<IconUsb size={16} stroke={1.75} />}
+              iconPosition="start"
+              disabled={busy || (!wirelessSerial && !hasUsbDevice)}
+              onClick={handleBackToUsb}
+              className="w-full min-w-0"
+            >
+              {t('connection.backToUsb')}
+            </GlassButton>
           </div>
-
-          {autoInstall && (
-            <div className="sm:col-span-3">
-              <TextInput
-                label={t('connection.apkPath')}
-                placeholder={t('connection.apkPathPlaceholder')}
-                value={apkPath}
-                onChange={setApkPath}
-                isDisabled={busy}
-                size="lg"
-              />
-            </div>
-          )}
         </div>
       </VStack>
 
-      <Dialog
-        isOpen={installFailure !== null}
+      <GlassDialog
+        open={installFailure !== null}
         onOpenChange={(open) => {
           if (!open) setInstallFailure(null)
         }}
-        width={520}
-        padding={0}
-        className="dashboard-scale overflow-hidden rounded-2xl"
       >
-        <motion.div
-          initial={reduced ? false : { opacity: 0, scale: 0.96, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={reduced ? { duration: 0 } : { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
-        >
-          <div className="flex items-start gap-4 bg-[color-mix(in_srgb,var(--color-warning)_8%,transparent)] px-7 pb-5 pt-7">
-            <div className="mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] text-[var(--color-warning)]">
-              <IconAlertTriangle size={24} stroke={1.75} />
-            </div>
-            <DialogHeader
-              className="min-w-0 flex-1 space-y-1.5 text-left"
-              title={
-                <span className="block whitespace-normal text-[20px] font-bold leading-snug tracking-tight text-[var(--color-text-primary)]">
-                  {t('connection.apkInstallFailed')}
-                </span>
-              }
-              subtitle={
-                <span className="block whitespace-normal break-words text-[14px] leading-relaxed text-[var(--color-text-secondary)]">
-                  {t('connection.apkInstallFailedHint')}
-                </span>
-              }
-            />
+        <GlassDialogContent>
+          <GlassDialogIcon className="text-[var(--color-text-warning)]">
+            <IconAlertTriangle size={24} stroke={1.75} />
+          </GlassDialogIcon>
+          <GlassDialogTitle>{t('connection.apkInstallFailed')}</GlassDialogTitle>
+          <GlassDialogDescription>
+            {t('connection.apkInstallFailedHint')}
+          </GlassDialogDescription>
+
+          <div className="rounded-xl bg-[var(--color-background-muted)]/50 px-4 py-2.5">
+            <p className="text-[14px] font-medium text-[var(--color-text-secondary)]">
+              {t('connection.installError')}
+            </p>
+            <code className="mt-1 block break-all font-mono text-[13px] text-[var(--color-text-primary)]">
+              {installFailure?.error}
+            </code>
           </div>
 
-          <div className="space-y-4 px-7 py-5">
-            <div className="rounded-xl bg-[var(--color-background-muted)]/50 px-4 py-2.5">
-              <p className="text-[12px] font-medium uppercase tracking-wide text-[var(--color-text-secondary)]">
-                {t('connection.installError')}
-              </p>
-              <code className="mt-1 block break-all font-mono text-[13px] text-[var(--color-text-primary)]">
-                {installFailure?.error}
-              </code>
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2 border-t border-border/40 bg-[var(--color-background-muted)]/50 px-7 py-4">
-            <Button
-              variant="ghost"
-              className="h-11 rounded-xl px-5 text-[14px] font-semibold"
-              onClick={() => setInstallFailure(null)}
-              isDisabled={installing}
-              label={t('common.dismiss')}
-            />
-            <Button
-              variant="primary"
-              className="h-11 rounded-xl px-5 text-[14px] font-semibold"
+          <GlassDialogFooter>
+            <GlassDialogClose>{t('common.dismiss')}</GlassDialogClose>
+            {/* Plain GlassButton, not a Close part: on a reinstall failure
+                the dialog must stay open showing the new error. */}
+            <GlassButton
+              material="tinted"
+              size="md"
               icon={<IconDownload size={16} stroke={1.75} />}
-              isLoading={installing}
+              iconPosition="start"
+              disabled={installing}
               onClick={handleReinstall}
-              label={t('common.reinstall')}
-            />
-          </div>
-        </motion.div>
-      </Dialog>
+              className="bg-[var(--color-accent)] text-[var(--color-on-accent)]"
+            >
+              {t('common.reinstall')}
+            </GlassButton>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
     </div>
   )
 }

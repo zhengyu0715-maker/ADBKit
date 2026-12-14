@@ -93,7 +93,7 @@ export function BatchBar({
               variant="primary"
               isDisabled={busy}
               onClick={onUninstall}
-              className="h-10 gap-2 rounded-full bg-[var(--color-error)] px-6 text-[14px] font-bold text-white hover:bg-[color-mix(in_srgb,var(--color-error)_90%,black)] active:scale-95"
+              className="h-10 gap-2 rounded-full bg-[var(--color-error)] px-6 text-[14px] font-bold text-[var(--color-on-error)] hover:bg-[color-mix(in_srgb,var(--color-error)_90%,black)] active:scale-95"
               icon={<IconTrash size={18} stroke={1.75} />}
               label="Uninstall"
             />

@@ -1,52 +1,27 @@
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
-import { Selector } from '@astryxdesign/core/Selector'
 import { Switch } from '@astryxdesign/core/Switch'
-import {
-  IconSun as Sun,
-  IconMoon as Moon,
-  IconRotate2 as RotateCcw,
-  IconDeviceFloppy as Save,
-  IconSettings as Settings,
-  IconArrowsMaximize as Maximize,
-  IconArrowsMinimize as Windowed,
-  IconRectangle as Rectangle,
-  IconLoader2 as Loader2,
-} from "@tabler/icons-react"
+import { GlassSelect } from '@/components/liquid-glass/glass-select'
+import { IconSettings as Settings } from "@tabler/icons-react"
 import type { PreferencesPayload } from '@/lib/types'
-import type { WindowStateOption } from '@/services/settingsService'
 import { useT, type Language } from '@/lib/i18n'
+import { useSettings } from '@/hooks/useSettings'
+import { normalizeThemePreference, useUIStore } from '@/stores/useUIStore'
 import { SettingsSection } from './SettingsSection'
 
 interface PreferencesPanelProps {
-  preferencesDraft: PreferencesPayload
-  saving: boolean
-  hasChanges: boolean
+  preferences: PreferencesPayload
   errorMessage: string | null
-  onDraftChange: (draft: Partial<PreferencesPayload>) => void
-  onSave: () => void
-  onReset: () => void
+  onApply: (partial: Partial<PreferencesPayload>) => void
   language?: Language
   onLanguageChange?: (language: Language) => void
-  windowState?: WindowStateOption
-  savingWindowState?: boolean
-  onWindowStateChange?: (state: WindowStateOption) => void
 }
 
 const TERMINAL_MODES = [
   { value: 'adb-shell', label: 'ADB Shell' },
   { value: 'adb-host', label: 'ADB Host' },
   { value: 'fastboot-host', label: 'Fastboot Host' },
-]
-
-const WINDOW_STATE_OPTIONS: {
-  value: WindowStateOption
-  labelKey: 'settings.maximized' | 'settings.windowed' | 'settings.fullscreen'
-  descriptionKey: 'settings.maximizedDesc' | 'settings.windowedDesc' | 'settings.fullscreenDesc'
-}[] = [
-  { value: 'maximised', labelKey: 'settings.maximized', descriptionKey: 'settings.maximizedDesc' },
-  { value: 'normal', labelKey: 'settings.windowed', descriptionKey: 'settings.windowedDesc' },
-  { value: 'fullscreen', labelKey: 'settings.fullscreen', descriptionKey: 'settings.fullscreenDesc' },
 ]
 
 function PrefRow({ label, description, children }: { label: string; description: string; children: ReactNode }) {
@@ -61,39 +36,81 @@ function PrefRow({ label, description, children }: { label: string; description:
   )
 }
 
-const outlineButton =
-  'flex h-11 items-center gap-2 rounded-full border border-border/50 px-5 text-[15px] font-semibold text-[var(--color-text-primary)] transition-[background-color,opacity] duration-150 hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40 motion-reduce:transition-none'
+// Theme preference (2026-12-12, audit #19): System / Light / Dark. The
+// local store resolves and renders immediately (System tracks the OS
+// live); persistence follows through useSettings. No draft + Save.
+function ThemeSwitcher() {
+  const t = useT()
+  const themePreference = useUIStore((s) => s.themePreference)
+  const setThemePreference = useUIStore((s) => s.setThemePreference)
+  const { appConfig, setTheme: persistTheme } = useSettings()
 
+  // Sync the persisted preference in when config arrives/changes. The
+  // local preference is deliberately NOT a dependency: a click sets it
+  // first and persists second, and while the save is in flight the
+  // persisted value is still the old one.
+  useEffect(() => {
+    if (!appConfig) return
+    const persisted = normalizeThemePreference(appConfig.theme)
+    if (persisted !== useUIStore.getState().themePreference) {
+      setThemePreference(persisted)
+    }
+  }, [appConfig, setThemePreference])
+
+  function handleChange(value: string) {
+    const next = normalizeThemePreference(value)
+    setThemePreference(next)
+    void persistTheme(next)
+  }
+
+  return (
+    <SegmentedControl
+      value={themePreference}
+      onChange={handleChange}
+      label={t('settings.theme')}
+    >
+      <SegmentedControlItem value="system" label={t('settings.system')} />
+      <SegmentedControlItem value="light" label={t('settings.light')} />
+      <SegmentedControlItem value="dark" label={t('settings.dark')} />
+    </SegmentedControl>
+  )
+}
+
+// Every preference applies and persists immediately (2026-12-12, audit
+// #17); there is no Save/Reset footer and leaving the page cannot drop
+// an edit. The refresh-interval number commits on blur/Enter so typing
+// "20" does not save "2" first.
 export function PreferencesPanel({
-  preferencesDraft,
-  saving,
-  hasChanges,
+  preferences,
   errorMessage,
-  onDraftChange,
-  onSave,
-  onReset,
+  onApply,
   language,
   onLanguageChange,
-  windowState,
-  savingWindowState,
-  onWindowStateChange,
 }: PreferencesPanelProps) {
   const t = useT()
-  const windowOption = WINDOW_STATE_OPTIONS.find((o) => o.value === windowState)
-  const windowDescription = windowOption ? t(windowOption.descriptionKey) : t('settings.maximizedDesc')
+  const savedInterval = preferences.device_refresh_seconds ?? 8
+  const [intervalDraft, setIntervalDraft] = useState(String(savedInterval))
+
+  useEffect(() => {
+    setIntervalDraft(String(savedInterval))
+  }, [savedInterval])
+
+  function commitInterval() {
+    const v = Number.parseInt(intervalDraft, 10)
+    if (Number.isNaN(v)) {
+      setIntervalDraft(String(savedInterval))
+      return
+    }
+    const clamped = Math.min(60, Math.max(2, v))
+    setIntervalDraft(String(clamped))
+    if (clamped !== savedInterval) onApply({ device_refresh_seconds: clamped })
+  }
 
   return (
     <SettingsSection icon={<Settings size={20} stroke={1.75} />} title={t('settings.preferences')}>
       <div className="divide-y divide-border/40">
         <PrefRow label={t('settings.theme')} description={t('settings.themeDesc')}>
-          <SegmentedControl
-            value={preferencesDraft.theme}
-            onChange={(v) => onDraftChange({ theme: v as 'dark' | 'light' })}
-            label={t('settings.theme')}
-          >
-            <SegmentedControlItem value="dark" label={t('settings.dark')} icon={<Moon size={18} stroke={1.75} />} />
-            <SegmentedControlItem value="light" label={t('settings.light')} icon={<Sun size={18} stroke={1.75} />} />
-          </SegmentedControl>
+          <ThemeSwitcher />
         </PrefRow>
 
         {onLanguageChange && (
@@ -104,60 +121,31 @@ export function PreferencesPanel({
               label={t('settings.language')}
             >
               <SegmentedControlItem value="en" label="English" />
-              <SegmentedControlItem value="zh" label="中文" />
-            </SegmentedControl>
-          </PrefRow>
-        )}
-
-        {onWindowStateChange && (
-          <PrefRow
-            label={t('settings.window')}
-            description={`${windowDescription} · ${t('settings.takesEffectNextLaunch')}`}
-          >
-            <SegmentedControl
-              value={windowState ?? 'maximised'}
-              onChange={(v) => onWindowStateChange(v as WindowStateOption)}
-              isDisabled={savingWindowState}
-              label={t('settings.window')}
-            >
-              {WINDOW_STATE_OPTIONS.map(({ value, labelKey }) => (
-                <SegmentedControlItem
-                  key={value}
-                  value={value}
-                  label={t(labelKey)}
-                  icon={
-                    value === 'maximised' ? <Maximize size={18} stroke={1.75} />
-                    : value === 'normal' ? <Windowed size={18} stroke={1.75} />
-                    : <Rectangle size={18} stroke={1.75} />
-                  }
-                />
-              ))}
+              {/* Honest label (audit #21): Chinese covers part of the UI. */}
+              <SegmentedControlItem value="zh" label="中文（部分）" />
             </SegmentedControl>
           </PrefRow>
         )}
 
         <PrefRow label={t('settings.defaultTerminalMode')} description={t('settings.defaultTerminalModeDesc')}>
-          <div className="w-[180px]">
-            <Selector
-              label={t('settings.defaultTerminalMode')}
-              isLabelHidden
-              value={preferencesDraft.default_terminal_mode || 'adb-shell'}
-              onChange={(v) => onDraftChange({ default_terminal_mode: String(v) })}
-              options={TERMINAL_MODES}
-            />
-          </div>
+          <GlassSelect
+            label={t('settings.defaultTerminalMode')}
+            value={preferences.default_terminal_mode || 'adb-shell'}
+            onValueChange={(v) => onApply({ default_terminal_mode: v ?? 'adb-shell' })}
+            options={TERMINAL_MODES}
+          />
         </PrefRow>
 
         <PrefRow label={t('settings.autoRefreshDevices')} description={t('settings.autoRefreshDevicesDesc')}>
           <Switch
             label={t('settings.autoRefreshDevices')}
             isLabelHidden
-            value={preferencesDraft.auto_refresh_devices ?? true}
-            onChange={(v) => onDraftChange({ auto_refresh_devices: v })}
+            value={preferences.auto_refresh_devices ?? true}
+            onChange={(v) => onApply({ auto_refresh_devices: v })}
           />
         </PrefRow>
 
-        {(preferencesDraft.auto_refresh_devices ?? true) && (
+        {(preferences.auto_refresh_devices ?? true) && (
           <PrefRow label={t('settings.refreshInterval')} description={t('settings.refreshIntervalDesc')}>
             <div className="relative flex items-center">
               <input
@@ -165,12 +153,13 @@ export function PreferencesPanel({
                 min={2}
                 max={60}
                 aria-label={t('settings.refreshIntervalAria')}
-                value={preferencesDraft.device_refresh_seconds ?? 8}
-                onChange={(e) => {
-                  const v = Number.parseInt(e.target.value, 10)
-                  if (!Number.isNaN(v)) onDraftChange({ device_refresh_seconds: v })
+                value={intervalDraft}
+                onChange={(e) => setIntervalDraft(e.target.value)}
+                onBlur={commitInterval}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.currentTarget.blur()
                 }}
-                className="h-11 w-24 rounded-full bg-[var(--color-background-card)] px-4 pr-8 text-center font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                className="h-11 w-24 rounded-full border border-[var(--color-border)] bg-[var(--color-background-card)] px-4 pr-8 text-center font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               />
               <span className="pointer-events-none absolute right-4 font-mono text-[13px] text-[var(--color-text-secondary)]">s</span>
             </div>
@@ -181,35 +170,15 @@ export function PreferencesPanel({
           <Switch
             label={t('settings.auditLogs')}
             isLabelHidden
-            value={preferencesDraft.audit_enabled ?? false}
-            onChange={(v) => onDraftChange({ audit_enabled: v })}
+            value={preferences.audit_enabled ?? false}
+            onChange={(v) => onApply({ audit_enabled: v })}
           />
         </PrefRow>
       </div>
 
       {errorMessage && (
-        <p className="mt-3 text-[14px] font-semibold text-[var(--color-error)]">{errorMessage}</p>
+        <p className="mt-3 text-[14px] font-semibold text-[var(--color-text-error)]">{errorMessage}</p>
       )}
-
-      <div className="mt-4 flex items-center justify-end gap-2 border-t border-border/40 pt-4">
-        <button type="button" onClick={onReset} disabled={!hasChanges || saving} className={outlineButton}>
-          <RotateCcw size={18} stroke={1.75} />
-          {t('common.reset')}
-        </button>
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={!hasChanges || saving}
-          className="flex h-11 items-center gap-2 rounded-full bg-[var(--color-accent)] px-6 text-[15px] font-bold text-white transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
-        >
-          {saving ? (
-            <Loader2 size={18} stroke={1.75} className="animate-spin motion-reduce:animate-none" />
-          ) : (
-            <Save size={18} stroke={1.75} />
-          )}
-          {saving ? t('common.saving') : t('common.save')}
-        </button>
-      </div>
     </SettingsSection>
   )
 }

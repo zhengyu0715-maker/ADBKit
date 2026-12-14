@@ -15,9 +15,9 @@ function timeAgo(timestamp: number | null): string {
 }
 
 const MODE_STYLES: Record<string, { dot: string; text: string }> = {
-  fastbootd: { dot: 'bg-[var(--color-success)]', text: 'text-[var(--color-success)]' },
+  fastbootd: { dot: 'bg-[var(--color-success)]', text: 'text-[var(--color-text-success)]' },
   fastboot: { dot: 'bg-[var(--color-accent)]', text: 'text-[var(--color-accent)]' },
-  sideload: { dot: 'bg-[var(--color-warning)]', text: 'text-[var(--color-warning)]' },
+  sideload: { dot: 'bg-[var(--color-warning)]', text: 'text-[var(--color-text-warning)]' },
 }
 
 export function FlasherHeader() {
@@ -69,7 +69,7 @@ export function FlasherHeader() {
           aria-label="Refresh fastboot devices"
           onClick={() => syncFastbootDevices(true)}
           disabled={refreshingDevices}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
         >
           <IconRefresh
             size={18}
@@ -88,7 +88,7 @@ export function FlasherHeader() {
               onClick={() => currentSlot !== slot && handleSlotSwitch(slot)}
               disabled={runningSlotChange}
               className={cn(
-                'flex-1 rounded-full px-4 py-2 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-60',
+                'flex-1 rounded-full px-4 py-2 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-60',
                 currentSlot === slot
                   ? 'bg-[var(--color-background-card)] text-[var(--color-text-primary)]'
                   : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',

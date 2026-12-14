@@ -6,6 +6,7 @@ import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { PackageRow } from './PackageRow'
 import { PackageActions } from './PackageActions'
+import { PackageContextMenu } from './PackageContextMenu'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import type { PackageInfo, PackageDetails } from '@/lib/types'
 
@@ -87,7 +88,7 @@ export function PackageTable({
       className="m3-surface flex min-h-0 flex-1 flex-col overflow-hidden"
       initial={reduced ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+      transition={reduced ? { duration: 0 } : { duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
     >
       {/* Header: select-all + count */}
       <div className="flex shrink-0 items-center gap-3 border-b border-border/40 px-6 py-3">
@@ -140,12 +141,27 @@ export function PackageTable({
                   isBusy && 'pointer-events-none opacity-60',
                 )}
               >
-                  <PackageRow
-                    pkg={pkg}
-                    details={details}
-                    loadDetails={loadDetails}
-                    onToggleSelect={onToggleSelect}
-                  />
+                  <PackageContextMenu
+                    packageName={pkg.packageName}
+                    isEnabled={pkg.isEnabled}
+                    isBusy={isBusy}
+                    onPermissions={onPermissions}
+                    onDetails={onDetails}
+                    onLaunch={onLaunch}
+                    onForceStop={onForceStop}
+                    onToggleEnabled={onToggleEnabled}
+                    onClearData={onClearData}
+                    onPullApk={onPullApk}
+                    onUninstall={onUninstall}
+                  >
+                    <PackageRow
+                      pkg={pkg}
+                      details={details}
+                      isSelected={isSelected}
+                      loadDetails={loadDetails}
+                      onToggleSelect={onToggleSelect}
+                    />
+                  </PackageContextMenu>
                 <div
                   className="flex shrink-0 items-center pr-4"
                   onClick={(e) => e.stopPropagation()}

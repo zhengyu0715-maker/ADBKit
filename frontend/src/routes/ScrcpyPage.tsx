@@ -46,7 +46,7 @@ function formatElapsed(startedAt: number): string {
   return `${mm}:${ss}`
 }
 
-const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1]
+const EASE: [number, number, number, number] = [0.2, 0.8, 0.2, 1]
 
 function Stat({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
@@ -177,7 +177,7 @@ export default function ScrcpyPage() {
   const enter = (delay: number) => ({
     initial: reduced ? { opacity: 0 } : { opacity: 0, y: 8 },
     animate: { opacity: 1, y: 0 },
-    transition: { duration: reduced ? 0.12 : 0.35, delay: reduced ? 0 : delay, ease: EASE },
+    transition: { duration: reduced ? 0 : 0.22, delay: reduced ? 0 : delay, ease: EASE },
   })
 
   if (!activeSerial) {
@@ -218,7 +218,7 @@ export default function ScrcpyPage() {
             type="button"
             aria-label="Reset scrcpy state"
             onClick={resetScrcpy}
-            className="flex size-11 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            className="flex size-11 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           >
             <RefreshCw size={18} stroke={1.75} />
           </button>
@@ -235,7 +235,7 @@ export default function ScrcpyPage() {
               type="button"
               onClick={handleStop}
               disabled={isStopping}
-              className="flex h-[52px] items-center gap-2 rounded-full bg-[var(--color-error)] px-7 text-[16px] font-bold text-white transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-error)] disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100"
+              className="flex h-[52px] items-center gap-2 rounded-full bg-[var(--color-error)] px-7 text-[16px] font-bold text-[var(--color-on-error)] transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-error)] disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100"
             >
               {isStopping ? (
                 <Loader2 size={18} stroke={1.75} className="animate-spin motion-reduce:animate-none" />
@@ -249,7 +249,7 @@ export default function ScrcpyPage() {
               type="button"
               onClick={() => handleStart(scrcpyOptions)}
               disabled={isStarting || !activeSerial}
-              className="flex h-[52px] items-center gap-2 rounded-full bg-[var(--color-accent)] px-7 text-[16px] font-bold text-white transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
+              className="flex h-[52px] items-center gap-2 rounded-full bg-[var(--color-accent)] px-7 text-[16px] font-bold text-[var(--color-on-accent)] transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
             >
               {isStarting ? (
                 <Loader2 size={18} stroke={1.75} className="animate-spin motion-reduce:animate-none" />
@@ -292,7 +292,7 @@ export default function ScrcpyPage() {
             type="button"
             onClick={handleScreenshotWithFlash}
             disabled={!isConnected}
-            className="flex h-11 items-center gap-2 rounded-full border border-border/50 px-5 text-[15px] font-semibold text-[var(--color-text-primary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--color-background-card)]/60 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
+            className="flex h-11 items-center gap-2 rounded-full border border-border/50 px-5 text-[15px] font-semibold text-[var(--color-text-primary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--color-background-card)]/60 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
           >
             <Camera size={18} stroke={1.75} className="text-[var(--color-text-secondary)]" />
             Screenshot
@@ -304,14 +304,14 @@ export default function ScrcpyPage() {
             className={cn(
               'flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100',
               isRecording
-                ? 'bg-[color-mix(in_srgb,var(--color-error)_12%,transparent)] text-[var(--color-error)] focus-visible:outline-[var(--color-error)]'
-                : 'border border-border/50 text-[var(--color-text-primary)] hover:bg-[var(--color-background-card)]/60 focus-visible:outline-[var(--color-accent)]',
+                ? 'bg-[color-mix(in_srgb,var(--color-error)_12%,transparent)] text-[var(--color-text-error)] focus-visible:outline-[var(--color-error)]'
+                : 'border border-border/50 text-[var(--color-text-primary)] hover:bg-[var(--color-background-card)]/60 focus-visible:outline-[var(--color-focus-ring)]',
             )}
           >
             {isRecording ? (
               <Square size={16} stroke={1.75} className="fill-current" />
             ) : (
-              <Circle size={16} stroke={1.75} className="fill-current text-[var(--color-error)]" />
+              <Circle size={16} stroke={1.75} className="fill-current text-[var(--color-text-error)]" />
             )}
             {isRecording ? 'Stop recording' : 'Record'}
           </button>
@@ -319,7 +319,7 @@ export default function ScrcpyPage() {
       </motion.section>
 
       {error && (
-        <div className="flex items-start gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)] px-5 py-3.5 text-[14px] font-medium text-[var(--color-error)]">
+        <div className="flex items-start gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)] px-5 py-3.5 text-[14px] font-medium text-[var(--color-text-error)]">
           <AlertTriangle size={18} stroke={1.75} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>

@@ -19,14 +19,17 @@ import {
   IconCheck,
   IconX,
   IconDownload,
+  IconSettings,
 } from '@tabler/icons-react'
-import { Button } from '@astryxdesign/core/Button'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
+import { Switch } from '@astryxdesign/core/Switch'
 import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
 import { TabList, Tab } from '@astryxdesign/core/TabList'
+import { FloatWindowPicker } from '@/components/devices/FloatWindowPicker'
 import { useDevices } from '@/hooks/useDevices'
 import { useDisplayStatus } from '@/hooks/useDisplayStatus'
 import { useRootStatus } from '@/hooks/useRootStatus'
@@ -38,10 +41,21 @@ import {
   vivoRoot,
 } from '@/services/deviceService'
 import { getBatTabs, addBatTab, renameBatTab, deleteBatTab, runBatFile } from '@/services/customCmdService'
+import {
+  getFloatSelection,
+  setFloatSelection as saveFloatSelection,
+  showFloatWindow,
+  hideFloatWindow,
+  isFloatWindowVisible,
+  onFloatWindowShown,
+  onFloatWindowHidden,
+  type FloatSelectionView,
+} from '@/services/floatWindowService'
 import { selectSaveFile, selectBatFiles } from '@/services/fileService'
 import { installPackageToSerial, selectApkFile } from '@/services/packageService'
 import { useT } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
+import { GLASS_REGULAR_TINT } from '@/lib/glass'
 import type { BatEntry, BatRunResult, BatTabView, PerformanceSnapshot } from '@/lib/types'
 
 interface DeviceInspectorProps {
@@ -52,7 +66,7 @@ interface DeviceInspectorProps {
 
 function StatCard({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
   return (
-    <div className="m3-inset flex h-full flex-col gap-2 p-4 focus-within:outline-2 focus-within:outline-[var(--color-accent)]">
+    <div className="m3-tile flex h-full flex-col gap-2 p-4">
       <HStack gap={2} vAlign="center">
         {icon}
         <Text type="body" color="secondary">{label}</Text>
@@ -95,6 +109,9 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
   const [tabNameDraft, setTabNameDraft] = useState('')
   const [runningBat, setRunningBat] = useState<string | null>(null)
   const [batOutput, setBatOutput] = useState<BatRunResult | null>(null)
+  const [floatOn, setFloatOn] = useState(false)
+  const [floatPickerOpen, setFloatPickerOpen] = useState(false)
+  const [floatSelection, setFloatSelection] = useState<FloatSelectionView | null>(null)
   void monitorError
   void onRename
 
@@ -111,6 +128,64 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
       cancelled = true
     }
   }, [])
+
+  // Floating window: load the saved selection and keep the switch in sync
+  // with the real window state (it can also be closed from its own close
+  // control, which reports back via window events).
+  useEffect(() => {
+    let cancelled = false
+    void getFloatSelection()
+      .then((selection) => {
+        if (!cancelled && selection.tabId && selection.paths.length > 0) {
+          setFloatSelection(selection)
+        }
+      })
+      .catch(() => {})
+    void isFloatWindowVisible()
+      .then((visible) => {
+        if (!cancelled) setFloatOn(visible)
+      })
+      .catch(() => {})
+    const offShown = onFloatWindowShown(() => setFloatOn(true))
+    const offHidden = onFloatWindowHidden(() => setFloatOn(false))
+    return () => {
+      cancelled = true
+      offShown()
+      offHidden()
+    }
+  }, [])
+
+  async function handleFloatToggle(on: boolean) {
+    if (!on) {
+      await hideFloatWindow()
+      return
+    }
+    // Nothing picked yet: open the picker instead of an empty window;
+    // the switch flips on once a selection is saved and shown.
+    if (!floatSelection || floatSelection.paths.length === 0) {
+      setFloatPickerOpen(true)
+      return
+    }
+    try {
+      await showFloatWindow()
+    } catch (e) {
+      toast.error(t('devices.toastFloatShowFailed'), {
+        description: e instanceof Error ? e.message : String(e),
+      })
+    }
+  }
+
+  async function handleFloatSave(selection: FloatSelectionView) {
+    await saveFloatSelection(selection.tabId, selection.paths)
+    setFloatSelection(selection)
+    try {
+      await showFloatWindow()
+    } catch (e) {
+      toast.error(t('devices.toastFloatShowFailed'), {
+        description: e instanceof Error ? e.message : String(e),
+      })
+    }
+  }
 
   const name = activeSerial
     ? nicknames[activeSerial] || deviceInfo?.model || deviceInfo?.product || activeSerial
@@ -294,7 +369,9 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
               )}
             </HStack>
           </div>
-          <Button label={t('common.refresh')} variant="secondary" isLoading={refreshing} onClick={refreshDevices} />
+          <GlassButton tint={GLASS_REGULAR_TINT} size="md" disabled={refreshing} aria-busy={refreshing} onClick={refreshDevices}>
+            {t('common.refresh')}
+          </GlassButton>
         </HStack>
       </div>
 
@@ -305,8 +382,9 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
               <IconDeviceMobile size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
               <Heading level={2} weight="semibold">{t('devices.display')}</Heading>
             </HStack>
-            {/* Six equal cards in a symmetric 3x2 grid; Color mode is the
-                sixth card, same height as the stat cards. */}
+            {/* Five stat cards in a 3-column grid; Color mode takes the
+                full row beneath so its three equal buttons fit 14px
+                labels (Professional) without shrinking text. */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <StatCard
                 label={t('devices.refreshRate')}
@@ -333,7 +411,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
                 value={rootStatus ? (rootStatus.rooted ? t('devices.rooted') : t('devices.notRooted')) : '—'}
                 icon={<IconShieldLock size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />}
               />
-              <div className="m3-inset flex h-full flex-col gap-2 p-4 focus-within:outline-2 focus-within:outline-[var(--color-accent)]">
+              <div className="m3-tile flex h-full flex-col gap-2 p-4 sm:col-span-2 lg:col-span-3">
                 <HStack gap={2} vAlign="center">
                   <IconPalette size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
                   <Text type="body" color="secondary">{t('devices.colorMode')}</Text>
@@ -345,22 +423,25 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
                     { mode: '1', label: t('devices.professional') },
                     { mode: '2', label: t('devices.vivid') },
                   ].map(({ mode, label }) => (
-                    <Button
+                    <GlassButton
                       key={mode}
-                      label={label}
-                      tooltip={label}
-                      variant={displayStatus?.colorModeValue === Number(mode) ? 'primary' : 'secondary'}
-                      size="sm"
-                      className="w-full px-1"
-                      isLoading={colorBusy}
-                      isDisabled={colorBusy}
+                      {...(displayStatus?.colorModeValue === Number(mode)
+                        ? { material: 'tinted' as const }
+                        : { tint: GLASS_REGULAR_TINT })}
+                      size="md"
+                      disabled={colorBusy}
+                      aria-busy={colorBusy}
+                      aria-pressed={displayStatus?.colorModeValue === Number(mode)}
+                      title={label}
                       onClick={() => handleColorMode(mode)}
+                      className={
+                        displayStatus?.colorModeValue === Number(mode)
+                          ? 'w-full bg-[var(--color-accent)] px-1 text-[var(--color-on-accent)]'
+                          : 'w-full px-1'
+                      }
                     >
-                      {/* Smaller visible text so long labels (Professional)
-                          fit the card without truncating; the full label
-                          stays as the accessible name + tooltip. */}
-                      <span className="text-[12px] leading-none">{label}</span>
-                    </Button>
+                      {label}
+                    </GlassButton>
                   ))}
                 </div>
               </div>
@@ -372,13 +453,35 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
       <div className="m3-surface p-5">
         {/* Five equal action buttons filling the row: Power (screen
             on/off), Screenshot, Refresh overlay, Root, Install APK.
-            Reboot actions live on the Dashboard. */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-          <Button label={t('devices.power')} icon={<IconPower size={16} stroke={1.75} />} variant="secondary" className="w-full" onClick={handlePowerToggle} isLoading={powerBusy} isDisabled={busy || powerBusy} />
-          <Button label={t('devices.screenshot')} icon={<IconCamera size={16} stroke={1.75} />} variant="secondary" className="w-full" onClick={handleScreenshot} isDisabled={busy} />
-          <Button label={t('devices.refreshOverlay')} icon={<IconGauge size={16} stroke={1.75} />} variant="secondary" className="w-full" onClick={handleOverlayToggle} isDisabled={busy} />
-          <Button label={t('devices.root')} icon={<IconShieldLock size={16} stroke={1.75} />} variant="secondary" className="w-full" onClick={handleVivoRoot} isLoading={rootBusy} isDisabled={busy || rootBusy} />
-          <Button label={t('devices.installApk')} icon={<IconDownload size={16} stroke={1.75} />} variant="secondary" className="w-full" onClick={handleInstallApk} isLoading={installingApk} isDisabled={busy || installingApk} />
+            Reboot actions live on the Dashboard. Separate glass buttons
+            now, not one joined group (2026-12-11): each is its own clear
+            pill, 40 px (md), flex-1 so the five share the row equally,
+            each keeping its own disabled condition. The row cannot wrap,
+            so on a narrow window it scrolls horizontally instead of
+            squeezing the items; overflow-y-hidden keeps Windows from
+            adding a phantom vertical scrollbar beside the horizontal
+            one, and the hidden scrollbar takes no space. The py-3/-my-3
+            pair gives the glass hover deformation room inside the clip
+            boundary without moving the layout (2026-12-12: deformation
+            was cut off top and bottom). */}
+        <div className="-my-3 overflow-x-auto overflow-y-hidden py-3 [scrollbar-width:none]">
+          <div className="flex w-full min-w-max gap-2">
+            <GlassButton tint={GLASS_REGULAR_TINT} size="md" icon={<IconPower size={16} stroke={1.75} />} iconPosition="start" disabled={busy || powerBusy} aria-busy={powerBusy} onClick={handlePowerToggle} className="flex-1">
+              {t('devices.powerToggle')}
+            </GlassButton>
+            <GlassButton tint={GLASS_REGULAR_TINT} size="md" icon={<IconCamera size={16} stroke={1.75} />} iconPosition="start" disabled={busy} onClick={handleScreenshot} className="flex-1">
+              {t('devices.screenshot')}
+            </GlassButton>
+            <GlassButton tint={GLASS_REGULAR_TINT} size="md" icon={<IconGauge size={16} stroke={1.75} />} iconPosition="start" disabled={busy} onClick={handleOverlayToggle} className="flex-1">
+              {t('devices.refreshOverlay')}
+            </GlassButton>
+            <GlassButton tint={GLASS_REGULAR_TINT} size="md" icon={<IconShieldLock size={16} stroke={1.75} />} iconPosition="start" disabled={busy || rootBusy} aria-busy={rootBusy} onClick={handleVivoRoot} className="flex-1">
+              {t('devices.runRoot')}
+            </GlassButton>
+            <GlassButton tint={GLASS_REGULAR_TINT} size="md" icon={<IconDownload size={16} stroke={1.75} />} iconPosition="start" disabled={busy || installingApk} aria-busy={installingApk} onClick={handleInstallApk} className="flex-1">
+              {t('devices.installApk')}
+            </GlassButton>
+          </div>
         </div>
       </div>
 
@@ -389,34 +492,65 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
               <IconTerminal2 size={16} stroke={1.75} className="text-[var(--color-text-secondary)]" />
               <Heading level={2} weight="semibold">{t('devices.customCommands')}</Heading>
               <HStack gap={2} className="ml-auto" wrap="wrap">
-                <Button
-                  label={t('devices.importBatFiles')}
+                {/* Floating window switch + re-pick gear. The switch only
+                    opens the window once commands are picked; with no
+                    saved selection it opens the picker instead. */}
+                <HStack gap={2} vAlign="center">
+                  <Text type="body" color="secondary">
+                    {t('devices.floatWindow')}
+                  </Text>
+                  <Switch
+                    label={t('devices.floatWindow')}
+                    isLabelHidden
+                    value={floatOn}
+                    onChange={(value) => void handleFloatToggle(value)}
+                    isDisabled={batTabs.length === 0}
+                  />
+                </HStack>
+                <GlassButton
+                  tint={GLASS_REGULAR_TINT}
+                  size="md"
+                  icon={<IconSettings size={16} stroke={1.75} />}
+                  iconPosition="start"
+                  disabled={batTabs.length === 0}
+                  onClick={() => setFloatPickerOpen(true)}
+                >
+                  {t('float.pickerPickCommands')}
+                </GlassButton>
+                <GlassButton
+                  tint={GLASS_REGULAR_TINT}
+                  size="md"
                   icon={<IconFolderOpen size={16} stroke={1.75} />}
-                  variant="secondary"
-                  size="sm"
-                  isLoading={batImporting}
-                  isDisabled={batImporting}
+                  iconPosition="start"
+                  disabled={batImporting}
+                  aria-busy={batImporting}
                   onClick={handleImportBatFiles}
-                />
+                >
+                  {t('devices.importBatFiles')}
+                </GlassButton>
                 {activeBatTab && !renamingTab && (
                   <>
-                    <Button
-                      label={t('devices.renameTab')}
+                    <GlassButton
+                      tint={GLASS_REGULAR_TINT}
+                      size="md"
                       icon={<IconPencil size={16} stroke={1.75} />}
-                      variant="ghost"
-                      size="sm"
+                      iconPosition="start"
                       onClick={() => {
                         setTabNameDraft(activeBatTab.name)
                         setRenamingTab(true)
                       }}
-                    />
-                    <Button
-                      label={t('devices.deleteTab')}
+                    >
+                      {t('devices.renameTab')}
+                    </GlassButton>
+                    <GlassButton
+                      tint={GLASS_REGULAR_TINT}
+                      size="md"
                       icon={<IconTrash size={16} stroke={1.75} />}
-                      variant="ghost"
-                      size="sm"
+                      iconPosition="start"
                       onClick={handleDeleteBatTab}
-                    />
+                    >
+                      {t('devices.deleteTab')}
+                    </GlassButton>
                   </>
                 )}
               </HStack>
@@ -424,28 +558,38 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
 
             {renamingTab && activeBatTab && (
               <div className="flex flex-wrap items-end gap-3">
-                <div className="min-w-[220px] flex-1">
-                  <TextInput
-                    label={t('devices.tabName')}
-                    value={tabNameDraft}
-                    onChange={setTabNameDraft}
+                <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">
+                  <label className="text-[14px] font-medium text-[var(--color-text-secondary)]">
+                    {t('devices.tabName')}
+                  </label>
+                  <GlassInput
+                    material="tinted"
                     size="lg"
+                    value={tabNameDraft}
+                    onValueChange={setTabNameDraft}
+                    className="w-full border border-[var(--color-border)] bg-[var(--color-surface-inset)]"
                   />
                 </div>
                 <HStack gap={2} className="shrink-0">
-                  <Button
-                    label={t('common.save')}
+                  <GlassButton
+                    tint={GLASS_REGULAR_TINT}
+                    size="md"
                     icon={<IconCheck size={16} stroke={1.75} />}
-                    variant="secondary"
-                    isDisabled={!tabNameDraft.trim()}
+                    iconPosition="start"
+                    disabled={!tabNameDraft.trim()}
                     onClick={handleRenameBatTab}
-                  />
-                  <Button
-                    label={t('common.cancel')}
+                  >
+                    {t('common.save')}
+                  </GlassButton>
+                  <GlassButton
+                    tint={GLASS_REGULAR_TINT}
+                    size="md"
                     icon={<IconX size={16} stroke={1.75} />}
-                    variant="ghost"
+                    iconPosition="start"
                     onClick={() => setRenamingTab(false)}
-                  />
+                  >
+                    {t('common.cancel')}
+                  </GlassButton>
                 </HStack>
               </div>
             )}
@@ -477,16 +621,21 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
                   <VStack key={group.name} gap={2}>
                     <Text type="body" color="secondary">{group.name}</Text>
                     <HStack gap={2} wrap="wrap">
+                      {/* Plain buttons, not glass (2026-12-12, audit
+                          #6): .bat entries are unbounded in count and
+                          diluted the screen's glass hierarchy. */}
                       {group.entries.map((entry) => (
-                        <Button
+                        <button
                           key={entry.path}
-                          label={entry.name}
-                          icon={<IconPlayerPlay size={16} stroke={1.75} />}
-                          variant="secondary"
-                          isLoading={runningBat === entry.name}
-                          isDisabled={runningBat !== null || !activeSerial || entry.commandCount === 0}
+                          type="button"
+                          disabled={runningBat !== null || !activeSerial || entry.commandCount === 0}
+                          aria-busy={runningBat === entry.name}
                           onClick={() => handleRunBat(entry)}
-                        />
+                          className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-background-card)] px-5 text-[14px] font-semibold whitespace-nowrap text-[var(--color-text-primary)] outline-none transition-colors duration-150 hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <IconPlayerPlay size={16} stroke={1.75} />
+                          {entry.name}
+                        </button>
                       ))}
                     </HStack>
                   </VStack>
@@ -504,9 +653,9 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
                         <pre className="whitespace-pre-wrap break-all text-[var(--color-text-secondary)]">{result.stdout}</pre>
                       )}
                       {result.stderr && (
-                        <pre className="whitespace-pre-wrap break-all text-[var(--color-error)]">{result.stderr}</pre>
+                        <pre className="whitespace-pre-wrap break-all text-[var(--color-text-error)]">{result.stderr}</pre>
                       )}
-                      <p className={result.exitCode === 0 ? 'text-[var(--color-text-secondary)]' : 'text-[var(--color-error)]'}>
+                      <p className={result.exitCode === 0 ? 'text-[var(--color-text-secondary)]' : 'text-[var(--color-text-error)]'}>
                         exit {result.exitCode}
                       </p>
                     </div>
@@ -518,6 +667,13 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
         </div>
       )}
 
+      <FloatWindowPicker
+        open={floatPickerOpen}
+        onClose={() => setFloatPickerOpen(false)}
+        tabs={batTabs}
+        initial={floatSelection}
+        onSave={handleFloatSave}
+      />
     </VStack>
   )
 }

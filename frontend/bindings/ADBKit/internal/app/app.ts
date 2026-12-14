@@ -42,6 +42,10 @@ import * as scrcpy$0 from "../scrcpy/models.js";
 // @ts-ignore: Unused imports
 import * as shell$0 from "../shell/models.js";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
 /**
  * AddBatTab imports the given .bat files as a new tab. The tab is named
  * after the folder the first file lives in (suffixed when the name is
@@ -61,6 +65,10 @@ export function BackToUSBWireless(serial: string): $CancellablePromise<string> {
 
 export function CancelFileTransfer(): $CancellablePromise<void> {
     return $Call.ByID(3540445436);
+}
+
+export function CheckForUpdate(): $CancellablePromise<$models.UpdateInfo | null> {
+    return $Call.ByID(3436960845);
 }
 
 export function ClearAuditLogs(): $CancellablePromise<void> {
@@ -142,6 +150,15 @@ export function DisablePackage(packageName: string): $CancellablePromise<string>
 
 export function DisconnectWireless(address: string): $CancellablePromise<string> {
     return $Call.ByID(2658892249, address);
+}
+
+/**
+ * DownloadAndInstallUpdate downloads the installer from the URL returned by
+ * CheckForUpdate, verifies it, launches it silently and quits the app.
+ * The URL is validated: only GitHub download hosts, https only.
+ */
+export function DownloadAndInstallUpdate(downloadURL: string, expectedSize: number): $CancellablePromise<void> {
+    return $Call.ByID(2326953838, downloadURL, expectedSize);
 }
 
 export function DownloadPlatformTools(): $CancellablePromise<void> {
@@ -301,6 +318,15 @@ export function GetFastbootDevices(): $CancellablePromise<flasher$0.FastbootDevi
     return $Call.ByID(957713130);
 }
 
+/**
+ * GetFloatSelection returns the saved floating-window selection: one tab
+ * plus the ticked command paths inside it. An empty TabID means the user
+ * has not picked anything yet.
+ */
+export function GetFloatSelection(): $CancellablePromise<core$0.FloatSelection> {
+    return $Call.ByID(1266795249);
+}
+
 export function GetManagedBinaryDir(): $CancellablePromise<string> {
     return $Call.ByID(749185906);
 }
@@ -370,6 +396,14 @@ export function GetWirelessHistory(): $CancellablePromise<core$0.WirelessHistory
     return $Call.ByID(2096684807);
 }
 
+/**
+ * HideFloatWindow hides the floating window. Its close control calls this:
+ * the window itself is only destroyed when the program exits.
+ */
+export function HideFloatWindow(): $CancellablePromise<void> {
+    return $Call.ByID(2343695979);
+}
+
 export function ImportAuditLogs(path: string): $CancellablePromise<number> {
     return $Call.ByID(3429852810, path);
 }
@@ -393,6 +427,13 @@ export function InstallPackage(filePath: string): $CancellablePromise<string> {
  */
 export function InstallPackageToSerial(serial: string, filePath: string, replace: boolean): $CancellablePromise<string> {
     return $Call.ByID(2948045639, serial, filePath, replace);
+}
+
+/**
+ * IsFloatWindowVisible reports whether the floating window is currently shown.
+ */
+export function IsFloatWindowVisible(): $CancellablePromise<boolean> {
+    return $Call.ByID(332390195);
 }
 
 export function IsUserspaceFastboot(serial: string): $CancellablePromise<boolean> {
@@ -453,6 +494,24 @@ export function PushMultiplePaths(localPaths: string[] | null, remoteDirectory: 
 
 export function PushScrcpyClipboard(serial: string, text: string): $CancellablePromise<void> {
     return $Call.ByID(992928109, serial, text);
+}
+
+/**
+ * ReassertFloatWindow re-pins a visible floating window to the top of the
+ * z-order (SetAlwaysOnTop(true)). Wails v3.1.0 creates every WebviewWindow
+ * as a top-level, unowned HWND (CreateWindowEx gets a NULL hwndParent;
+ * WebviewWindowOptions has no parent/owner field, and the only owner
+ * assignment in the framework is the modal path via GWLP_HWNDPARENT, which
+ * the float window never takes), so the float window is already independent
+ * of the main window at the Win32 level — but this call makes the
+ * independence explicit in our code: when the main window minimises, the
+ * float window's topmost state is re-asserted so it stays above the desktop
+ * and other apps instead of relying on the incidental default. It never
+ * shows a hidden window, never un-minimises one, and never activates it:
+ * a hidden or minimised float window is left exactly as it is.
+ */
+export function ReassertFloatWindow(): $CancellablePromise<void> {
+    return $Call.ByID(3066144090);
 }
 
 export function RebootDevice(serial: string, mode: string): $CancellablePromise<string> {
@@ -596,6 +655,14 @@ export function SetDeviceNickname(serial: string, nickname: string): $Cancellabl
     return $Call.ByID(1226283515, serial, nickname);
 }
 
+/**
+ * SetFloatSelection saves the floating-window selection. Paths that are
+ * not part of the tab are dropped; an unknown tab is an error.
+ */
+export function SetFloatSelection(tabID: string, paths: string[] | null): $CancellablePromise<void> {
+    return $Call.ByID(2438499021, tabID, paths);
+}
+
 export function SetPackageAppOp(packageName: string, opName: string, mode: string): $CancellablePromise<string> {
     return $Call.ByID(955430561, packageName, opName, mode);
 }
@@ -628,6 +695,15 @@ export function SetStayAwakeWhileCharging(serial: string, enabled: boolean): $Ca
  */
 export function SetWindowState(state: string): $CancellablePromise<void> {
     return $Call.ByID(3635998518, state);
+}
+
+/**
+ * ShowFloatWindow shows the floating window (frameless, always on top).
+ * It is independent of the main window's state: minimising or shrinking
+ * the main window does not hide it.
+ */
+export function ShowFloatWindow(): $CancellablePromise<void> {
+    return $Call.ByID(2024489076);
 }
 
 export function SideloadPackage(serial: string, zipPath: string): $CancellablePromise<string> {

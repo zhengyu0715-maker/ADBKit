@@ -9,6 +9,7 @@ export type {
     AppConfigSnapshot,
     AutoInstallSettings,
     BinaryInfo,
+    FloatSelection,
     PreferencesPayload,
     RuntimeDiagnostics,
     ScrcpyOptions,

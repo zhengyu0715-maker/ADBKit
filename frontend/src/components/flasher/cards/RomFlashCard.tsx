@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { FilePicker } from '@/components/flasher/shared/FilePicker'
@@ -6,6 +6,7 @@ import { RomPartitionList } from '@/components/flasher/shared/RomPartitionList'
 import { Step } from '@/components/flasher/shared/Step'
 import { useFlasher } from '@/hooks/useFlasher'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
+import { useDialogFocus } from '@/lib/useDialogFocus'
 import {
   IconLoader2,
 } from "@tabler/icons-react"
@@ -63,7 +64,7 @@ export function RomFlashCard({ disabled }: RomFlashCardProps) {
               type="button"
               onClick={scanSelectedRomFolder}
               disabled={disabled || !romFolderPath || scanningPlan || runningBatchFlash}
-              className="flex h-auto shrink-0 items-center justify-center gap-2 rounded-2xl border border-border/50 px-6 py-4 text-[16px] font-bold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40 sm:w-48"
+              className="flex h-auto shrink-0 items-center justify-center gap-2 rounded-2xl border border-border/50 px-6 py-4 text-[16px] font-bold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40 sm:w-48"
             >
               {scanningPlan && <IconLoader2 size={18} stroke={1.75} className="animate-spin motion-reduce:animate-none" />}
               {scanningPlan ? 'Scanning…' : 'Scan Folder'}
@@ -111,7 +112,7 @@ export function RomFlashCard({ disabled }: RomFlashCardProps) {
             type="button"
             onClick={() => setConfirmOpen(true)}
             disabled={!hasDevice || !hasPlan || selectedCount === 0 || runningBatchFlash}
-            className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-8 text-[16px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+            className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-8 text-[16px] font-bold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
           >
             {runningBatchFlash && <IconLoader2 size={18} stroke={1.75} className="animate-spin motion-reduce:animate-none" />}
             {runningBatchFlash ? 'Flashing ROM…' : `Flash ${selectedCount} ${partitionWord}`}
@@ -141,6 +142,10 @@ export function ConfirmOverlay({ title, body, confirmLabel, onConfirm, onCancel,
   danger?: boolean
 }) {
   const reduced = useReducedMotion()
+  const panelRef = useRef<HTMLDivElement>(null)
+  // Focus starts on Cancel (the safe answer), Tab stays inside, and
+  // closing hands focus back to the button that opened the overlay.
+  useDialogFocus(true, panelRef)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -153,6 +158,7 @@ export function ConfirmOverlay({ title, body, confirmLabel, onConfirm, onCancel,
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onCancel}>
       <motion.div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -167,15 +173,16 @@ export function ConfirmOverlay({ title, body, confirmLabel, onConfirm, onCancel,
         <div className="mt-7 flex justify-end gap-3">
           <button
             type="button"
+            data-autofocus
             onClick={onCancel}
-            className="h-[52px] rounded-full border border-border/50 px-7 text-[16px] font-bold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            className="h-[52px] rounded-full border border-border/50 px-7 text-[16px] font-bold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`h-[52px] rounded-full px-7 text-[16px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${danger ? 'bg-[var(--color-error)] focus-visible:outline-[var(--color-error)]' : 'bg-[var(--color-accent)] focus-visible:outline-[var(--color-accent)]'}`}
+            className={`h-[52px] rounded-full px-7 text-[16px] font-bold transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${danger ? 'bg-[var(--color-error)] text-[var(--color-on-error)] focus-visible:outline-[var(--color-error)]' : 'bg-[var(--color-accent)] text-[var(--color-on-accent)] focus-visible:outline-[var(--color-focus-ring)]'}`}
           >
             {confirmLabel}
           </button>

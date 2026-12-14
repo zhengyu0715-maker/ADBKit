@@ -40,7 +40,7 @@ const STATUS_DOT: Record<string, string> = {
 }
 
 const outlineButton =
-  'flex h-10 items-center gap-2 rounded-full border border-border/50 px-4 text-[14px] font-semibold text-[var(--color-text-primary)] transition-[background-color,opacity] duration-150 hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40 motion-reduce:transition-none'
+  'flex h-10 items-center gap-2 rounded-full border border-border/50 px-4 text-[14px] font-semibold text-[var(--color-text-primary)] transition-[background-color,opacity] duration-150 hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40 motion-reduce:transition-none'
 
 export function BinaryModuleCard({
   displayName,
@@ -105,14 +105,14 @@ export function BinaryModuleCard({
         type="button"
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between gap-4 py-4 text-left transition-colors hover:bg-[var(--color-background-card)]/40 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+        className="flex w-full items-center justify-between gap-4 py-4 text-left transition-colors hover:bg-[var(--color-background-card)]/40 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
       >
         <div className="flex min-w-0 items-center gap-3">
           <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', statusDot)} />
           <div className="min-w-0">
             <span className="flex items-center gap-2 text-[16px] font-semibold text-[var(--color-text-primary)]">
               {displayName}
-              {isReady && <Check size={16} stroke={2} className="text-[var(--color-success)]" />}
+              {isReady && <Check size={16} stroke={2} className="text-[var(--color-text-success)]" />}
             </span>
             <span className="flex items-center gap-2 font-mono text-[13px] text-[var(--color-text-secondary)]">
               {status.version && <span className="truncate">{status.version}</span>}
@@ -125,7 +125,7 @@ export function BinaryModuleCard({
           <span
             className={cn(
               'text-[14px] font-semibold',
-              isReady ? 'text-[var(--color-success)]' : 'text-[var(--color-error)]',
+              isReady ? 'text-[var(--color-text-success)]' : 'text-[var(--color-text-error)]',
             )}
           >
             {statusLabel}
@@ -153,7 +153,7 @@ export function BinaryModuleCard({
             {status.reason && (
               <>
                 <span className="text-[var(--color-text-secondary)]">Reason</span>
-                <span className="flex items-center gap-1.5 text-[var(--color-error)]">
+                <span className="flex items-center gap-1.5 text-[var(--color-text-error)]">
                   <XCircle size={16} stroke={1.75} />
                   {status.reason}
                 </span>
@@ -173,13 +173,13 @@ export function BinaryModuleCard({
                   void handleVerify()
                 }
               }}
-              className="h-11 min-w-0 flex-1 rounded-full bg-[var(--color-background-card)] px-4 font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+              className="h-11 min-w-0 flex-1 rounded-full bg-[var(--color-background-card)] px-4 font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
             />
             <button
               type="button"
               onClick={() => void handleVerify()}
               disabled={!customPath.trim() || verifying}
-              className="flex h-11 shrink-0 items-center rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+              className="flex h-11 shrink-0 items-center rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-bold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
             >
               Verify
             </button>
@@ -204,7 +204,7 @@ export function BinaryModuleCard({
               <button
                 type="button"
                 onClick={onClear}
-                className="ml-auto flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-error)]/10 hover:text-[var(--color-error)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                className="ml-auto flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-error)]/10 hover:text-[var(--color-text-error)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               >
                 <Trash2 size={16} stroke={1.75} />
                 Clear

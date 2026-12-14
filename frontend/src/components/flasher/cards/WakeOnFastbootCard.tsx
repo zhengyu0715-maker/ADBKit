@@ -66,7 +66,7 @@ export function WakeOnFastbootCard({ disabled }: WakeOnFastbootCardProps) {
         </p>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto scroll-pad">
         <div className="flex items-center justify-between gap-4 rounded-2xl bg-[var(--color-surface-inset)] px-5 py-5">
           <div className="flex items-start gap-3.5">
             <IconBatteryCharging size={20} stroke={1.75} className="mt-0.5 shrink-0 text-[var(--color-accent)]" />
@@ -92,7 +92,7 @@ export function WakeOnFastbootCard({ disabled }: WakeOnFastbootCardProps) {
           type="button"
           onClick={wakeAndUnlock}
           disabled={!isAdb}
-          className="flex w-full items-center gap-4 rounded-2xl bg-[var(--color-surface-inset)] px-5 py-5 text-left transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+          className="flex w-full items-center gap-4 rounded-2xl bg-[var(--color-surface-inset)] px-5 py-5 text-left transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
         >
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-background-card)] text-[var(--color-accent)]">
             <IconLockOpen size={20} stroke={1.75} />
@@ -107,7 +107,7 @@ export function WakeOnFastbootCard({ disabled }: WakeOnFastbootCardProps) {
           type="button"
           onClick={continueBoot}
           disabled={!hasDevice || !isFastboot}
-          className="flex w-full items-center gap-4 rounded-2xl bg-[var(--color-surface-inset)] px-5 py-5 text-left transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-40"
+          className="flex w-full items-center gap-4 rounded-2xl bg-[var(--color-surface-inset)] px-5 py-5 text-left transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
         >
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-background-card)] text-[var(--color-accent)]">
             <IconPlayerPlay size={20} stroke={1.75} />

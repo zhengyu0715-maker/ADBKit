@@ -3,6 +3,7 @@ package app
 import (
 	"ADBKit/internal/audit"
 	"ADBKit/internal/core"
+	platform "ADBKit/internal/platform"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -110,11 +111,13 @@ func (a *App) UpdatePreferences(payload core.PreferencesPayload) (core.AppConfig
 		return core.AppConfigSnapshot{}, core.NewOperationError("update_preferences", "app config is not available", "", false)
 	}
 
+	themeChanged := false
 	if trimmed := strings.TrimSpace(strings.ToLower(payload.Theme)); trimmed != "" {
-		if trimmed != core.ThemeDark && trimmed != core.ThemeLight {
+		if trimmed != core.ThemeDark && trimmed != core.ThemeLight && trimmed != core.ThemeSystem {
 			return core.AppConfigSnapshot{}, core.NewOperationError("update_preferences", "invalid theme value", payload.Theme, false)
 		}
 		a.cfg.Theme = trimmed
+		themeChanged = true
 	}
 	if trimmed := strings.TrimSpace(strings.ToLower(payload.Language)); trimmed != "" {
 		if trimmed != core.LanguageEN && trimmed != core.LanguageZH {
@@ -144,6 +147,13 @@ func (a *App) UpdatePreferences(payload core.PreferencesPayload) (core.AppConfig
 
 	if err := core.SaveConfig(a.dataDir, a.cfg); err != nil {
 		return core.AppConfigSnapshot{}, err
+	}
+
+	// On Windows 11 the title bar takes the app theme colour; repaint it
+	// now that the new theme is saved. No-op on Windows 10 (system theme)
+	// and other platforms.
+	if themeChanged {
+		platform.ApplyTitleBarTheme(a.cfg.Theme == core.ThemeDark || (a.cfg.Theme == core.ThemeSystem && platform.SystemPrefersDark()))
 	}
 
 	if a.auditLog != nil {

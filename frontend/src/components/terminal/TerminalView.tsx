@@ -76,7 +76,7 @@ export function TerminalView({ className, output, onResize }: TerminalViewProps)
       trimmed.startsWith('Rebooting')
     ) {
       return (
-        <div key={idx} className="font-mono text-[14px] leading-6 font-semibold text-[var(--color-success)] whitespace-pre-wrap break-words">
+        <div key={idx} className="font-mono text-[14px] leading-6 font-semibold text-[var(--color-text-success)] whitespace-pre-wrap break-words">
           {line}
         </div>
       )

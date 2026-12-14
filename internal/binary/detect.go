@@ -4,6 +4,7 @@ import (
 	"ADBKit/internal/core"
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -135,12 +136,23 @@ func (bs *Service) getVersion(name, path string) (string, error) {
 			Args:    args,
 			Timeout: 5 * time.Second,
 		})
-		if err != nil {
-			lastErr = err
+		if err != nil && result == nil {
+			// The process could not even start (missing DLL, antivirus
+			// block, permission). Name the path that was tried; the raw
+			// error alone ("exit status 1") told the user nothing when
+			// this surfaced in the setup wizard (2026-12-14).
+			lastErr = fmt.Errorf("%s %s: %w", path, strings.Join(args, " "), err)
 			continue
 		}
 		if result.ExitCode != 0 {
-			lastErr = errors.New(strings.TrimSpace(result.Stderr))
+			detail := strings.TrimSpace(result.Stderr)
+			if detail == "" {
+				detail = strings.TrimSpace(result.Stdout)
+			}
+			if detail == "" {
+				detail = "no output"
+			}
+			lastErr = fmt.Errorf("%s %s exited %d: %s", path, strings.Join(args, " "), result.ExitCode, detail)
 			continue
 		}
 		version := parseVersion(result.Stdout)

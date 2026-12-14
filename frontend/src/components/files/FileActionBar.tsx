@@ -3,8 +3,9 @@ import {
   IconCopy,
   IconFolderPlus,
 } from "@tabler/icons-react"
-import { Switch } from '@astryxdesign/core/Switch'
-import { Selector } from '@astryxdesign/core/Selector'
+import { Switch } from '@/components/liquid-glass/controls/Switch'
+import { GlassSelect } from '@/components/liquid-glass/glass-select'
+import { GLASS_ACCENT } from '@/lib/glass'
 import { Button } from '@astryxdesign/core/Button'
 import type { FileSortField, FileSortDirection } from '@/lib/types'
 import { SdCardPicker } from './SdCardPicker'
@@ -64,7 +65,11 @@ export function FileActionBar({
   return (
     <div className="m3-surface flex flex-col gap-3 rounded-3xl px-4 py-3">
       {/* Row 1: search + sort + direction + hidden toggle + SD */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* One 48px control height across the row (user report
+          2026-12-14): search and Hidden were 44px against the selects'
+          and Storage's 48px, and the selects' top labels broke the
+          line — labels go sr-only, values read fine in context. */}
+      <div className="flex flex-wrap items-end gap-2">
         <div className="relative min-w-[240px] flex-1">
           <IconSearch
             size={18}
@@ -77,34 +82,35 @@ export function FileActionBar({
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             aria-label="Search files"
-            className="h-11 w-full rounded-full bg-[color-mix(in_srgb,var(--color-background-muted)_88%,black)] pl-10 pr-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:bg-[color-mix(in_srgb,var(--color-background-muted)_70%,black)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            className="h-12 w-full rounded-full bg-[color-mix(in_srgb,var(--color-background-muted)_88%,black)] pl-10 pr-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:bg-[color-mix(in_srgb,var(--color-background-muted)_70%,black)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           />
         </div>
 
-        <Selector
+        <GlassSelect
           label="Sort by"
-          isLabelHidden
+          className="[&>label]:sr-only"
           value={sortField}
-          onChange={(v) => onSetSortField(v as FileSortField)}
+          onValueChange={(v) => { if (v) onSetSortField(v as FileSortField) }}
           options={SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
         />
-        <Selector
+        <GlassSelect
           label="Direction"
-          isLabelHidden
+          className="[&>label]:sr-only"
           value={sortDirection}
-          onChange={(v) => onSetSortDirection(v as FileSortDirection)}
+          onValueChange={(v) => { if (v) onSetSortDirection(v as FileSortDirection) }}
           options={(Object.keys(DIRECTION_LABEL) as FileSortDirection[]).map((d) => ({
             value: d,
             label: DIRECTION_LABEL[d],
           }))}
         />
 
-        <div className="flex h-11 items-center rounded-full bg-[var(--color-background-muted)] px-4">
+        <div className="flex h-12 items-center rounded-full bg-[var(--color-background-muted)] px-4">
           <Switch
             label="Hidden"
-            labelPosition="start"
-            value={showHidden}
+            labelSide="left"
+            checked={showHidden}
             onChange={onToggleHidden}
+            color={GLASS_ACCENT}
           />
         </div>
 

@@ -19,6 +19,7 @@ interface PackageRowProps {
     isSystemApp?: boolean
   }
   details?: { totalSizeBytes?: number; versionName?: string }
+  isSelected?: boolean
   loadDetails: (name: string) => void
   onToggleSelect: (name: string) => void
 }
@@ -26,6 +27,7 @@ interface PackageRowProps {
 export function PackageRow({
   pkg,
   details,
+  isSelected,
   loadDetails,
   onToggleSelect,
 }: PackageRowProps) {
@@ -38,8 +40,18 @@ export function PackageRow({
 
   return (
     <div
-      className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-4 pl-6"
+      role="button"
+      tabIndex={0}
+      aria-pressed={isSelected ?? false}
+      aria-label={pkg.packageName}
+      className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-4 pl-6 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
       onClick={() => onToggleSelect(pkg.packageName)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onToggleSelect(pkg.packageName)
+        }
+      }}
     >
       <div className="min-w-0 flex-1">
         <p className="truncate text-[17px] font-semibold leading-tight tracking-tight text-[var(--color-text-primary)]">
@@ -56,8 +68,8 @@ export function PackageRow({
             className={cn(
               'inline-flex items-center rounded-full px-2.5 py-0.5 text-[14px] font-semibold',
               pkg.isEnabled
-                ? 'bg-[color-mix(in_srgb,var(--color-success)_15%,transparent)] text-[var(--color-success)]'
-                : 'bg-[color-mix(in_srgb,var(--color-warning)_15%,transparent)] text-[var(--color-warning)]',
+                ? 'bg-[color-mix(in_srgb,var(--color-success)_15%,transparent)] text-[var(--color-text-success)]'
+                : 'bg-[color-mix(in_srgb,var(--color-warning)_15%,transparent)] text-[var(--color-text-warning)]',
             )}
           >
             {pkg.isEnabled ? 'Enabled' : 'Disabled'}

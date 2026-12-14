@@ -22,20 +22,44 @@ func TestLoadWindowState_EmptyDir(t *testing.T) {
 }
 
 func TestSaveAndLoadWindowState_RoundTrip(t *testing.T) {
-	cases := []string{
-		WindowStateMaximised,
-		WindowStateNormal,
-		WindowStateFullscreen,
+	// Only "normal" is a supported state since v3.5.0; legacy values are
+	// normalized to windowed on both save and load.
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{WindowStateNormal, WindowStateNormal},
+		{WindowStateMaximised, WindowStateNormal},
+		{WindowStateFullscreen, WindowStateNormal},
 	}
-	for _, state := range cases {
-		t.Run(state, func(t *testing.T) {
+	for _, tc := range cases {
+		t.Run(tc.in, func(t *testing.T) {
 			dataDir := t.TempDir()
-			if err := SaveWindowState(dataDir, state); err != nil {
+			if err := SaveWindowState(dataDir, tc.in); err != nil {
 				t.Fatalf("SaveWindowState: %v", err)
 			}
 			got := LoadWindowState(dataDir)
-			if got != state {
-				t.Fatalf("round-trip mismatch: got %q want %q", got, state)
+			if got != tc.want {
+				t.Fatalf("round-trip mismatch: got %q want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// A machine that persisted fullscreen/maximised before v3.5.0 (window.json
+// still holds the old value) must start windowed, with its title bar back.
+func TestLoadWindowState_LegacyValuesNormalizeToWindowed(t *testing.T) {
+	for _, legacy := range []string{WindowStateFullscreen, WindowStateMaximised} {
+		t.Run(legacy, func(t *testing.T) {
+			dataDir := t.TempDir()
+			path := filepath.Join(dataDir, WindowStateFileName)
+			payload := []byte("{\"state\": \"" + legacy + "\"}\n")
+			if err := os.WriteFile(path, payload, 0o600); err != nil {
+				t.Fatalf("WriteFile: %v", err)
+			}
+			got := LoadWindowState(dataDir)
+			if got != WindowStateNormal {
+				t.Fatalf("legacy %q should normalize to windowed: got %q", legacy, got)
 			}
 		})
 	}
@@ -73,9 +97,9 @@ func TestLoadWindowState_RecoversFromCorruptFile(t *testing.T) {
 
 func TestNormalizeWindowState(t *testing.T) {
 	cases := map[string]string{
-		WindowStateMaximised:  WindowStateMaximised,
 		WindowStateNormal:     WindowStateNormal,
-		WindowStateFullscreen: WindowStateFullscreen,
+		WindowStateMaximised:  WindowStateNormal,
+		WindowStateFullscreen: WindowStateNormal,
 		"":                    DefaultWindowState,
 		"bogus":               DefaultWindowState,
 	}

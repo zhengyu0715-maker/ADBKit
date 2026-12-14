@@ -1,56 +1,34 @@
 import type { ReactNode } from 'react'
-import type { ShowToastFn, ToastOptions } from '@astryxdesign/core/Toast'
+import { toast as glassToast } from '@/components/liquid-glass/glass-toast'
 
-export interface ToastContent {
-  title: ReactNode
-  description?: ReactNode
-  tone?: 'success' | 'error' | 'warning' | 'info' | 'loading'
-}
-
-let show: ShowToastFn | null = null
-const pending: ToastOptions[] = []
-let seq = 0
-
-// Registers the Astryx show function once so services and hooks can keep the
-// sonner-shaped call API without calling a hook outside components.
-export function registerToastShow(showToast: ShowToastFn) {
-  show = showToast
-  pending.splice(0).forEach((options) => showToast(options))
-}
-
-export function unregisterToastShow() {
-  show = null
-}
-
-function emit(content: ToastContent, type: 'info' | 'error', extra: Partial<ToastOptions> = {}) {
-  const options: ToastOptions = { body: content as unknown as ToastOptions['body'], type, ...extra }
-  if (show) show(options)
-  else pending.push(options)
-}
+// Sonner-shaped call API for services and hooks, backed by the liquid-glass
+// toaster. The glass `toast()` is module-level, so no show-function
+// registration is needed: calls made before <GlassToaster /> mounts are
+// queued by the toaster itself and rendered once it is placed.
 
 export const toast = {
   success(title: ReactNode, meta?: { description?: ReactNode; duration?: number }) {
-    emit({ title, description: meta?.description, tone: 'success' }, 'info', {
-      isAutoHide: true,
-      autoHideDuration: meta?.duration ?? 5000,
+    glassToast.success(title, {
+      description: meta?.description,
+      duration: meta?.duration ?? 5000,
     })
   },
   error(title: ReactNode, meta?: { description?: ReactNode; duration?: number }) {
-    emit({ title, description: meta?.description, tone: 'error' }, 'error', {
-      isAutoHide: true,
-      autoHideDuration: meta?.duration ?? 6000,
+    glassToast.error(title, {
+      description: meta?.description,
+      duration: meta?.duration ?? 6000,
     })
   },
   info(title: ReactNode, meta?: { description?: ReactNode; duration?: number }) {
-    emit({ title, description: meta?.description, tone: 'info' }, 'info', {
-      isAutoHide: true,
-      autoHideDuration: meta?.duration ?? 5000,
+    glassToast.info(title, {
+      description: meta?.description,
+      duration: meta?.duration ?? 5000,
     })
   },
   warning(title: ReactNode, meta?: { description?: ReactNode; duration?: number }) {
-    emit({ title, description: meta?.description, tone: 'warning' }, 'info', {
-      isAutoHide: true,
-      autoHideDuration: meta?.duration ?? 5000,
+    glassToast.warning(title, {
+      description: meta?.description,
+      duration: meta?.duration ?? 5000,
     })
   },
   message(title: ReactNode, meta?: { description?: ReactNode; duration?: number }) {
@@ -64,25 +42,16 @@ export const toast = {
       error: ReactNode | ((err: ReactNode) => unknown)
     },
   ): Promise<T> {
-    const uniqueID = `toast-promise-${++seq}`
-    emit({ title: meta.loading, tone: 'loading' }, 'info', { isAutoHide: false, uniqueID })
-    return promise.then(
-      (data) => {
-        emit(
-          { title: typeof meta.success === 'function' ? (meta.success as (d: T) => ReactNode)(data) : meta.success, tone: 'success' },
-          'info',
-          { uniqueID, collisionBehavior: 'overwrite', isAutoHide: true, autoHideDuration: 5000 },
-        )
-        return data
-      },
-      (err) => {
-        emit(
-          { title: typeof meta.error === 'function' ? (meta.error as (e: unknown) => ReactNode)(err) : meta.error, tone: 'error' },
-          'error',
-          { uniqueID, collisionBehavior: 'overwrite', isAutoHide: true, autoHideDuration: 6000 },
-        )
-        throw err
-      },
-    )
+    const toMessage = <V,>(value: ReactNode | ((v: V) => unknown), v: V): ReactNode =>
+      typeof value === 'function' ? (value as (v: V) => ReactNode)(v) : value
+    // The glass toaster turns the loading toast into the success/error
+    // toast on the same id; the original promise is returned untouched so
+    // callers still observe its settlement.
+    glassToast.promise(promise, {
+      loading: meta.loading,
+      success: (data: T) => toMessage(meta.success, data),
+      error: (err: unknown) => toMessage(meta.error, err as ReactNode),
+    })
+    return promise
   },
 }

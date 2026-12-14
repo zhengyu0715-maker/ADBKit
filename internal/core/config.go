@@ -39,6 +39,19 @@ type AppConfig struct {
 	// BatTabs holds the imported .bat command sets, one tab per import
 	// batch (e.g. one tab per phone model).
 	BatTabs []BatTab `json:"bat_tabs"`
+
+	// FloatSelection is the floating window's saved selection: one tab
+	// plus the ticked command paths inside it. An empty TabID means the
+	// user has not picked anything yet, and the float window must not
+	// open until they do.
+	FloatSelection FloatSelection `json:"float_selection"`
+}
+
+// FloatSelection is one saved floating-window pick: a tab plus the
+// ticked .bat paths inside it.
+type FloatSelection struct {
+	TabID string   `json:"tab_id"`
+	Paths []string `json:"paths"`
 }
 
 // BatTab is one imported set of .bat command files. Only file paths are
@@ -60,8 +73,9 @@ type WirelessHistoryEntry struct {
 }
 
 const (
-	ThemeDark  = "dark"
-	ThemeLight = "light"
+	ThemeDark   = "dark"
+	ThemeLight  = "light"
+	ThemeSystem = "system"
 
 	LanguageEN = "en"
 	LanguageZH = "zh"
