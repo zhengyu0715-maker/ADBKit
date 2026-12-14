@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { IconArrowLeft, IconCheck } from '@tabler/icons-react'
-import { Checkbox } from '@/components/liquid-glass/controls/Checkbox'
 import {
   GlassDialog,
   GlassDialogClose,
@@ -8,11 +7,10 @@ import {
   GlassDialogDescription,
   GlassDialogTitle,
 } from '@/components/liquid-glass/glass-dialog'
-import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import { useT } from '@/lib/i18n'
-import { GLASS_ACCENT, DIALOG_WIDE_CLASS } from '@/lib/glass'
+import { DIALOG_WIDE_CLASS } from '@/lib/glass'
 import type { FloatSelectionView } from '@/services/floatWindowService'
 import type { BatTabView } from '@/lib/types'
 
@@ -110,7 +108,10 @@ function PickerBody({
         {step === 'tabs' ? t('float.pickerPickTabHint') : selectedTab?.name}
       </GlassDialogDescription>
 
-      <div className="max-h-[50vh] min-h-0 space-y-4 overflow-y-auto">
+      {/* px-3/-mx-3: the glass checkbox canvas overhangs its box by
+          ~9px; without horizontal room the scroll container clips its
+          left edge (2026-12-14). Negative margin keeps alignment. */}
+      <div className="-mx-3 max-h-[50vh] min-h-0 space-y-4 overflow-y-auto px-3">
         {step === 'tabs' ? (
           tabs.length === 0 ? (
             <Text type="body" color="secondary">
@@ -155,16 +156,39 @@ function PickerBody({
                 <Text type="body" color="secondary">
                   {group.name}
                 </Text>
-                {group.entries.map((entry) => (
-                  <Checkbox
-                    key={entry.path}
-                    checked={ticked.includes(entry.path)}
-                    onChange={(checked) => toggleTick(entry.path, checked)}
-                    label={entry.name}
-                    color={GLASS_ACCENT}
-                    disabled={entry.commandCount === 0}
-                  />
-                ))}
+                {group.entries.map((entry) => {
+                  const checked = ticked.includes(entry.path)
+                  const disabled = entry.commandCount === 0
+                  return (
+                    // Plain flat checkbox row (2026-12-14): the glass
+                    // cap checkbox looked bad here; this matches the
+                    // app's plain controls. Whole row toggles.
+                    <button
+                      key={entry.path}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={checked}
+                      aria-label={entry.name}
+                      disabled={disabled}
+                      onClick={() => toggleTick(entry.path, !checked)}
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 text-left outline-none transition-colors hover:bg-[var(--color-surface-inset)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <span
+                        aria-hidden
+                        className={
+                          checked
+                            ? 'flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)]'
+                            : 'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[var(--color-border)] bg-[var(--color-background-card)]'
+                        }
+                      >
+                        {checked && <IconCheck size={14} stroke={3} />}
+                      </span>
+                      <span className="min-w-0 truncate text-[14px] font-medium text-[var(--color-text-primary)]">
+                        {entry.name}
+                      </span>
+                    </button>
+                  )
+                })}
               </VStack>
             ))}
           </>
@@ -176,19 +200,20 @@ function PickerBody({
           {t('common.cancel')}
         </GlassDialogClose>
         {step === 'entries' && (
-          <GlassButton
-            material="tinted"
-            size="lg"
-            icon={<IconCheck size={16} stroke={1.75} />}
-            iconPosition="start"
+          // Plain solid pill, not a glass button: the tinted glass
+          // canvas rendered statically irregular in this dialog
+          // (2026-12-14, user photo), while the plain Cancel beside
+          // it was clean. Same height and accent colour.
+          <button
+            type="button"
             disabled={ticked.length === 0}
-            aria-disabled={ticked.length === 0 || undefined}
             aria-busy={saving}
             onClick={handleSave}
-            className="bg-[var(--color-accent)] text-[var(--color-on-accent)]"
+            className="inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-6 text-[15px] font-semibold whitespace-nowrap text-[var(--color-on-accent)] outline-none transition-opacity select-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
           >
+            <IconCheck size={16} stroke={1.75} />
             {t('common.save')}
-          </GlassButton>
+          </button>
         )}
       </div>
     </>

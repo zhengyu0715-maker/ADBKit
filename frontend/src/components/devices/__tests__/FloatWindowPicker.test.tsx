@@ -50,12 +50,9 @@ describe('FloatWindowPicker', () => {
     fireEvent.click(screen.getByRole('button', { name: /Phone A/ }))
 
     expect(screen.getByText('Pick commands')).toBeInTheDocument()
-    // Astryx Button renders a disabled state as aria-disabled, not the
-    // disabled attribute (this jest-dom version only counts disabled).
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    // Save is a plain button (2026-12-14): disabled attribute, not
+    // aria-disabled.
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
 
     fireEvent.click(screen.getByLabelText('Reboot'))
     fireEvent.click(screen.getByLabelText('Wipe'))

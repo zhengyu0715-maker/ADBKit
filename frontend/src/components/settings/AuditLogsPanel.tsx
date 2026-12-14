@@ -270,13 +270,16 @@ export function AuditLogsPanel() {
         <p className="mb-3 text-[14px] font-semibold text-[var(--color-text-error)]">{error}</p>
       )}
 
-      <div className="m3-inset flex flex-wrap items-center gap-3 p-3">
+      {/* items-end: the labelled selects are taller than the search
+          input; bottom alignment lines their boxes up (2026-12-14,
+          same fix as the Files toolbar). */}
+      <div className="m3-inset flex flex-wrap items-end gap-3 p-3">
         <input
           placeholder="Search logs"
           aria-label="Search logs"
           value={auditLogFilters.text}
           onChange={(event) => setAuditLogFilters({ text: event.target.value })}
-          className="h-11 min-w-[220px] flex-1 rounded-full bg-[var(--color-background-card)] px-4 font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
+          className="h-12 min-w-[220px] flex-1 rounded-full bg-[var(--color-background-card)] px-4 font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
         />
         <GlassSelect
           label="Outcome"

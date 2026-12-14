@@ -130,6 +130,7 @@ export function PreferencesPanel({
         <PrefRow label={t('settings.defaultTerminalMode')} description={t('settings.defaultTerminalModeDesc')}>
           <GlassSelect
             label={t('settings.defaultTerminalMode')}
+            className="[&>label]:sr-only"
             value={preferences.default_terminal_mode || 'adb-shell'}
             onValueChange={(v) => onApply({ default_terminal_mode: v ?? 'adb-shell' })}
             options={TERMINAL_MODES}

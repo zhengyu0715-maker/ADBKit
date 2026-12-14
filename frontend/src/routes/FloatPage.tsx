@@ -135,7 +135,10 @@ export function FloatPage() {
 
   return (
     <div
-      className="flex min-h-screen bg-transparent p-3 text-[var(--color-text-primary)]"
+      // No inset: the panel fills the window, so no transparent ring
+      // floats around it (2026-12-14). Only the panel's rounded
+      // corners stay transparent.
+      className="flex h-screen overflow-hidden bg-transparent text-[var(--color-text-primary)]"
       // The whole panel drags the frameless window: the drag region used
       // to be only the thin header strip, so grabbing the window body
       // (most of the surface) did nothing and it felt undraggable.
@@ -147,7 +150,19 @@ export function FloatPage() {
           glass is correct here; clear material at the card's default
           heavy tint keeps text legible over any desktop. Reduce
           Transparency / forced-colors fall back via index.css. */}
-      <GlassCard className="flex w-full flex-col gap-3 p-3">
+      {/* Heavier tint + rim line (2026-12-14): over a white page the
+          panel must still read as a floating window, and the backdrop
+          showing through was too strong. Internal scroll hides its
+          scrollbar; the window itself never scrolls. */}
+      <GlassCard
+        tint={0.96}
+        optics={{
+          borderAlpha: 0.22,
+          outlineAlpha: 0.3,
+          dark: { borderAlpha: 0.45, outlineAlpha: 0.3 },
+        }}
+        className="flex h-full w-full flex-col gap-3 overflow-y-auto p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         <div className="flex items-center gap-2 px-1">
           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
             {tabName || t('float.title')}

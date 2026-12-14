@@ -243,7 +243,14 @@ func main() {
 		AlwaysOnTop:    true,
 		BackgroundType: application.BackgroundTypeTransparent,
 		Hidden:         true,
-		URL:            "/#/float",
+		// No Aero shadow/border: Windows draws it on the rectangular
+		// window bounds, which floated detached around the rounded,
+		// inset glass panel (2026-12-14). The panel carries its own
+		// shadow.
+		Windows: application.WindowsWindow{
+			DisableFramelessWindowDecorations: true,
+		},
+		URL: "/#/float",
 	})
 	// The float window is closed only by program exit: an OS close request
 	// (Alt+F4, taskbar) hides it instead. The hook runs before the

@@ -464,7 +464,7 @@ export function DeviceInspector({ snapshot, monitorError, onRename }: DeviceInsp
             pair gives the glass hover deformation room inside the clip
             boundary without moving the layout (2026-12-12: deformation
             was cut off top and bottom). */}
-        <div className="-my-3 overflow-x-auto overflow-y-hidden py-3 [scrollbar-width:none]">
+        <div className="-mx-3 -my-3 overflow-x-auto overflow-y-hidden px-3 py-3 [scrollbar-width:none]">
           <div className="flex w-full min-w-max gap-2">
             <GlassButton tint={GLASS_REGULAR_TINT} size="md" icon={<IconPower size={16} stroke={1.75} />} iconPosition="start" disabled={busy || powerBusy} aria-busy={powerBusy} onClick={handlePowerToggle} className="flex-1">
               {t('devices.powerToggle')}
