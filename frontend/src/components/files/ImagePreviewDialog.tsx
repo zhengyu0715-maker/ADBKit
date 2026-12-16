@@ -4,6 +4,7 @@ import { IconChevronLeft, IconChevronRight, IconPhoto, IconX } from '@tabler/ico
 import type { FileEntry } from '@/lib/types'
 import { readImagePreview } from '@/services/fileService'
 import { loadThumbnail } from '@/lib/thumbnailLoader'
+import { useT } from '@/lib/i18n'
 
 interface ImagePreviewDialogProps {
   /** Previewable images in the current directory, in list order. */
@@ -19,6 +20,7 @@ interface ImagePreviewDialogProps {
 // past natural size, Esc/arrows keyboard, explicit close button, neutral
 // backdrop for transparent PNGs, loading placeholder and icon fallback.
 export function ImagePreviewDialog({ images, index, onIndexChange, onClose }: ImagePreviewDialogProps) {
+  const tr = useT()
   const file = images[index]
   const [url, setUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -73,7 +75,7 @@ export function ImagePreviewDialog({ images, index, onIndexChange, onClose }: Im
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Preview ${file.name}`}
+      aria-label={tr('files.previewFile', { name: file.name })}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6"
       onClick={onClose}
     >
@@ -90,7 +92,7 @@ export function ImagePreviewDialog({ images, index, onIndexChange, onClose }: Im
           </span>
           <button
             type="button"
-            aria-label="Close preview"
+            aria-label={tr('files.closePreview')}
             onClick={onClose}
             className="flex size-9 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           >
@@ -102,7 +104,7 @@ export function ImagePreviewDialog({ images, index, onIndexChange, onClose }: Im
           {failed ? (
             <div className="flex max-w-lg flex-col items-center gap-2 px-6 py-16 text-center text-[var(--color-text-secondary)]">
               <IconPhoto size={40} stroke={1.5} />
-              <p className="text-[14px]">Could not load this image</p>
+              <p className="text-[14px]">{tr('files.couldNotLoadImage')}</p>
               {failed && <p className="text-[12px] break-words">{failed}</p>}
             </div>
           ) : url ? (
@@ -113,7 +115,7 @@ export function ImagePreviewDialog({ images, index, onIndexChange, onClose }: Im
               style={{ maxWidth: 'min(100%, max-content)' }}
             />
           ) : (
-            <div className="flex items-center justify-center py-16" aria-label="Loading preview">
+            <div className="flex items-center justify-center py-16" aria-label={tr('files.loadingPreview')}>
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary motion-reduce:animate-none" />
             </div>
           )}
@@ -122,7 +124,7 @@ export function ImagePreviewDialog({ images, index, onIndexChange, onClose }: Im
             <>
               <button
                 type="button"
-                aria-label="Previous image"
+                aria-label={tr('files.previousImage')}
                 onClick={() => step(-1)}
                 className="absolute left-3 flex size-10 items-center justify-center rounded-full bg-[var(--color-background-card)]/90 text-[var(--color-text-primary)] shadow transition-colors hover:bg-[var(--color-background-card)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               >
@@ -130,7 +132,7 @@ export function ImagePreviewDialog({ images, index, onIndexChange, onClose }: Im
               </button>
               <button
                 type="button"
-                aria-label="Next image"
+                aria-label={tr('files.nextImage')}
                 onClick={() => step(1)}
                 className="absolute right-3 flex size-10 items-center justify-center rounded-full bg-[var(--color-background-card)]/90 text-[var(--color-text-primary)] shadow transition-colors hover:bg-[var(--color-background-card)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               >

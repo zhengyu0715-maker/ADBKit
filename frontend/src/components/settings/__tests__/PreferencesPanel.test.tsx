@@ -87,7 +87,7 @@ describe('PreferencesPanel (v3.5.0: no window row, theme switcher moved in)', ()
 
   it('keeps the language segmented control untouched', () => {
     renderPanel({ language: 'zh' })
-    expect(screen.getByText('中文（部分）')).toBeInTheDocument()
+    expect(screen.getByText('中文')).toBeInTheDocument()
     expect(screen.getByText('English')).toBeInTheDocument()
   })
 

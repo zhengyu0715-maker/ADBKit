@@ -10,8 +10,10 @@ import { DeviceStage } from '@/components/dashboard/DeviceStage'
 import { NoDeviceState } from '@/components/apps/EmptyStates'
 import { toast } from '@/lib/toast'
 import { GLASS_REGULAR_TINT } from '@/lib/glass'
+import { useT } from '@/lib/i18n'
 
 export default function DashboardPage() {
+  const tr = useT()
   const {
     devices,
     activeSerial,
@@ -27,10 +29,10 @@ export default function DashboardPage() {
     if (!activeSerial) return
     try {
       const message = await rebootDevice(activeSerial, mode)
-      toast.success('Reboot command sent', { description: `Mode: ${mode}. ${message}` })
+      toast.success(tr('dashboard.rebootSent'), { description: tr('dashboard.rebootModeDesc', { mode, message }) })
       setTimeout(() => refreshDevices(), 3000)
     } catch (e) {
-      toast.error('Reboot command failed', {
+      toast.error(tr('dashboard.rebootFailed'), {
         description: e instanceof Error ? e.message : String(e),
       })
     }
@@ -63,14 +65,14 @@ export default function DashboardPage() {
       >
         <motion.div variants={item}>
           <Heading level={1} type="display-1" weight="semibold" maxLines={1}>
-            Dashboard
+            {tr('nav.dashboard')}
           </Heading>
         </motion.div>
         <motion.div variants={item} className="min-h-0 flex-1">
           <NoDeviceState
             onRefresh={refreshDevices}
             refreshing={refreshing}
-            description="Connect an Android device over USB with debugging enabled, or open Devices to connect wirelessly"
+            description={tr('dashboard.noDeviceDesc')}
           />
         </motion.div>
       </motion.div>
@@ -88,15 +90,15 @@ export default function DashboardPage() {
       <HStack gap={3} vAlign="center" wrap="wrap" className="dashboard-header">
         <div className="min-w-0 flex-1">
           <Heading level={1} type="display-1" weight="semibold" maxLines={1}>
-            Dashboard
+            {tr('nav.dashboard')}
           </Heading>
         </div>
         {devices.length > 0 && (
           isOnline
-            ? <Badge variant="success" label="Connected" className="px-3 py-2 !text-[16px]" />
+            ? <Badge variant="success" label={tr('dashboard.connected')} className="px-3 py-2 !text-[16px]" />
             : deviceInfo?.state === 'unauthorized'
-              ? <Badge variant="warning" label="Authorize" className="px-3 py-2 !text-[16px]" />
-              : <Badge variant="error" label="Offline" className="px-3 py-2 !text-[16px]" />
+              ? <Badge variant="warning" label={tr('dashboard.authorize')} className="px-3 py-2 !text-[16px]" />
+              : <Badge variant="error" label={tr('dashboard.offline')} className="px-3 py-2 !text-[16px]" />
         )}
         <GlassButton
           tint={GLASS_REGULAR_TINT}
@@ -107,7 +109,7 @@ export default function DashboardPage() {
           onClick={refreshDevices}
           
         >
-          Refresh
+          {tr('common.refresh')}
         </GlassButton>
       </HStack>
       </motion.div>

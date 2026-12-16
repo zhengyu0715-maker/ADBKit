@@ -8,6 +8,7 @@ import {
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import type { PackageDetails } from '@/lib/types'
 import { DIALOG_WIDE_CLASS } from '@/lib/glass'
+import { t, useT } from '@/lib/i18n'
 
 interface PackageDetailSheetProps {
   open: boolean
@@ -17,7 +18,7 @@ interface PackageDetailSheetProps {
 }
 
 function formatBytes(bytes: number): string {
-  if (bytes <= 0) return 'N/A'
+  if (bytes <= 0) return t('apps.notAvailable')
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -41,6 +42,7 @@ export function PackageDetailSheet({
   packageName,
   onFetchDetails,
 }: PackageDetailSheetProps) {
+  const tr = useT()
   const [details, setDetails] = useState<PackageDetails | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -69,7 +71,7 @@ export function PackageDetailSheet({
           <GlassDialogTitle className="break-all">{packageName}</GlassDialogTitle>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={tr('apps.close')}
             onClick={() => onOpenChange(false)}
             className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-text-secondary)] outline-none hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           >
@@ -87,17 +89,17 @@ export function PackageDetailSheet({
             </div>
           ) : details ? (
             <div className="divide-y divide-border/40">
-              <StatRow label="Version" value={details.versionName || 'N/A'} />
+              <StatRow label={tr('apps.version')} value={details.versionName || t('apps.notAvailable')} />
               {details.versionCode && (
-                <StatRow label="Version code" value={details.versionCode} />
+                <StatRow label={tr('apps.versionCode')} value={details.versionCode} />
               )}
-              <StatRow label="APK size" value={formatBytes(details.apkSizeBytes)} />
-              <StatRow label="Data size" value={formatBytes(details.dataSizeBytes)} />
-              <StatRow label="Total size" value={formatBytes(details.totalSizeBytes)} />
+              <StatRow label={tr('apps.apkSize')} value={formatBytes(details.apkSizeBytes)} />
+              <StatRow label={tr('apps.dataSize')} value={formatBytes(details.dataSizeBytes)} />
+              <StatRow label={tr('apps.totalSize')} value={formatBytes(details.totalSizeBytes)} />
             </div>
           ) : (
             <p className="py-4 text-[15px] text-[var(--color-text-secondary)]">
-              Failed to load package details.
+              {tr('apps.loadDetailsFailed')}
             </p>
           )}
         </div>

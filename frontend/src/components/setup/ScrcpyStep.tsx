@@ -20,25 +20,27 @@ import {
 } from '@/services/binaryService'
 import type { BinaryInfo } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { useT, type TranslationKey } from '@/lib/i18n'
 
 type RowState = 'ready' | 'missing' | 'downloading'
 
 function StatusPill({ state }: { state: RowState }) {
-  const map: Record<RowState, { classes: string; dot: string; label: string }> = {
+  const tr = useT()
+  const map: Record<RowState, { classes: string; dot: string; label: TranslationKey }> = {
     ready: {
       classes: 'text-success',
       dot: 'bg-success',
-      label: 'Ready',
+      label: 'setup.ready',
     },
     missing: {
       classes: 'text-muted-foreground',
       dot: 'bg-muted-foreground/40',
-      label: 'Missing',
+      label: 'setup.missing',
     },
     downloading: {
       classes: 'text-primary',
       dot: 'bg-primary-container',
-      label: 'Downloading',
+      label: 'setup.downloading',
     },
   }
   const entry = map[state]
@@ -50,7 +52,7 @@ function StatusPill({ state }: { state: RowState }) {
       )}
     >
       <span className={cn('h-2 w-2 rounded-full', entry.dot)} aria-hidden />
-      {entry.label}
+      {tr(entry.label)}
     </span>
   )
 }
@@ -99,6 +101,7 @@ function LoadingSkeleton() {
 }
 
 export function ScrcpyStep({ embedded = false, autoScan = true }: { embedded?: boolean; autoScan?: boolean }) {
+  const tr = useT()
   const { setupState, loading, error, setSetupState, setLoading, setError } =
     useSetupWizardStore()
   const { getState, download } = useBinaryDownload()
@@ -113,7 +116,7 @@ export function ScrcpyStep({ embedded = false, autoScan = true }: { embedded?: b
       setSetupState(state)
       setScanned(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Scan failed')
+      setError(e instanceof Error ? e.message : tr('setup.scanFailed'))
     } finally {
       setLoading(false)
     }
@@ -140,7 +143,7 @@ export function ScrcpyStep({ embedded = false, autoScan = true }: { embedded?: b
         setSetupState(state)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Selection failed')
+      setError(e instanceof Error ? e.message : tr('setup.selectionFailed'))
     }
   }
 
@@ -156,7 +159,7 @@ export function ScrcpyStep({ embedded = false, autoScan = true }: { embedded?: b
       const state = await getSetupState()
       setSetupState(state)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Selection failed')
+      setError(e instanceof Error ? e.message : tr('setup.selectionFailed'))
     }
   }
 
@@ -184,7 +187,7 @@ export function ScrcpyStep({ embedded = false, autoScan = true }: { embedded?: b
         </div>
         <div className="flex flex-col gap-0.5">
           <h2 className="text-[24px] font-semibold tracking-tight text-foreground">Scrcpy</h2>
-          <p className="text-[16px] text-muted-foreground">Screen mirroring and clipboard sync</p>
+          <p className="text-[16px] text-muted-foreground">{tr('setup.scrcpyDesc')}</p>
         </div>
       </div>
 
@@ -215,7 +218,7 @@ export function ScrcpyStep({ embedded = false, autoScan = true }: { embedded?: b
                 exit={{ opacity: 0 }}
                 transition={reduced ? { duration: 0 } : { duration: 0.2 }}
               >
-                <ProgressBar label="Downloading Scrcpy" isLabelHidden value={50} max={100} variant="accent" />
+                <ProgressBar label={tr('setup.downloadingLabel', { label: 'Scrcpy' })} isLabelHidden value={50} max={100} variant="accent" />
               </motion.div>
             )}
           </AnimatePresence>
@@ -253,7 +256,7 @@ export function ScrcpyStep({ embedded = false, autoScan = true }: { embedded?: b
                   onClick={handleDownloadScrcpy}
                   className="h-9 text-[14px]"
                   icon={<Download className="h-4 w-4" />}
-                  label="Download Scrcpy"
+                  label={tr('setup.downloadScrcpy')}
                 />
                 <Button
                   variant="ghost"
@@ -261,7 +264,7 @@ export function ScrcpyStep({ embedded = false, autoScan = true }: { embedded?: b
                   onClick={handleSelectFile}
                   className="h-9 text-[14px] text-muted-foreground hover:text-foreground"
                   icon={<FileSearch className="h-4 w-4" />}
-                  label="Link local file"
+                  label={tr('setup.linkLocalFile')}
                 />
               </motion.div>
             )}
@@ -282,7 +285,7 @@ export function ScrcpyStep({ embedded = false, autoScan = true }: { embedded?: b
                 className="flex items-start gap-2 rounded-lg border border-warning/35 bg-warning/10 px-3 py-2 text-[14px] text-warning"
               >
                 <AlertTriangle className="h-5 w-5 mt-0.5 shrink-0 text-warning" />
-                <span>Scrcpy is optional. Link an existing binary or download it now, or continue and set it up later — mirroring stays unavailable until then.</span>
+                <span>{tr('setup.scrcpyOptionalWarning')}</span>
               </motion.div>
             )}
           </AnimatePresence>

@@ -19,6 +19,7 @@ import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useDialogFocus } from '@/lib/useDialogFocus'
 import type { DeviceSummary } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 
 function DeviceRow({ device, nickname, isActive, onSelect }: {
   device: DeviceSummary
@@ -57,6 +58,7 @@ function DeviceRow({ device, nickname, isActive, onSelect }: {
 }
 
 export function DeviceManagerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const tr = useT()
   const reduced = useReducedMotion()
   const { devices, activeSerial, nicknames, loading, refreshing, refreshDevices, selectDevice } = useDevices()
   const [address, setAddress] = useState('')
@@ -77,7 +79,7 @@ export function DeviceManagerSheet({ open, onClose }: { open: boolean; onClose: 
 
   async function handleConnect() {
     if (!address.trim()) {
-      toast.error('Enter an IP address like 192.168.1.100:5555')
+      toast.error(tr('devices.enterIpAddress'))
       return
     }
     setConnecting(true)
@@ -87,7 +89,7 @@ export function DeviceManagerSheet({ open, onClose }: { open: boolean; onClose: 
       setAddress('')
       refreshDevices()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Connection failed')
+      toast.error(e instanceof Error ? e.message : tr('connection.toastConnectionFailed'))
     } finally {
       setConnecting(false)
     }
@@ -108,7 +110,7 @@ export function DeviceManagerSheet({ open, onClose }: { open: boolean; onClose: 
             ref={panelRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Device manager"
+            aria-label={tr('devices.deviceManagerAria')}
             className="m3-surface absolute inset-y-2 right-2 flex w-80 flex-col overflow-hidden rounded-2xl p-4 shadow-[var(--shadow-floating)]"
             initial={reduced ? { x: 0 } : { x: '110%' }}
             animate={{ x: 0 }}
@@ -117,13 +119,13 @@ export function DeviceManagerSheet({ open, onClose }: { open: boolean; onClose: 
           >
             <HStack gap={2} vAlign="center" className="pb-3">
               <div className="min-w-0 flex-1">
-                <Heading level={2} weight="semibold">Devices</Heading>
+                <Heading level={2} weight="semibold">{tr('nav.devices')}</Heading>
                 {devices.length > 0 && (
-                  <Text type="body" color="secondary" hasTabularNumbers>{onlineCount} of {devices.length} online</Text>
+                  <Text type="body" color="secondary" hasTabularNumbers>{tr('devices.onlineCount', { online: onlineCount, total: devices.length })}</Text>
                 )}
               </div>
-              <Button label="Refresh" icon={<IconRefresh size={16} stroke={1.75} />} variant="ghost" size="sm" isIconOnly tooltip="Refresh devices" isLoading={refreshing} onClick={refreshDevices} />
-              <Button label="Close" icon={<IconX size={16} stroke={1.75} />} variant="ghost" size="sm" isIconOnly tooltip="Close" onClick={onClose} />
+              <Button label={tr('common.refresh')} icon={<IconRefresh size={16} stroke={1.75} />} variant="ghost" size="sm" isIconOnly tooltip={tr('devices.refreshDevicesTooltip')} isLoading={refreshing} onClick={refreshDevices} />
+              <Button label={tr('common.close')} icon={<IconX size={16} stroke={1.75} />} variant="ghost" size="sm" isIconOnly tooltip={tr('common.close')} onClick={onClose} />
             </HStack>
 
             <div className="flex-1 overflow-y-auto">
@@ -134,8 +136,8 @@ export function DeviceManagerSheet({ open, onClose }: { open: boolean; onClose: 
                 </VStack>
               ) : devices.length === 0 ? (
                 <VStack gap={1} className="items-center px-2 py-10 text-center">
-                  <Text type="body" weight="medium">No devices</Text>
-                  <Text type="body" color="secondary">Connect over USB or pair wirelessly.</Text>
+                  <Text type="body" weight="medium">{tr('devices.noDevices')}</Text>
+                  <Text type="body" color="secondary">{tr('devices.connectUsbOrPair')}</Text>
                 </VStack>
               ) : (
                 <VStack gap={1}>
@@ -156,13 +158,13 @@ export function DeviceManagerSheet({ open, onClose }: { open: boolean; onClose: 
             </div>
 
             <VStack gap={2} className="m3-inset mt-2 p-3">
-              <Text type="body" weight="medium">Pair wireless</Text>
+              <Text type="body" weight="medium">{tr('devices.pairWireless')}</Text>
               <HStack gap={2}>
                 <div className="min-w-0 flex-1">
                   <GlassInput
                   material="tinted"
                   placeholder="192.168.1.100:5555"
-                  aria-label="Address"
+                  aria-label={tr('devices.addressAria')}
                   value={address}
                   onValueChange={setAddress}
                   onKeyDown={(e) => {
@@ -172,7 +174,7 @@ export function DeviceManagerSheet({ open, onClose }: { open: boolean; onClose: 
                   className="w-full border border-[var(--color-border)] bg-[var(--color-surface-inset)]"
                 />
                 </div>
-                <Button label="Pair" icon={connecting ? <IconLoader2 size={18} className="animate-spin" /> : <IconWifi size={18} stroke={1.75} />} variant="primary" onClick={handleConnect} isDisabled={connecting} />
+                <Button label={tr('devices.pair')} icon={connecting ? <IconLoader2 size={18} className="animate-spin" /> : <IconWifi size={18} stroke={1.75} />} variant="primary" onClick={handleConnect} isDisabled={connecting} />
               </HStack>
             </VStack>
           </motion.aside>

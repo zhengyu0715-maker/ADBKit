@@ -12,6 +12,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { cn } from '@/lib/utils'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import type { PackageBatchAction } from '@/lib/types'
+import { useT, type TranslationKey } from '@/lib/i18n'
 
 interface BatchBarProps {
   count: number
@@ -28,14 +29,14 @@ interface BatchBarProps {
 const ACTIONS: Array<{
   busyKey: PackageBatchAction
   icon: typeof IconEye
-  label: string
+  labelKey: TranslationKey
   run: 'onEnable' | 'onDisable' | 'onForceStop' | 'onClearData' | 'onExportApk'
 }> = [
-  { busyKey: 'enable', icon: IconEye, label: 'Enable', run: 'onEnable' },
-  { busyKey: 'disable', icon: IconEyeOff, label: 'Disable', run: 'onDisable' },
-  { busyKey: 'force-stop', icon: IconSquare, label: 'Stop', run: 'onForceStop' },
-  { busyKey: 'clear-data', icon: IconEraser, label: 'Clear', run: 'onClearData' },
-  { busyKey: 'pull-apk', icon: IconDownload, label: 'Export', run: 'onExportApk' },
+  { busyKey: 'enable', icon: IconEye, labelKey: 'apps.enable', run: 'onEnable' },
+  { busyKey: 'disable', icon: IconEyeOff, labelKey: 'apps.disable', run: 'onDisable' },
+  { busyKey: 'force-stop', icon: IconSquare, labelKey: 'apps.stop', run: 'onForceStop' },
+  { busyKey: 'clear-data', icon: IconEraser, labelKey: 'apps.clear', run: 'onClearData' },
+  { busyKey: 'pull-apk', icon: IconDownload, labelKey: 'apps.export', run: 'onExportApk' },
 ]
 
 export function BatchBar({
@@ -49,6 +50,7 @@ export function BatchBar({
   onUninstall,
   onClear,
 }: BatchBarProps) {
+  const tr = useT()
   const reduced = useReducedMotion()
   const busy = busyAction !== null
 
@@ -66,13 +68,13 @@ export function BatchBar({
         >
           <div className="pointer-events-auto flex items-center gap-3 rounded-3xl border border-border/40 bg-card py-3 pl-7 pr-3">
             <span className="shrink-0 text-m font-bold tracking-tight text-[var(--color-text-primary)]">
-              {count} selected
+              {tr('apps.selectedCount', { count })}
             </span>
 
             <div className="h-6 w-px shrink-0 bg-border/50" />
 
             <div className="flex items-center gap-0.5">
-              {ACTIONS.map(({ busyKey, icon: Icon, label, run }) => (
+              {ACTIONS.map(({ busyKey, icon: Icon, labelKey, run }) => (
                 <Button
                   key={busyKey}
                   size="md"
@@ -81,7 +83,7 @@ export function BatchBar({
                   onClick={handlers[run]}
                   className="h-11 gap-2 rounded-full px-4 text-[18px] font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   icon={<Icon size={18} stroke={1.75} />}
-                  label={label}
+                  label={tr(labelKey)}
                 />
               ))}
             </div>
@@ -95,12 +97,12 @@ export function BatchBar({
               onClick={onUninstall}
               className="h-10 gap-2 rounded-full bg-[var(--color-error)] px-6 text-[14px] font-bold text-[var(--color-on-error)] hover:bg-[color-mix(in_srgb,var(--color-error)_90%,black)] active:scale-95"
               icon={<IconTrash size={18} stroke={1.75} />}
-              label="Uninstall"
+              label={tr('apps.uninstall')}
             />
 
             <button
               type="button"
-              aria-label="Clear selection"
+              aria-label={tr('apps.clearSelection')}
               onClick={onClear}
               disabled={busy}
               className={cn(

@@ -1,11 +1,12 @@
 import type { FileEntry } from '@/lib/types'
 import { toast } from '@/lib/toast'
+import { t } from '@/lib/i18n'
 
 export async function copyFullPath(file: FileEntry): Promise<void> {
   try {
     await navigator.clipboard.writeText(file.path)
-    toast.success('Full path copied', { description: file.path })
+    toast.success(t('files.toastPathCopied'), { description: file.path })
   } catch {
-    toast.error('Could not copy path', { description: file.path })
+    toast.error(t('files.toastPathCopyFailed'), { description: file.path })
   }
 }

@@ -5,13 +5,14 @@ import {
 import { ConfirmOverlay } from '@/components/flasher/cards/RomFlashCard'
 import { useFlasher } from '@/hooks/useFlasher'
 import { cn } from '@/lib/utils'
+import { t, useT } from '@/lib/i18n'
 
 function timeAgo(timestamp: number | null): string {
   if (!timestamp) return ''
   const seconds = Math.floor((Date.now() - timestamp) / 1000)
-  if (seconds < 5) return 'just now'
-  if (seconds < 60) return `${seconds}s ago`
-  return `${Math.floor(seconds / 60)}m ago`
+  if (seconds < 5) return t('dashboard.justNow')
+  if (seconds < 60) return t('flasher.secondsAgo', { seconds })
+  return t('dashboard.minutesAgo', { m: Math.floor(seconds / 60) })
 }
 
 const MODE_STYLES: Record<string, { dot: string; text: string }> = {
@@ -21,6 +22,7 @@ const MODE_STYLES: Record<string, { dot: string; text: string }> = {
 }
 
 export function FlasherHeader() {
+  const tr = useT()
   const {
     fastbootDevices,
     activeFastbootSerial,
@@ -52,21 +54,21 @@ export function FlasherHeader() {
           <p className="flex items-center gap-2.5">
             <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', modeStyle.dot)} />
             <span className="truncate text-[18px] font-bold text-[var(--color-text-primary)]">
-              {hasDevice && activeFastbootSerial ? activeFastbootSerial : 'No device'}
+              {hasDevice && activeFastbootSerial ? activeFastbootSerial : tr('nav.noDevice')}
             </span>
           </p>
           <p className={cn('mt-0.5 pl-5 text-[15px] font-bold', modeStyle.text)}>
-            {hasDevice ? deviceMode || 'connected' : 'disconnected'}
+            {hasDevice ? deviceMode || tr('flasher.connected') : tr('flasher.disconnected')}
           </p>
           {lastUpdatedAt && (
             <p className="pl-5 text-[14px] text-[var(--color-text-secondary)]">
-              Refreshed {timeAgo(lastUpdatedAt)}
+              {tr('flasher.refreshedAgo', { ago: timeAgo(lastUpdatedAt) })}
             </p>
           )}
         </div>
         <button
           type="button"
-          aria-label="Refresh fastboot devices"
+          aria-label={tr('flasher.refreshFastbootAria')}
           onClick={() => syncFastbootDevices(true)}
           disabled={refreshingDevices}
           className="flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
@@ -94,7 +96,7 @@ export function FlasherHeader() {
                   : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
               )}
             >
-              Slot {slot.toUpperCase()}
+              {tr('flasher.slot', { slot: slot.toUpperCase() })}
             </button>
           ))}
         </div>
@@ -102,9 +104,9 @@ export function FlasherHeader() {
 
       {slotDialogOpen && (
         <ConfirmOverlay
-          title="Switch Active Slot"
-          body={`Switch from slot ${currentSlot.toUpperCase()} to slot ${pendingSlot.toUpperCase()}? The device will boot from slot ${pendingSlot.toUpperCase()} on next restart.`}
-          confirmLabel={`Switch to Slot ${pendingSlot.toUpperCase()}`}
+          title={tr('flasher.switchSlotTitle')}
+          body={tr('flasher.switchSlotBody', { from: currentSlot.toUpperCase(), to: pendingSlot.toUpperCase() })}
+          confirmLabel={tr('flasher.switchToSlot', { slot: pendingSlot.toUpperCase() })}
           onConfirm={() => {
             applyActiveSlot(pendingSlot)
             setSlotDialogOpen(false)

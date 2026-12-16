@@ -121,8 +121,7 @@ export function PreferencesPanel({
               label={t('settings.language')}
             >
               <SegmentedControlItem value="en" label="English" />
-              {/* Honest label (audit #21): Chinese covers part of the UI. */}
-              <SegmentedControlItem value="zh" label="中文（部分）" />
+              <SegmentedControlItem value="zh" label="中文" />
             </SegmentedControl>
           </PrefRow>
         )}

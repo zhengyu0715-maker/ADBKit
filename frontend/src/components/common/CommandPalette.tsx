@@ -24,17 +24,19 @@ import { useSettings } from '@/hooks/useSettings'
 import { getDevices } from '@/services/deviceService'
 import { toast } from '@/lib/toast'
 import { useDialogFocus } from '@/lib/useDialogFocus'
+import { useT, type TranslationKey } from '@/lib/i18n'
 
-const routeCommands = [
-  { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/devices', label: 'Devices', icon: Smartphone },
-  { path: '/files', label: 'Files', icon: FolderOpen },
-  { path: '/terminal', label: 'Terminal', icon: Terminal },
-  { path: '/scrcpy', label: 'Scrcpy Hub', icon: MonitorPlay },
-  { path: '/settings', label: 'Settings', icon: Settings },
+const routeCommands: { path: string; label: TranslationKey; keyword: string; icon: typeof LayoutDashboard }[] = [
+  { path: '/', label: 'nav.dashboard', keyword: 'dashboard', icon: LayoutDashboard },
+  { path: '/devices', label: 'nav.devices', keyword: 'devices', icon: Smartphone },
+  { path: '/files', label: 'nav.files', keyword: 'files', icon: FolderOpen },
+  { path: '/terminal', label: 'nav.terminal', keyword: 'terminal', icon: Terminal },
+  { path: '/scrcpy', label: 'common.scrcpyHub', keyword: 'scrcpy hub', icon: MonitorPlay },
+  { path: '/settings', label: 'nav.settings', keyword: 'settings', icon: Settings },
 ]
 
 export function CommandPalette() {
+  const tr = useT()
   const { commandPaletteOpen, setCommandPaletteOpen, theme, setThemePreference } = useUIStore()
   const { setTheme: persistTheme } = useSettings()
   const navigate = useNavigate()
@@ -52,21 +54,21 @@ export function CommandPalette() {
       const nextDevices = await getDevices()
       useDeviceStore.getState().setDevices(nextDevices)
       useDeviceStore.getState().setLastUpdatedAt(Date.now())
-      toast.success(`Found ${nextDevices.length} device(s)`)
+      toast.success(tr('common.foundDevices', { count: nextDevices.length }))
     } catch {
-      toast.error('Failed to refresh devices')
+      toast.error(tr('common.failedRefreshDevices'))
     }
-  }, [setCommandPaletteOpen])
+  }, [setCommandPaletteOpen, tr])
 
   const handleScreenshot = useCallback(() => {
     setCommandPaletteOpen(false)
     const { activeSerial } = useDeviceStore.getState()
     if (!activeSerial) {
-      toast.error('No active device connected')
+      toast.error(tr('common.noActiveDevice'))
       return
     }
     navigate('/scrcpy')
-  }, [setCommandPaletteOpen, navigate])
+  }, [setCommandPaletteOpen, navigate, tr])
 
   // The same ten commands as before, as GlassSearch layers: six navigation
   // targets and four actions. Only the search field's presentation changed.
@@ -74,48 +76,48 @@ export function CommandPalette() {
     () => [
       {
         value: 'navigation',
-        label: 'Navigation',
+        label: tr('common.navigation'),
         icon: <LayoutDashboard />,
-        items: routeCommands.map(({ path, label, icon: Icon }) => ({
+        items: routeCommands.map(({ path, label, keyword, icon: Icon }) => ({
           value: path,
-          label,
+          label: tr(label),
           icon: <Icon />,
-          keywords: [label.toLowerCase()],
+          keywords: [keyword, tr(label).toLowerCase()],
         })),
       },
       {
         value: 'actions',
-        label: 'Actions',
+        label: tr('common.actions'),
         icon: <Bolt />,
         items: [
           {
             value: 'refresh-devices',
-            label: 'Refresh connected devices',
+            label: tr('common.refreshConnectedDevices'),
             icon: <RefreshCw />,
             keywords: ['refresh', 'reload', 'devices'],
           },
           {
             value: 'open-terminal',
-            label: 'Open terminal session',
+            label: tr('common.openTerminalSession'),
             icon: <Terminal />,
             keywords: ['terminal', 'shell'],
           },
           {
             value: 'screenshot',
-            label: 'Open Scrcpy Hub',
+            label: tr('common.openScrcpyHub'),
             icon: <Camera />,
             keywords: ['screenshot', 'capture', 'scrcpy'],
           },
           {
             value: 'toggle-theme',
-            label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+            label: tr(theme === 'dark' ? 'nav.switchToLight' : 'nav.switchToDark'),
             icon: theme === 'dark' ? <Sun /> : <Moon />,
             keywords: ['theme', 'dark', 'light', 'mode'],
           },
         ],
       },
     ],
-    [theme],
+    [theme, tr],
   )
 
   const handleAction = useCallback(
@@ -201,16 +203,16 @@ export function CommandPalette() {
   if (!commandPaletteOpen) return null
 
   return (
-    <div ref={containerRef} role="dialog" aria-modal="true" aria-label="Command palette" className="fixed inset-0 z-[100] flex items-start justify-center pt-[20vh]">
+    <div ref={containerRef} role="dialog" aria-modal="true" aria-label={tr('common.commandPaletteAria')} className="fixed inset-0 z-[100] flex items-start justify-center pt-[20vh]">
       <div
         className="fixed inset-0 bg-background/60 backdrop-blur-sm"
         onClick={() => setCommandPaletteOpen(false)}
       />
       <GlassSearch
         arrive
-        label="Search commands"
-        placeholder="Type a command or search..."
-        empty="No results found."
+        label={tr('common.searchCommands')}
+        placeholder={tr('common.commandPlaceholder')}
+        empty={tr('common.noResults')}
         layers={layers}
         onAction={handleAction}
         className="w-full max-w-md"

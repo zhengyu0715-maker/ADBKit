@@ -10,6 +10,7 @@ import { Step } from '@/components/flasher/shared/Step'
 import { useFlasher } from '@/hooks/useFlasher'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { cn } from '@/lib/utils'
+import { useT, type TranslationKey } from '@/lib/i18n'
 import {
   IconBolt,
   IconBox,
@@ -23,14 +24,15 @@ type TaskId = 'image' | 'rom' | 'sideload' | 'power' | 'wipe'
 
 const EASE: [number, number, number, number] = [0.2, 0.8, 0.2, 1]
 
-const TASKS: { id: TaskId; label: string; hint: string; needs: string; icon: typeof IconBolt }[] = [
-  { id: 'image', label: 'Flash Image', hint: 'Single .img to a partition', needs: 'Needs fastboot', icon: IconBolt },
-  { id: 'rom', label: 'Flash ROM', hint: 'Batch flash a folder', needs: 'Needs fastboot', icon: IconFolderSearch },
-  { id: 'sideload', label: 'Sideload', hint: 'ZIP via recovery', needs: 'Needs sideload mode', icon: IconBox },
-  { id: 'power', label: 'Power & Wake', hint: 'Wake, unlock, continue boot', needs: 'Needs a device', icon: IconPower },
+const TASKS: { id: TaskId; label: TranslationKey; hint: TranslationKey; needs: TranslationKey; icon: typeof IconBolt }[] = [
+  { id: 'image', label: 'flasher.taskFlashImage', hint: 'flasher.taskFlashImageHint', needs: 'flasher.needsFastboot', icon: IconBolt },
+  { id: 'rom', label: 'flasher.taskFlashRom', hint: 'flasher.taskFlashRomHint', needs: 'flasher.needsFastboot', icon: IconFolderSearch },
+  { id: 'sideload', label: 'flasher.taskSideload', hint: 'flasher.taskSideloadHint', needs: 'flasher.needsSideload', icon: IconBox },
+  { id: 'power', label: 'flasher.taskPowerWake', hint: 'flasher.taskPowerWakeHint', needs: 'flasher.needsDevice', icon: IconPower },
 ]
 
 export function FlasherBento() {
+  const tr = useT()
   const { deviceMode, refreshingDevices, syncFastbootDevices } = useFlasher()
   const reduced = useReducedMotion()
   const [task, setTask] = useState<TaskId>('image')
@@ -66,7 +68,7 @@ export function FlasherBento() {
       >
         <FlasherHeader />
         <div className="h-px shrink-0 bg-border/40" />
-        <nav aria-label="Flasher tasks" className="flex gap-1.5 overflow-x-auto lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-x-visible lg:overflow-y-auto">
+        <nav aria-label={tr('flasher.tasksAria')} className="flex gap-1.5 overflow-x-auto lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-x-visible lg:overflow-y-auto">
           {TASKS.map(({ id, label, hint, needs, icon: Icon }) => {
             const isActive = hasDevice && task === id
             const isAvailable = available(id)
@@ -93,10 +95,10 @@ export function FlasherBento() {
                 <Icon size={20} stroke={1.75} className={cn('relative z-10 shrink-0', isActive ? 'text-[var(--color-accent)]' : 'text-[var(--color-text-secondary)]')} />
                 <span className="relative z-10 min-w-0">
                   <span className={cn('block whitespace-nowrap text-[16px] font-semibold', isActive ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-secondary)]')}>
-                    {label}
+                    {tr(label)}
                   </span>
                   <span className="block whitespace-nowrap text-[14px] text-[var(--color-text-secondary)]">
-                    {isAvailable ? hint : needs}
+                    {tr(isAvailable ? hint : needs)}
                   </span>
                 </span>
               </button>
@@ -123,9 +125,9 @@ export function FlasherBento() {
             )}
             <IconTrash size={20} stroke={1.75} className="relative z-10 shrink-0 text-[var(--color-text-error)]" />
             <span className="relative z-10 min-w-0">
-              <span className="block whitespace-nowrap text-[16px] font-semibold text-[var(--color-text-error)]">Wipe Data</span>
+              <span className="block whitespace-nowrap text-[16px] font-semibold text-[var(--color-text-error)]">{tr('flasher.wipeData')}</span>
               <span className="block whitespace-nowrap text-[14px] text-[var(--color-text-secondary)]">
-                {available('wipe') ? 'Factory reset' : 'Needs fastboot'}
+                {tr(available('wipe') ? 'flasher.factoryReset' : 'flasher.needsFastboot')}
               </span>
             </span>
           </button>
@@ -156,32 +158,31 @@ export function FlasherBento() {
 }
 
 function ConnectGuide({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: () => void }) {
+  const tr = useT()
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="mb-8">
-        <h3 className="text-[26px] font-bold tracking-tight text-[var(--color-text-primary)]">Connect a device</h3>
+        <h3 className="text-[26px] font-bold tracking-tight text-[var(--color-text-primary)]">{tr('flasher.connectTitle')}</h3>
         <p className="mt-1 text-[16px] text-[var(--color-text-secondary)]">
-          The flasher works over fastboot or recovery sideload. Pick the mode you need:
+          {tr('flasher.connectDesc')}
         </p>
       </header>
 
       <div className="min-h-0 flex-1 space-y-7 overflow-y-auto scroll-pad">
-        <Step n={1} label="Fastboot: flash images, ROM folders, wipe">
+        <Step n={1} label={tr('flasher.connectFastbootStep')}>
           <p className="max-w-2xl text-[16px] leading-relaxed text-[var(--color-text-secondary)]">
-            Power the phone off, then hold <span className="font-semibold text-[var(--color-text-primary)]">Vol Down</span> while
-            plugging the USB cable (the common bootloader combo). The device lands in fastboot and the flash tasks become available.
+            {tr('flasher.connectFastbootBefore')} <span className="font-semibold text-[var(--color-text-primary)]">{tr('flasher.volDown')}</span> {tr('flasher.connectFastbootAfter')}
           </p>
         </Step>
-        <Step n={2} label="Sideload: install a ZIP from recovery">
+        <Step n={2} label={tr('flasher.connectSideloadStep')}>
           <p className="max-w-2xl text-[16px] leading-relaxed text-[var(--color-text-secondary)]">
-            Boot into recovery and choose <span className="font-semibold text-[var(--color-text-primary)]">Apply update from ADB</span>.
-            The device shows up in sideload mode and the Sideload task becomes available.
+            {tr('flasher.connectSideloadBefore')} <span className="font-semibold text-[var(--color-text-primary)]">{tr('flasher.applyUpdateFromAdb')}</span>{tr('flasher.connectSideloadAfter')}
           </p>
         </Step>
       </div>
 
       <footer className="mt-6 flex items-center justify-between gap-4 border-t border-border/40 pt-5">
-        <p className="text-[16px] text-[var(--color-text-secondary)]">Already connected? Rescan the bus.</p>
+        <p className="text-[16px] text-[var(--color-text-secondary)]">{tr('flasher.alreadyConnected')}</p>
         <button
           type="button"
           onClick={onRefresh}
@@ -189,7 +190,7 @@ function ConnectGuide({ refreshing, onRefresh }: { refreshing: boolean; onRefres
           className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-8 text-[16px] font-bold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
         >
           <IconRefresh size={18} stroke={1.75} className={refreshing ? 'animate-spin motion-reduce:animate-none' : undefined} />
-          {refreshing ? 'Scanning…' : 'Refresh Devices'}
+          {tr(refreshing ? 'flasher.scanning' : 'flasher.refreshDevices')}
         </button>
       </footer>
     </div>

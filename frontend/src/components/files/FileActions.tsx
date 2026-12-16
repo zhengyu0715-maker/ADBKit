@@ -14,6 +14,7 @@ import {
 } from '@tabler/icons-react'
 import type { FileEntry } from '@/lib/types'
 import { copyFullPath } from '@/lib/copyPath'
+import { useT } from '@/lib/i18n'
 
 interface FileActionsProps {
   file: FileEntry
@@ -46,6 +47,7 @@ export function FileActions({
   onDelete,
   onGetSize,
 }: FileActionsProps) {
+  const tr = useT()
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; right: number }>({ top: 0, right: 0 })
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -122,7 +124,7 @@ export function FileActions({
         ref={buttonRef}
         type="button"
         disabled={isBusy}
-        aria-label={`Actions for ${file.name}`}
+        aria-label={tr('files.actionsFor', { name: file.name })}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
@@ -135,7 +137,7 @@ export function FileActions({
           <div
             ref={menuRef}
             role="menu"
-            aria-label={`Actions for ${file.name}`}
+            aria-label={tr('files.actionsFor', { name: file.name })}
             style={{ top: pos.top, right: pos.right }}
             className="fixed z-50 min-w-56 rounded-3xl border border-border/60 bg-[var(--color-background-card)] p-1.5 shadow-2xl"
           >
@@ -144,18 +146,18 @@ export function FileActions({
                 {file.name}
               </p>
               <p className="mt-0.5 truncate text-[14px] tabular text-[var(--color-text-secondary)]">
-                {file.type === 'directory' ? 'Folder' : `${file.sizeHuman} · ${file.modifiedAt}`}
+                {file.type === 'directory' ? tr('files.folder') : `${file.sizeHuman} · ${file.modifiedAt}`}
               </p>
             </div>
-            {file.type === 'directory' && item('Open', <IconFolderOpen />, run(onOpen))}
-            {item('Export to PC', <IconDownload />, run(onPull))}
+            {file.type === 'directory' && item(tr('files.open'), <IconFolderOpen />, run(onOpen))}
+            {item(tr('files.exportToPc'), <IconDownload />, run(onPull))}
             {file.type === 'directory' && (
               <>
-                {item('Import files here', <IconCopy />, run(onPush))}
-                {item('Import folder here', <IconFolderUp />, run(onPushFolder))}
+                {item(tr('files.importFilesHere'), <IconCopy />, run(onPush))}
+                {item(tr('files.importFolderHere'), <IconFolderUp />, run(onPushFolder))}
                 {item(
                   <span className="flex w-full items-center gap-2">
-                    Get size
+                    {tr('files.getSize')}
                     <span className="ml-auto text-[14px] text-[var(--color-text-secondary)]">du</span>
                   </span>,
                   <IconDeviceUsb />,
@@ -163,18 +165,18 @@ export function FileActions({
                 )}
               </>
             )}
-            {item('Copy full path', <IconClipboard />, () => {
+            {item(tr('files.copyFullPath'), <IconClipboard />, () => {
               close()
               void copyFullPath(file)
             })}
             <div className="mx-3.5 my-1 h-px bg-current/15" />
-            {item('Move to…', <IconFolderDown />, run(onMove))}
-            {item('Rename', <IconPencil />, run(onRename))}
+            {item(tr('files.moveTo'), <IconFolderDown />, run(onMove))}
+            {item(tr('files.rename'), <IconPencil />, run(onRename))}
             <div className="mx-3.5 my-1 h-px bg-current/15" />
             {item(
               <span className="flex w-full items-center gap-2">
-                Delete
-                <span className="ml-auto text-[14px] opacity-70">permanent</span>
+                {tr('files.delete')}
+                <span className="ml-auto text-[14px] opacity-70">{tr('files.permanent')}</span>
               </span>,
               <IconTrash />,
               run(onDelete),

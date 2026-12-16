@@ -10,6 +10,7 @@ import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
+import { useT } from '@/lib/i18n'
 
 function EmptyShell({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotion()
@@ -34,18 +35,19 @@ function EmptyIcon({ children }: { children: React.ReactNode }) {
 }
 
 export function NoDeviceState({ onRefresh, refreshing, description }: { onRefresh?: () => void; refreshing?: boolean; description?: string }) {
+  const tr = useT()
   return (
     <EmptyShell>
       <EmptyIcon>
         <IconDeviceMobile size={36} stroke={1.5} />
       </EmptyIcon>
       <VStack gap={1}>
-        <Heading level={2} weight="semibold">No device connected</Heading>
-        <Text type="body" color="secondary">{description ?? 'Connect an Android device to manage packages'}</Text>
+        <Heading level={2} weight="semibold">{tr('apps.noDeviceConnected')}</Heading>
+        <Text type="body" color="secondary">{description ?? tr('apps.connectDeviceHint')}</Text>
       </VStack>
       {onRefresh && (
         <Button
-          label={refreshing ? 'Scanning…' : 'Refresh devices'}
+          label={refreshing ? tr('apps.scanning') : tr('apps.refreshDevices')}
           icon={<IconRefresh size={18} stroke={1.75} className={refreshing ? 'animate-spin motion-reduce:animate-none' : undefined} />}
           variant="primary"
           isDisabled={refreshing}
@@ -57,19 +59,20 @@ export function NoDeviceState({ onRefresh, refreshing, description }: { onRefres
   )
 }
 export function NoPackagesState({ filter }: { filter: string }) {
+  const tr = useT()
   return (
     <EmptyShell>
       <EmptyIcon>
         <IconPackageImport size={36} stroke={1.5} />
       </EmptyIcon>
       <VStack gap={1}>
-        <Heading level={2} weight="semibold">No packages found</Heading>
+        <Heading level={2} weight="semibold">{tr('apps.noPackagesFound')}</Heading>
         <Text type="body" color="secondary">
           {filter === 'user'
-            ? 'No user-installed apps detected'
+            ? tr('apps.noUserApps')
             : filter === 'system'
-              ? 'No system packages detected'
-              : 'No packages detected on this device'}
+              ? tr('apps.noSystemPackages')
+              : tr('apps.noPackagesOnDevice')}
         </Text>
       </VStack>
     </EmptyShell>
@@ -77,15 +80,16 @@ export function NoPackagesState({ filter }: { filter: string }) {
 }
 
 export function NoSearchResultsState({ term }: { term: string }) {
+  const tr = useT()
   return (
     <EmptyShell>
       <EmptyIcon>
         <IconSearch size={36} stroke={1.5} />
       </EmptyIcon>
       <VStack gap={1}>
-        <Heading level={2} weight="semibold">No results</Heading>
+        <Heading level={2} weight="semibold">{tr('apps.noResults')}</Heading>
         <Text type="body" color="secondary">
-          Nothing matched “{term}”. Try a different search term.
+          {tr('apps.noMatchTryDifferent', { term })}
         </Text>
       </VStack>
     </EmptyShell>

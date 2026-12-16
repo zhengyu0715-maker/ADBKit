@@ -19,6 +19,7 @@ import {
   GlassMenuLabel,
   GlassMenuSeparator,
 } from '@/components/liquid-glass/glass-menu'
+import { useT } from '@/lib/i18n'
 
 interface PackageContextMenuProps {
   packageName: string
@@ -53,6 +54,7 @@ export function PackageContextMenu({
   onUninstall,
   children,
 }: PackageContextMenuProps) {
+  const tr = useT()
   const run = (fn: (name: string) => void) => () => fn(packageName)
   return (
     <GlassMenu>
@@ -63,42 +65,42 @@ export function PackageContextMenu({
         </GlassMenuGroup>
         <GlassMenuItem onSelect={run(onPermissions)}>
           <IconShieldLock />
-          Permissions
+          {tr('apps.permissions')}
         </GlassMenuItem>
         <GlassMenuItem onSelect={run(onDetails)}>
           <IconInfoCircle />
-          Details
+          {tr('apps.details')}
         </GlassMenuItem>
         <GlassMenuItem onSelect={run(onLaunch)}>
           <IconPlayerPlay />
-          Launch
+          {tr('apps.launch')}
         </GlassMenuItem>
         <GlassMenuItem onSelect={run(onForceStop)}>
           <IconSquare />
-          Force stop
+          {tr('apps.forceStop')}
         </GlassMenuItem>
         <GlassMenuSeparator />
         <GlassMenuItem onSelect={run(onToggleEnabled)}>
           {isEnabled ? <IconEyeOff /> : <IconEye />}
-          {isEnabled ? 'Disable' : 'Enable'}
+          {isEnabled ? tr('apps.disable') : tr('apps.enable')}
         </GlassMenuItem>
         <GlassMenuItem onSelect={run(onClearData)}>
           <IconEraser />
           <span className="flex w-full items-center gap-2">
-            Clear data
-            <span className="ml-auto text-[14px] text-[var(--color-text-secondary)]">data & cache</span>
+            {tr('apps.clearData')}
+            <span className="ml-auto text-[14px] text-[var(--color-text-secondary)]">{tr('apps.dataAndCache')}</span>
           </span>
         </GlassMenuItem>
         <GlassMenuItem onSelect={run(onPullApk)}>
           <IconDownload />
-          Export APK
+          {tr('apps.exportApk')}
         </GlassMenuItem>
         <GlassMenuSeparator />
         <GlassMenuItem destructive onSelect={run(onUninstall)}>
           <IconTrash />
           <span className="flex w-full items-center gap-2">
-            Uninstall
-            <span className="ml-auto text-[14px] opacity-70">removes app</span>
+            {tr('apps.uninstall')}
+            <span className="ml-auto text-[14px] opacity-70">{tr('apps.uninstallHint')}</span>
           </span>
         </GlassMenuItem>
       </GlassMenuContent>

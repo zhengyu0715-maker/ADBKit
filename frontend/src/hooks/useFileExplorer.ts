@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { toast } from '@/lib/toast'
+import { t } from '@/lib/i18n'
 import {
   listFiles,
   getDirectorySize,
@@ -133,7 +134,7 @@ export function useFileExplorer() {
         store.setFiles([])
         store.clearSelection()
         store.setLastUpdatedAt(null)
-        store.setError('No ADB device connected')
+        store.setError(t('files.errorNoAdbDevice'))
         store.setLoading(false)
         store.setRefreshing(false)
         return
@@ -171,7 +172,7 @@ export function useFileExplorer() {
 
       } catch (err) {
         if (requestIdRef.current !== reqId) return
-        store.setError(getErrorMessage(err, 'Failed to load files'))
+        store.setError(getErrorMessage(err, t('files.errorLoadFilesFailed')))
         store.setFiles([])
         store.clearSelection()
         store.setLastUpdatedAt(null)
@@ -253,19 +254,19 @@ export function useFileExplorer() {
   }
 
   async function pullSingleFile(remotePath: string, localPath: string) {
-    if (!localPath.trim()) { toast.error('Destination path is required'); return false }
+    if (!localPath.trim()) { toast.error(t('files.toastDestinationPathRequired')); return false }
     const name = remotePath.split('/').pop() ?? remotePath
     store.setBusyFilePath(remotePath)
     store.setError(null)
     store.setTransferProgress({ fileName: name, direction: 'pull', percent: 0, active: true })
     try {
       await pullFile(remotePath, localPath)
-      toast.success(`Pulled ${name}`)
+      toast.success(t('files.toastPulledFile', { name }))
       return true
     } catch (err) {
-      const msg = getErrorMessage(err, 'Failed to pull file')
+      const msg = getErrorMessage(err, t('files.errorPullFileFailed'))
       if (isCancelledMessage(msg)) {
-        toast.info('Pull cancelled — partial data may remain on your computer')
+        toast.info(t('files.toastPullCancelled'))
       } else {
         store.setError(msg)
         toast.error(msg)
@@ -278,20 +279,20 @@ export function useFileExplorer() {
   }
 
   async function pushSingleFile(localPath: string, remotePath: string) {
-    if (!localPath.trim()) { toast.error('Local file path is required'); return false }
+    if (!localPath.trim()) { toast.error(t('files.toastLocalFilePathRequired')); return false }
     const name = localPath.split(/[/\\]/).pop() ?? localPath
     store.setBusyFilePath(remotePath)
     store.setError(null)
     store.setTransferProgress({ fileName: name, direction: 'push', percent: 0, active: true })
     try {
       await pushFile(localPath, remotePath)
-      toast.success(`Pushed ${name}`)
+      toast.success(t('files.toastPushedFile', { name }))
       await loadFiles(store.currentPath, { background: true, force: true })
       return true
     } catch (err) {
-      const msg = getErrorMessage(err, 'Failed to push file')
+      const msg = getErrorMessage(err, t('files.errorPushFileFailed'))
       if (isCancelledMessage(msg)) {
-        toast.info('Push cancelled — partial data may remain on the device')
+        toast.info(t('files.toastPushCancelled'))
       } else {
         store.setError(msg)
         toast.error(msg)
@@ -309,14 +310,14 @@ export function useFileExplorer() {
     store.setError(null)
     try {
       await toast.promise(deleteMultipleFiles([remotePath]), {
-        loading: `Deleting ${name}...`,
+        loading: t('files.toastDeletingFile', { name }),
         success: (msg) => msg,
-        error: (err) => getErrorMessage(err, 'Failed to delete file'),
+        error: (err) => getErrorMessage(err, t('files.errorDeleteFileFailed')),
       })
       await loadFiles(store.currentPath, { background: true, force: true })
       return true
     } catch (err) {
-      store.setError(getErrorMessage(err, 'Failed to delete file'))
+      store.setError(getErrorMessage(err, t('files.errorDeleteFileFailed')))
       return false
     } finally {
       store.setBusyFilePath(null)
@@ -325,7 +326,7 @@ export function useFileExplorer() {
 
   async function createFolder(folderName: string) {
     const trimmed = folderName.trim()
-    if (!trimmed) { toast.error('Folder name is required'); return false }
+    if (!trimmed) { toast.error(t('files.toastFolderNameRequired')); return false }
     store.setBusyFilePath(store.currentPath)
     store.setError(null)
     try {
@@ -334,7 +335,7 @@ export function useFileExplorer() {
       await loadFiles(store.currentPath, { background: true, force: true })
       return true
     } catch (err) {
-      const msg = getErrorMessage(err, 'Failed to create folder')
+      const msg = getErrorMessage(err, t('files.errorCreateFolderFailed'))
       store.setError(msg)
       toast.error(msg)
       return false
@@ -345,7 +346,7 @@ export function useFileExplorer() {
 
   async function renameExistingFile(oldPath: string, newPath: string) {
     const trimmed = newPath.trim()
-    if (!trimmed) { toast.error('New file path is required'); return false }
+    if (!trimmed) { toast.error(t('files.toastNewFilePathRequired')); return false }
     store.setBusyFilePath(oldPath)
     store.setError(null)
     try {
@@ -354,7 +355,7 @@ export function useFileExplorer() {
       await loadFiles(store.currentPath, { background: true, force: true })
       return true
     } catch (err) {
-      const msg = getErrorMessage(err, 'Failed to rename file')
+      const msg = getErrorMessage(err, t('files.errorRenameFileFailed'))
       store.setError(msg)
       toast.error(msg)
       return false
@@ -372,14 +373,14 @@ export function useFileExplorer() {
     store.setError(null)
     try {
       await toast.promise(renameFile(sourcePath, newPath), {
-        loading: `Moving ${name}...`,
+        loading: t('files.toastMovingFile', { name }),
         success: (msg) => msg,
-        error: (err) => getErrorMessage(err, 'Failed to move file'),
+        error: (err) => getErrorMessage(err, t('files.errorMoveFileFailed')),
       })
       await loadFiles(store.currentPath, { background: true, force: true })
       return true
     } catch (err) {
-      store.setError(getErrorMessage(err, 'Failed to move file'))
+      store.setError(getErrorMessage(err, t('files.errorMoveFileFailed')))
       return false
     } finally {
       store.setBusyFilePath(null)
@@ -388,20 +389,20 @@ export function useFileExplorer() {
 
   async function pullSelectedFiles(localDir: string) {
     const trimmed = localDir.trim()
-    if (store.selectedFiles.length === 0) { toast.error('No files selected'); return false }
-    if (!trimmed) { toast.error('Destination directory is required'); return false }
+    if (store.selectedFiles.length === 0) { toast.error(t('files.toastNoFilesSelected')); return false }
+    if (!trimmed) { toast.error(t('files.toastDestinationDirectoryRequired')); return false }
     store.setBusyBatchAction('pull')
     store.setError(null)
-    store.setTransferProgress({ fileName: `${store.selectedFiles.length} file(s)`, direction: 'pull', percent: 0, active: true })
+    store.setTransferProgress({ fileName: t(store.selectedFiles.length === 1 ? 'files.transferFilesOne' : 'files.transferFilesMany', { count: store.selectedFiles.length }), direction: 'pull', percent: 0, active: true })
     try {
       await pullMultipleFiles(store.selectedFiles, trimmed)
-      toast.success(`Pulled ${store.selectedFiles.length} file(s)`)
+      toast.success(t(store.selectedFiles.length === 1 ? 'files.toastPulledFilesOne' : 'files.toastPulledFilesMany', { count: store.selectedFiles.length }))
       store.clearSelection()
       return true
     } catch (err) {
-      const msg = getErrorMessage(err, 'Failed to pull files')
+      const msg = getErrorMessage(err, t('files.errorPullFilesFailed'))
       if (isCancelledMessage(msg)) {
-        toast.info('Pull batch cancelled — partial data may remain on your computer')
+        toast.info(t('files.toastPullBatchCancelled'))
       } else {
         store.setError(msg)
         toast.error(msg)
@@ -414,20 +415,20 @@ export function useFileExplorer() {
   }
 
   async function deleteSelectedFiles() {
-    if (store.selectedFiles.length === 0) { toast.error('No files selected'); return false }
+    if (store.selectedFiles.length === 0) { toast.error(t('files.toastNoFilesSelected')); return false }
     store.setBusyBatchAction('delete')
     store.setError(null)
     try {
       await toast.promise(deleteMultipleFiles(store.selectedFiles), {
-        loading: `Deleting ${store.selectedFiles.length} file(s)...`,
+        loading: t(store.selectedFiles.length === 1 ? 'files.toastDeletingFilesOne' : 'files.toastDeletingFilesMany', { count: store.selectedFiles.length }),
         success: (msg) => msg,
-        error: (err) => getErrorMessage(err, 'Failed to delete files'),
+        error: (err) => getErrorMessage(err, t('files.errorDeleteFilesFailed')),
       })
       store.clearSelection()
       await loadFiles(store.currentPath, { background: true, force: true })
       return true
     } catch (err) {
-      store.setError(getErrorMessage(err, 'Failed to delete files'))
+      store.setError(getErrorMessage(err, t('files.errorDeleteFilesFailed')))
       return false
     } finally {
       store.setBusyBatchAction(null)
@@ -439,16 +440,16 @@ export function useFileExplorer() {
     const remoteDir = normalizePath(store.currentPath)
     store.setBusyBatchAction('push')
     store.setError(null)
-    store.setTransferProgress({ fileName: `${localPaths.length} file(s)`, direction: 'push', percent: 0, active: true })
+    store.setTransferProgress({ fileName: t(localPaths.length === 1 ? 'files.transferFilesOne' : 'files.transferFilesMany', { count: localPaths.length }), direction: 'push', percent: 0, active: true })
     try {
       await pushMultipleFiles(localPaths, remoteDir)
-      toast.success(`Pushed ${localPaths.length} file(s)`)
+      toast.success(t(localPaths.length === 1 ? 'files.toastPushedFilesOne' : 'files.toastPushedFilesMany', { count: localPaths.length }))
       await loadFiles(store.currentPath, { background: true, force: true })
       return true
     } catch (err) {
-      const msg = getErrorMessage(err, 'Failed to push files')
+      const msg = getErrorMessage(err, t('files.errorPushFilesFailed'))
       if (isCancelledMessage(msg)) {
-        toast.info('Push batch cancelled — partial data may remain on the device')
+        toast.info(t('files.toastPushBatchCancelled'))
       } else {
         store.setError(msg)
         toast.error(msg)
@@ -465,16 +466,16 @@ export function useFileExplorer() {
     const remoteDir = normalizePath(store.currentPath)
     store.setBusyBatchAction('push')
     store.setError(null)
-    store.setTransferProgress({ fileName: `${localPaths.length} folder(s)`, direction: 'push', percent: 0, active: true })
+    store.setTransferProgress({ fileName: t(localPaths.length === 1 ? 'files.transferFoldersOne' : 'files.transferFoldersMany', { count: localPaths.length }), direction: 'push', percent: 0, active: true })
     try {
       const message = await pushMultiplePaths(localPaths, remoteDir)
-      toast.success(message || `Pushed ${localPaths.length} folder(s)`)
+      toast.success(message || t(localPaths.length === 1 ? 'files.toastPushedFoldersOne' : 'files.toastPushedFoldersMany', { count: localPaths.length }))
       await loadFiles(store.currentPath, { background: true, force: true })
       return true
     } catch (err) {
-      const msg = getErrorMessage(err, 'Failed to push folders')
+      const msg = getErrorMessage(err, t('files.errorPushFoldersFailed'))
       if (isCancelledMessage(msg)) {
-        toast.info('Push batch cancelled — partial data may remain on the device')
+        toast.info(t('files.toastPushBatchCancelled'))
       } else {
         store.setError(msg)
         toast.error(msg)

@@ -7,13 +7,15 @@ import { Button } from '@astryxdesign/core/Button'
 import { rebootDevice } from '@/services/deviceService'
 import { useDeviceStore } from '@/stores/useDeviceStore'
 import { toast } from '@/lib/toast'
+import { useT, type TranslationKey } from '@/lib/i18n'
 
-const REBOOT_MODES = [
-  { mode: 'system', label: 'Reboot', icon: RotateCw, variant: 'primary' as const },
-  { mode: 'recovery', label: 'Recovery', icon: Power, variant: 'secondary' as const },
+const REBOOT_MODES: { mode: string; label: TranslationKey; icon: typeof RotateCw; variant: 'primary' | 'secondary' }[] = [
+  { mode: 'system', label: 'devices.reboot', icon: RotateCw, variant: 'primary' },
+  { mode: 'recovery', label: 'devices.recovery', icon: Power, variant: 'secondary' },
 ]
 
 export function RebootActions() {
+  const tr = useT()
   const { activeSerial } = useDeviceStore()
   const [rebooting, setRebooting] = useState<string | null>(null)
   const [confirmMode, setConfirmMode] = useState<string | null>(null)
@@ -23,9 +25,9 @@ export function RebootActions() {
     setRebooting(mode)
     try {
       const message = await rebootDevice(activeSerial, mode)
-      toast.success('Reboot command sent', { description: message })
+      toast.success(tr('devices.toastRebootSent'), { description: message })
     } catch (e) {
-      toast.error('Reboot failed', {
+      toast.error(tr('devices.toastRebootFailed'), {
         description: e instanceof Error ? e.message : String(e),
       })
     } finally {
@@ -37,10 +39,10 @@ export function RebootActions() {
   return (
     <section className="m3-surface rounded-3xl p-5">
       <h3 className="mb-4 flex items-center gap-2.5 text-[18px] font-semibold text-[var(--color-text-primary)]">
-        Reboot Actions
+        {tr('devices.rebootActionsTitle')}
       </h3>
       {!activeSerial ? (
-        <p className="text-[14px] text-muted-foreground">Select a device first.</p>
+        <p className="text-[14px] text-muted-foreground">{tr('devices.selectDeviceFirst')}</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {REBOOT_MODES.map(({ mode, label, icon: Icon, variant }) => (
@@ -53,9 +55,9 @@ export function RebootActions() {
                     onClick={() => handleReboot(mode)}
                     isDisabled={rebooting !== null}
                     isLoading={rebooting === mode}
-                    label={`Confirm ${label}`}
+                    label={tr('devices.confirmReboot', { label: tr(label) })}
                   />
-                  <Button size="sm" variant="ghost" onClick={() => setConfirmMode(null)} isDisabled={rebooting !== null} label="Cancel" />
+                  <Button size="sm" variant="ghost" onClick={() => setConfirmMode(null)} isDisabled={rebooting !== null} label={tr('common.cancel')} />
                 </div>
               ) : (
                 <Button
@@ -64,7 +66,7 @@ export function RebootActions() {
                   onClick={() => setConfirmMode(mode)}
                   isDisabled={rebooting !== null}
                   icon={<Icon className="h-3.5 w-3.5" />}
-                  label={label}
+                  label={tr(label)}
                 />
               )}
             </div>

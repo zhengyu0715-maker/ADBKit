@@ -3,6 +3,7 @@ import { IconDeviceSdCard } from '@tabler/icons-react'
 import { GlassPopover, GlassPopoverContent, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
 import { listSdCards } from '@/services/fileService'
 import type { SdCard } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 
 interface SdCardPickerProps {
   onSelect: (mountPoint: string) => void
@@ -10,6 +11,7 @@ interface SdCardPickerProps {
 }
 
 export function SdCardPicker({ onSelect, disabled }: SdCardPickerProps) {
+  const tr = useT()
   const [cards, setCards] = useState<SdCard[]>([])
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -29,22 +31,22 @@ export function SdCardPicker({ onSelect, disabled }: SdCardPickerProps) {
     <GlassPopover open={open} onOpenChange={setOpen}>
       <GlassPopoverTrigger disabled={disabled}>
         <IconDeviceSdCard className="h-3.5 w-3.5" />
-        Storage
+        {tr('files.storage')}
       </GlassPopoverTrigger>
       <GlassPopoverContent over="edge" side="bottom" align="end" className="w-64">
         <>
           {loading && (
-            <p className="text-[14px] text-muted-foreground px-2 py-1">Detecting volumes…</p>
+            <p className="text-[14px] text-muted-foreground px-2 py-1">{tr('files.detectingVolumes')}</p>
           )}
           {!loading && externalCards.length === 0 && cards.length === 0 && (
             <p className="text-[14px] text-muted-foreground px-2 py-1">
-              No storage volumes detected.
+              {tr('files.noStorageVolumes')}
             </p>
           )}
           {!loading && externalCards.length > 0 && (
             <div className="space-y-0.5">
               <p className="text-[14px] font-semibold text-muted-foreground px-2 py-1">
-                External SD cards
+                {tr('files.externalSdCards')}
               </p>
               {externalCards.map((card) => (
                 <button
@@ -69,7 +71,7 @@ export function SdCardPicker({ onSelect, disabled }: SdCardPickerProps) {
           {!loading && cards.length > 0 && externalCards.length === 0 && (
             <div className="space-y-0.5">
               <p className="text-[14px] font-semibold text-muted-foreground px-2 py-1">
-                Internal storage
+                {tr('files.internalStorage')}
               </p>
               {cards.map((card) => (
                 <button

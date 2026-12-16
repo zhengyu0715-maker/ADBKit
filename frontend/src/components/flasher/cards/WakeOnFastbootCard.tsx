@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useFlasher } from '@/hooks/useFlasher'
+import { useT } from '@/lib/i18n'
 import { Switch } from '@astryxdesign/core/Switch'
 import {
   IconInfoCircle,
@@ -18,6 +19,7 @@ interface WakeOnFastbootCardProps {
  * Unlock turns the screen on; Continue Boot exits fastboot without Start.
  */
 export function WakeOnFastbootCard({ disabled }: WakeOnFastbootCardProps) {
+  const tr = useT()
   const {
     activeFastbootSerial,
     deviceMode,
@@ -60,9 +62,9 @@ export function WakeOnFastbootCard({ disabled }: WakeOnFastbootCardProps) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="mb-6">
-        <h3 className="text-[32px] font-semibold tracking-tight text-[var(--color-text-primary)]">Power & Wake</h3>
+        <h3 className="text-[32px] font-semibold tracking-tight text-[var(--color-text-primary)]">{tr('flasher.taskPowerWake')}</h3>
         <p className="mt-1 text-[16px] text-[var(--color-text-secondary)]">
-          Power-button replacements, all from software
+          {tr('flasher.powerWakeDesc')}
         </p>
       </header>
 
@@ -72,15 +74,15 @@ export function WakeOnFastbootCard({ disabled }: WakeOnFastbootCardProps) {
             <IconBatteryCharging size={20} stroke={1.75} className="mt-0.5 shrink-0 text-[var(--color-accent)]" />
             <div>
               <p className="cursor-pointer text-[16px] font-semibold text-[var(--color-text-primary)]">
-                Stay awake while charging
+                {tr('flasher.stayAwake')}
               </p>
               <p className="mt-0.5 text-[15px] text-[var(--color-text-secondary)]">
-                Screen never sleeps on any charger. Requires ADB mode.
+                {tr('flasher.stayAwakeDesc')}
               </p>
             </div>
           </div>
           <Switch
-            label="Stay awake while charging"
+            label={tr('flasher.stayAwake')}
             isLabelHidden
             value={stayAwake}
             onChange={handleToggle}
@@ -98,8 +100,8 @@ export function WakeOnFastbootCard({ disabled }: WakeOnFastbootCardProps) {
             <IconLockOpen size={20} stroke={1.75} />
           </span>
           <span className="min-w-0">
-            <span className="block whitespace-nowrap text-[16px] font-semibold text-[var(--color-text-primary)]">Wake + Open</span>
-            <span className="block text-[15px] text-[var(--color-text-secondary)]">Turn the screen on and dismiss the keyguard. Requires ADB mode.</span>
+            <span className="block whitespace-nowrap text-[16px] font-semibold text-[var(--color-text-primary)]">{tr('flasher.wakeOpen')}</span>
+            <span className="block text-[15px] text-[var(--color-text-secondary)]">{tr('flasher.wakeOpenDesc')}</span>
           </span>
         </button>
 
@@ -113,18 +115,16 @@ export function WakeOnFastbootCard({ disabled }: WakeOnFastbootCardProps) {
             <IconPlayerPlay size={20} stroke={1.75} />
           </span>
           <span className="min-w-0">
-            <span className="block whitespace-nowrap text-[16px] font-semibold text-[var(--color-text-primary)]">Continue Boot</span>
-            <span className="block text-[15px] text-[var(--color-text-secondary)]">Exit fastboot and boot the system without pressing Start.</span>
+            <span className="block whitespace-nowrap text-[16px] font-semibold text-[var(--color-text-primary)]">{tr('flasher.continueBoot')}</span>
+            <span className="block text-[15px] text-[var(--color-text-secondary)]">{tr('flasher.continueBootDesc')}</span>
           </span>
         </button>
 
         <div className="flex items-start gap-3 rounded-2xl bg-[var(--color-surface-inset)] px-5 py-4">
           <IconInfoCircle size={20} stroke={1.75} className="mt-0.5 shrink-0 text-[var(--color-text-secondary)]" />
           <p className="text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
-            <span className="font-semibold text-[var(--color-text-primary)]">Phone fully off?</span>{' '}
-            No software can boot a powered-off device. Try your model's bootloader combo
-            (often Vol Down while plugging USB) to reach fastboot, then hit Continue Boot.
-            Keep "Stay awake" on to avoid this.
+            <span className="font-semibold text-[var(--color-text-primary)]">{tr('flasher.phoneOffTitle')}</span>{' '}
+            {tr('flasher.phoneOffBody')}
           </p>
         </div>
       </div>

@@ -4,6 +4,7 @@ import {
   IconFolderOpen,
 } from "@tabler/icons-react"
 import { basename } from '@/lib/utils'
+import { useT } from '@/lib/i18n'
 
 interface FilePickerProps {
   value: string
@@ -16,12 +17,13 @@ interface FilePickerProps {
 
 export function FilePicker({
   value,
-  placeholder = 'Select file...',
+  placeholder,
   variant = 'file',
   onBrowse,
   disabled,
   className,
 }: FilePickerProps) {
+  const tr = useT()
   const Icon = variant === 'folder' ? IconFolderOpen : IconUpload
   const hasValue = value.trim().length > 0
 
@@ -48,7 +50,7 @@ export function FilePicker({
           <span className="block truncate text-[13px] font-mono text-[var(--color-text-secondary)]">{value}</span>
         </div>
       ) : (
-        <span className="text-[16px] font-semibold text-[var(--color-text-secondary)]">{placeholder}</span>
+        <span className="text-[16px] font-semibold text-[var(--color-text-secondary)]">{placeholder ?? tr('flasher.selectFilePlaceholder')}</span>
       )}
     </button>
   )

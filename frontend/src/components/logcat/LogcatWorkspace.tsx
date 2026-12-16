@@ -11,11 +11,13 @@ import { useLogcat } from '@/hooks/useLogcat'
 import { LogcatView } from '@/components/logcat/LogcatView'
 import { LogcatFilters } from '@/components/logcat/LogcatFilters'
 import { cn } from '@/lib/utils'
+import { useT } from '@/lib/i18n'
 
 const isMac = navigator.platform.toUpperCase().includes('MAC')
 const modKey = isMac ? '⌘' : 'Ctrl'
 
 export function LogcatWorkspace() {
+  const tr = useT()
   const {
     streamingSerial,
     isStreaming,
@@ -57,17 +59,17 @@ export function LogcatWorkspace() {
               {isStreaming
                 ? streamingSerial
                 : streamingSerial
-                  ? `${streamingSerial} (stopped)`
+                  ? tr('logcat.stoppedSerial', { serial: streamingSerial })
                   : activeSerial
                     ? activeSerial
-                    : 'No device'}
+                    : tr('logcat.noDevice')}
             </span>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              aria-label="Clear logs"
+              aria-label={tr('logcat.clearLogsAria')}
               onClick={handleClear}
               disabled={logCount === 0}
               className="flex size-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
@@ -81,7 +83,7 @@ export function LogcatWorkspace() {
                 onClick={handleStop}
                 className="flex h-10 items-center gap-2 rounded-full bg-[var(--color-error)] px-5 text-[14px] font-bold text-[var(--color-on-error)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-error)]"
               >
-                Stop
+                {tr('logcat.stop')}
               </button>
             ) : (
               <button
@@ -91,7 +93,7 @@ export function LogcatWorkspace() {
                 className="flex h-10 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[14px] font-bold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
               >
                 <Play size={16} stroke={1.75} />
-                Start
+                {tr('logcat.start')}
               </button>
             )}
           </div>
@@ -99,7 +101,7 @@ export function LogcatWorkspace() {
 
         {!activeSerial && !isStreaming && (
           <p className="text-[14px] text-[var(--color-text-secondary)]">
-            No device selected. Select a device first to start logcat.
+            {tr('logcat.noDeviceHint')}
           </p>
         )}
 
@@ -111,7 +113,7 @@ export function LogcatWorkspace() {
           {showScrollButton && (
             <button
               type="button"
-              aria-label="Scroll to latest logs"
+              aria-label={tr('logcat.scrollToLatestAria')}
               onClick={scrollToBottom}
               className="absolute bottom-4 right-4 flex size-11 items-center justify-center rounded-full bg-[var(--color-background-card)] text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
             >
@@ -131,7 +133,7 @@ export function LogcatWorkspace() {
         <LogcatFilters />
 
         <div className="flex flex-col gap-2">
-          <p className="text-[14px] font-semibold text-[var(--color-text-secondary)]">Export</p>
+          <p className="text-[14px] font-semibold text-[var(--color-text-secondary)]">{tr('logcat.export')}</p>
           <button
             type="button"
             onClick={exportAsText}
@@ -139,7 +141,7 @@ export function LogcatWorkspace() {
             className="flex h-11 items-center gap-3 rounded-xl bg-[var(--color-background-card)] px-3 text-[15px] font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
           >
             <FileDown size={18} stroke={1.75} className="shrink-0 text-[var(--color-text-secondary)]" />
-            <span className="flex-1 text-left">Export as TXT</span>
+            <span className="flex-1 text-left">{tr('logcat.exportTxt')}</span>
             <span className="pointer-events-none inline-flex h-5 select-none items-center justify-center rounded-md border border-border/50 bg-[var(--color-surface-inset)] px-1.5 font-mono text-[13px] text-[var(--color-text-secondary)]">{modKey}+E</span>
           </button>
           <button
@@ -149,16 +151,16 @@ export function LogcatWorkspace() {
             className="flex h-11 items-center gap-3 rounded-xl bg-[var(--color-background-card)] px-3 text-[15px] font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
           >
             <FileJson size={18} stroke={1.75} className="shrink-0 text-[var(--color-text-secondary)]" />
-            <span className="flex-1 text-left">Export as JSON</span>
+            <span className="flex-1 text-left">{tr('logcat.exportJson')}</span>
             <span className="pointer-events-none inline-flex h-5 select-none items-center justify-center rounded-md border border-border/50 bg-[var(--color-surface-inset)] px-1.5 font-mono text-[13px] text-[var(--color-text-secondary)]">{modKey}+Shift+E</span>
           </button>
         </div>
 
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <p className="text-[14px] font-semibold text-[var(--color-text-secondary)]">Buffer</p>
+            <p className="text-[14px] font-semibold text-[var(--color-text-secondary)]">{tr('logcat.buffer')}</p>
             {bufferFull && (
-              <span className="text-[14px] font-semibold text-[var(--color-text-warning)]">Full</span>
+              <span className="text-[14px] font-semibold text-[var(--color-text-warning)]">{tr('logcat.bufferFull')}</span>
             )}
           </div>
           <div className="h-1 overflow-hidden rounded-full bg-[var(--color-background-card)]">
@@ -177,7 +179,7 @@ export function LogcatWorkspace() {
               max={500000}
               step={1000}
               value={bufferLimit}
-              aria-label="Buffer limit"
+              aria-label={tr('logcat.bufferLimitAria')}
               onChange={(e) => {
                 const val = parseInt(e.target.value, 10)
                 if (!isNaN(val) && val >= 1000) {
@@ -194,10 +196,10 @@ export function LogcatWorkspace() {
 
         <div className="flex items-center justify-between gap-3">
           <p className="cursor-pointer text-[15px] font-medium text-[var(--color-text-primary)]">
-            Auto-scroll
+            {tr('logcat.autoScroll')}
           </p>
           <Switch
-            label="Auto-scroll"
+            label={tr('logcat.autoScroll')}
             isLabelHidden
             value={autoScroll}
             onChange={setAutoScroll}

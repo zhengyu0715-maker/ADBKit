@@ -7,6 +7,7 @@ import {
   IconLoader2 as Loader2
 } from "@tabler/icons-react"
 import type { FlashPlanStepStatus } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 
 interface RomPartitionListProps {
   steps: FlashPlanStepStatus[]
@@ -49,13 +50,14 @@ export function RomPartitionList({
   onDeselectAll,
   disabled,
 }: RomPartitionListProps) {
+  const tr = useT()
   const noneSelected = selectedPartitions.length === 0
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex items-center justify-between px-1">
         <span className="text-[14px] font-semibold text-[var(--color-text-secondary)]">
-          {selectedPartitions.length} of {steps.length} selected
+          {tr('flasher.selectedOfTotal', { selected: selectedPartitions.length, total: steps.length })}
         </span>
         <button
           type="button"
@@ -63,12 +65,12 @@ export function RomPartitionList({
           onClick={noneSelected ? onSelectAll : onDeselectAll}
           disabled={disabled}
         >
-          {noneSelected ? 'Select all' : 'Deselect all'}
+          {tr(noneSelected ? 'flasher.selectAll' : 'flasher.deselectAll')}
         </button>
       </div>
 
       <div className="min-h-0 flex-1 rounded-2xl border border-border/40 bg-[var(--color-surface-inset)] px-2 py-1">
-        <ScrollableArea label="ROM partitions" height="100%">
+        <ScrollableArea label={tr('flasher.romPartitionsAria')} height="100%">
           <div className="space-y-1 py-1">
             {steps.map((step) => {
               const isSelected = selectedPartitions.includes(step.partition)
@@ -86,7 +88,7 @@ export function RomPartitionList({
                     onChange={() => onToggle(step.partition)}
                     isDisabled={disabled}
                     size="sm"
-                    label={`Flash ${step.partition}`}
+                    label={tr('flasher.flashPartitionConfirm', { partition: step.partition })}
                     isLabelHidden
                   />
                   <StatusIndicator status={step.status} />
@@ -105,7 +107,7 @@ export function RomPartitionList({
 
       {steps.length === 0 && (
         <p className="py-6 text-center text-[14px] font-medium text-[var(--color-text-secondary)]">
-          No partitions found. Select a ROM folder and scan it.
+          {tr('flasher.noPartitionsFound')}
         </p>
       )}
     </div>

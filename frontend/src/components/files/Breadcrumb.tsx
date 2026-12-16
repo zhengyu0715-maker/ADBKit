@@ -2,6 +2,7 @@ import {
   IconChevronRight,
   IconHome,
 } from "@tabler/icons-react"
+import { useT } from '@/lib/i18n'
 
 interface BreadcrumbItem {
   label: string
@@ -14,8 +15,9 @@ interface BreadcrumbProps {
 }
 
 export function Breadcrumb({ items, onNavigate }: BreadcrumbProps) {
+  const tr = useT()
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1 overflow-x-auto">
+    <nav aria-label={tr('files.breadcrumb')} className="flex items-center gap-1 overflow-x-auto">
       {items.map((item, idx) => {
         const isLast = idx === items.length - 1
         return (

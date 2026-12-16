@@ -4,6 +4,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { useSetupWizardStore } from '@/stores/useSetupWizardStore'
 import { getSetupState } from '@/services/binaryService'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
+import { t, useT, type TranslationKey } from '@/lib/i18n'
 import {
   IconDeviceDesktop as Monitor,
   IconDeviceMobile as Smartphone,
@@ -15,16 +16,17 @@ function detectOS(): string {
   if (ua.includes('linux')) return 'Linux'
   if (ua.includes('windows')) return 'Windows'
   if (ua.includes('mac')) return 'macOS'
-  return 'Unknown OS'
+  return t('setup.unknownOs')
 }
 
-const REQUIRED_BINARIES = [
-  { key: 'adb', name: 'ADB', description: 'Device detection and shell access', icon: Terminal },
-  { key: 'fastboot', name: 'Fastboot', description: 'Bootloader operations and flashing', icon: Smartphone },
-  { key: 'scrcpy', name: 'Scrcpy', description: 'Screen mirroring and clipboard sync', icon: Monitor },
-] as const
+const REQUIRED_BINARIES: { key: string; name: string; description: TranslationKey; icon: typeof Terminal }[] = [
+  { key: 'adb', name: 'ADB', description: 'setup.adbDesc', icon: Terminal },
+  { key: 'fastboot', name: 'Fastboot', description: 'setup.fastbootDesc', icon: Smartphone },
+  { key: 'scrcpy', name: 'Scrcpy', description: 'setup.scrcpyDesc', icon: Monitor },
+]
 
 export function WelcomeStep() {
+  const tr = useT()
   const { nextStep, setSetupState } = useSetupWizardStore()
   const osName = detectOS()
   const reduced = useReducedMotion()
@@ -58,10 +60,10 @@ export function WelcomeStep() {
         <img src="/logo.webp" alt="" className="h-16 w-16 object-contain" />
         <div className="flex flex-col gap-1.5">
           <h1 className="text-4xl font-semibold tracking-tight text-foreground">
-            Welcome to ADBKit
+            {tr('setup.welcomeTitle')}
           </h1>
           <p className="max-w-xl text-[16px] leading-7 text-muted-foreground">
-            Connect the local Android tools ADBKit drives: adb, fastboot, and scrcpy.
+            {tr('setup.welcomeDesc')}
           </p>
         </div>
       </motion.div>
@@ -84,7 +86,7 @@ export function WelcomeStep() {
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-[16px] font-medium text-foreground">{name}</span>
-                <p className="text-[14px] leading-6 text-muted-foreground">{description}</p>
+                <p className="text-[14px] leading-6 text-muted-foreground">{tr(description)}</p>
               </div>
             </motion.div>
         ))}
@@ -97,9 +99,9 @@ export function WelcomeStep() {
         transition={reduced ? { duration: 0 } : { duration: 0.32, delay: 0.28 }}
       >
         <span className="text-[14px] text-muted-foreground">
-          Host detected: <span className="font-medium text-foreground">{osName}</span>
+          {tr('setup.hostDetected')} <span className="font-medium text-foreground">{osName}</span>
         </span>
-        <Button variant="primary" onClick={nextStep} size="md" className="h-11 px-7 text-[16px]" label="Continue" />
+        <Button variant="primary" onClick={nextStep} size="md" className="h-11 px-7 text-[16px]" label={tr('setup.continue')} />
       </motion.footer>
     </div>
   )

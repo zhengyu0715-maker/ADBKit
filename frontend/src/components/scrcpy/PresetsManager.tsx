@@ -5,6 +5,7 @@ import {
 } from "@tabler/icons-react"
 import type { ScrcpyOptions, ScrcpyPreset } from '@/lib/types'
 import { MarqueeText } from './MarqueeText'
+import { useT } from '@/lib/i18n'
 
 interface PresetsManagerProps {
   currentOptions: ScrcpyOptions
@@ -21,6 +22,7 @@ export function PresetsManager({
   onSavePreset,
   onDeletePreset,
 }: PresetsManagerProps) {
+  const tr = useT()
   const [draftName, setDraftName] = useState('')
 
   const handleSave = () => {
@@ -34,14 +36,14 @@ export function PresetsManager({
     <div className="space-y-5">
       <div className="space-y-2 rounded-2xl bg-[var(--color-surface-inset)] p-4">
         <label className="text-[15px] font-semibold text-[var(--color-text-primary)]" htmlFor="preset-name">
-          Save current options as preset
+          {tr('scrcpy.presetSaveCurrent')}
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="preset-name"
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
-            placeholder="Preset name"
+            placeholder={tr('scrcpy.presetNamePlaceholder')}
             className="h-11 min-w-0 flex-1 rounded-full bg-[var(--color-background-card)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -57,19 +59,19 @@ export function PresetsManager({
             className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-bold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
           >
             <Bookmark size={18} stroke={1.75} />
-            Save
+            {tr('scrcpy.presetSave')}
           </button>
         </div>
         <p className="text-[14px] text-[var(--color-text-secondary)]">
-          Captures max size, bitrate, fps, codecs, audio, and device toggles
+          {tr('scrcpy.presetCaptures')}
         </p>
       </div>
 
       <div className="space-y-2">
-        <h4 className="text-[15px] font-semibold text-[var(--color-text-primary)]">Saved presets</h4>
+        <h4 className="text-[15px] font-semibold text-[var(--color-text-primary)]">{tr('scrcpy.savedPresets')}</h4>
         {presets.length === 0 ? (
           <p className="rounded-2xl border-2 border-dashed border-border/40 p-6 text-center text-[14px] text-[var(--color-text-secondary)]">
-            No presets yet. Save your current options to create one
+            {tr('scrcpy.noPresets')}
           </p>
         ) : (
           <div className="max-h-72 overflow-y-auto pr-2">
@@ -93,12 +95,12 @@ export function PresetsManager({
                       onClick={() => onApplyPreset(preset.options)}
                       className="flex h-9 items-center rounded-full border border-border/50 px-4 text-[14px] font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-card)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                     >
-                      Apply
+                      {tr('scrcpy.presetApply')}
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeletePreset(preset.id)}
-                      aria-label={`Delete preset ${preset.name}`}
+                      aria-label={tr('scrcpy.presetDeleteAria', { name: preset.name })}
                       className="flex size-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-error)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                     >
                       <Trash2 size={16} stroke={1.75} />
@@ -112,9 +114,9 @@ export function PresetsManager({
       </div>
 
       <p className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[14px] text-[var(--color-text-secondary)]">
-        <span>max {currentOptions.max_size === 0 ? 'unlimited' : `${currentOptions.max_size}px`}</span>
+        <span>{tr('scrcpy.presetSummaryMax', { value: currentOptions.max_size === 0 ? tr('scrcpy.presetUnlimited') : `${currentOptions.max_size}px` })}</span>
         <span>{(currentOptions.bit_rate / 1_000_000).toFixed(1)} Mbps</span>
-        <span>{currentOptions.max_fps === 0 ? 'unlimited' : currentOptions.max_fps} fps</span>
+        <span>{currentOptions.max_fps === 0 ? tr('scrcpy.presetUnlimited') : currentOptions.max_fps} fps</span>
       </p>
     </div>
   )

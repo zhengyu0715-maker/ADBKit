@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { toast } from '@/lib/toast'
+import { t } from '@/lib/i18n'
 import * as fastbootSvc from '@/services/fastbootService'
 import * as deviceSvc from '@/services/deviceService'
 import { useFlasherStore } from '@/stores/useFlasherStore'
@@ -8,7 +9,7 @@ import type { FlasherMode, FlasherOperation } from '@/lib/types'
 const POLL_INTERVAL = 4000
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'An unexpected error occurred'
+  return error instanceof Error ? error.message : t('flasher.errorUnexpected')
 }
 
 export function useFlasher() {
@@ -193,7 +194,7 @@ export function useFlasher() {
       try {
         await fastbootSvc.setActiveSlot(serial, slot)
         store.setCurrentSlot(slot)
-        toast.success(`Active slot changed to ${slot.toUpperCase()}`)
+        toast.success(t('flasher.toastSlotChanged', { slot: slot.toUpperCase() }))
       } catch (err) {
         toast.error(getErrorMessage(err))
       } finally {
@@ -206,14 +207,14 @@ export function useFlasher() {
   const scanSelectedRomFolder = useCallback(async () => {
     const folderPath = store.romFolderPath
     if (!folderPath) {
-      toast.error('Select a ROM folder first')
+      toast.error(t('flasher.toastSelectRomFolderFirst'))
       return
     }
     store.setScanningPlan(true)
     try {
       const plan = await fastbootSvc.scanRomFolder(folderPath)
       store.setFlashPlan(plan)
-      toast.success(`Found ${plan.steps.length} ${plan.steps.length === 1 ? 'partition' : 'partitions'} in ROM folder`)
+      toast.success(t(plan.steps.length === 1 ? 'flasher.toastFoundPartitionsOne' : 'flasher.toastFoundPartitionsMany', { count: plan.steps.length }))
     } catch (err) {
       toast.error(getErrorMessage(err))
       store.setFlashPlan(null)
@@ -229,15 +230,15 @@ export function useFlasher() {
 
     if (operationInProgressRef.current) return
     if (!serial) {
-      toast.error('No fastboot device connected')
+      toast.error(t('flasher.toastNoFastbootDevice'))
       return
     }
     if (!partition) {
-      toast.error('Select a partition to flash')
+      toast.error(t('flasher.toastSelectPartition'))
       return
     }
     if (!filePath) {
-      toast.error('Select an image file to flash')
+      toast.error(t('flasher.toastSelectImageFile'))
       return
     }
 
@@ -245,7 +246,7 @@ export function useFlasher() {
     store.setError(null)
     try {
       const result = await fastbootSvc.flashPartition(serial, partition, filePath)
-      toast.success(result || `Flashed ${partition} successfully`)
+      toast.success(result || t('flasher.toastFlashedPartition', { partition }))
       store.setSelectedPartition('')
       store.setSelectedImagePath('')
     } catch (err) {
@@ -266,13 +267,13 @@ export function useFlasher() {
 
     if (operationInProgressRef.current) return
     if (!serial || !plan || selected.length === 0) {
-      toast.error('No device or no partitions selected')
+      toast.error(t('flasher.toastNoDeviceOrPartitions'))
       return
     }
 
     const filteredSteps = steps.filter((s) => selected.includes(s.partition))
     if (filteredSteps.length === 0) {
-      toast.error('No partitions to flash')
+      toast.error(t('flasher.toastNoPartitionsToFlash'))
       return
     }
 
@@ -286,7 +287,7 @@ export function useFlasher() {
     try {
       const filteredPlan = { steps: plan.steps.filter((s) => selected.includes(s.partition)) }
       await fastbootSvc.flashRomFolder(serial, folderPath, filteredPlan)
-      toast.success(`Batch flash completed: ${filteredSteps.length} ${filteredSteps.length === 1 ? 'partition' : 'partitions'}`)
+      toast.success(t(filteredSteps.length === 1 ? 'flasher.toastBatchFlashCompletedOne' : 'flasher.toastBatchFlashCompletedMany', { count: filteredSteps.length }))
     } catch (err) {
       const msg = getErrorMessage(err)
       // Per-step error state already arrives via the flash_step_status event listener.
@@ -309,13 +310,13 @@ export function useFlasher() {
     const serial = store.activeFastbootSerial
     if (operationInProgressRef.current) return false
     if (!serial) {
-      toast.error('No fastboot device connected')
+      toast.error(t('flasher.toastNoFastbootDevice'))
       return false
     }
     setStatus('wipe', 'running')
     try {
       const result = await fastbootSvc.wipeData(serial)
-      toast.success(result || 'Device data wiped successfully')
+      toast.success(result || t('flasher.toastWiped'))
       return true
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -330,17 +331,17 @@ export function useFlasher() {
     const zipPath = store.sideloadFilePath
     if (operationInProgressRef.current) return
     if (!serial) {
-      toast.error('No device connected')
+      toast.error(t('flasher.toastNoDeviceConnected'))
       return
     }
     if (!zipPath) {
-      toast.error('Select a ZIP file to sideload')
+      toast.error(t('flasher.toastSelectZip'))
       return
     }
     setStatus('sideload', 'running')
     try {
       const result = await fastbootSvc.sideloadPackage(serial, zipPath)
-      toast.success(result || 'Sideload completed')
+      toast.success(result || t('flasher.toastSideloadCompleted'))
     } catch (err) {
       toast.error(getErrorMessage(err))
     } finally {
@@ -352,11 +353,11 @@ export function useFlasher() {
     const serial = store.activeFastbootSerial
     const args = store.customCommand.trim()
     if (!serial) {
-      toast.error('No fastboot device connected')
+      toast.error(t('flasher.toastNoFastbootDevice'))
       return
     }
     if (!args) {
-      toast.error('Enter a fastboot command')
+      toast.error(t('flasher.toastEnterFastbootCommand'))
       return
     }
     setStatus('command', 'running')
@@ -380,12 +381,12 @@ export function useFlasher() {
   const continueBoot = useCallback(async () => {
     const serial = store.activeFastbootSerial
     if (!serial) {
-      toast.error('No fastboot device connected')
+      toast.error(t('flasher.toastNoFastbootDevice'))
       return
     }
     try {
       const result = await fastbootSvc.fastbootContinue(serial)
-      toast.success(result || `Continuing boot on ${serial}`)
+      toast.success(result || t('flasher.toastContinuingBoot', { serial }))
     } catch (err) {
       toast.error(getErrorMessage(err))
     }
@@ -395,12 +396,12 @@ export function useFlasher() {
   const wakeScreen = useCallback(async () => {
     const serial = store.activeFastbootSerial
     if (!serial) {
-      toast.error('No device connected')
+      toast.error(t('flasher.toastNoDeviceConnected'))
       return
     }
     try {
       const result = await fastbootSvc.wakeScreen(serial)
-      toast.success(result || `Wake signal sent to ${serial}`)
+      toast.success(result || t('flasher.toastWakeSignalSent', { serial }))
     } catch (err) {
       toast.error(getErrorMessage(err))
     }
@@ -410,12 +411,12 @@ export function useFlasher() {
   const wakeAndUnlock = useCallback(async () => {
     const serial = store.activeFastbootSerial
     if (!serial) {
-      toast.error('No device connected')
+      toast.error(t('flasher.toastNoDeviceConnected'))
       return
     }
     try {
       const result = await fastbootSvc.wakeAndUnlock(serial)
-      toast.success(result || `Wake + unlock sent to ${serial}`)
+      toast.success(result || t('flasher.toastWakeUnlockSent', { serial }))
     } catch (err) {
       toast.error(getErrorMessage(err))
     }
@@ -426,7 +427,7 @@ export function useFlasher() {
     async (enabled: boolean) => {
       const serial = store.activeFastbootSerial
       if (!serial) {
-        toast.error('No device connected')
+        toast.error(t('flasher.toastNoDeviceConnected'))
         return
       }
       try {

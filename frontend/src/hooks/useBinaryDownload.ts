@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from '@/lib/toast'
+import { t } from '@/lib/i18n'
 import {
   downloadPlatformTools,
   downloadScrcpy,
@@ -36,25 +37,25 @@ export function useBinaryDownload() {
             percent: event.percent,
             bytesReceived: event.bytesReceived,
             bytesTotal: event.bytesTotal,
-            error: event.status === 'error' ? 'Download failed' : null,
+            error: event.status === 'error' ? t('setup.toastDownloadFailed') : null,
           },
           fastboot: {
             downloading: event.status !== 'done' && event.status !== 'error',
             percent: event.percent,
             bytesReceived: event.bytesReceived,
             bytesTotal: event.bytesTotal,
-            error: event.status === 'error' ? 'Download failed' : null,
+            error: event.status === 'error' ? t('setup.toastDownloadFailed') : null,
           },
         }))
         if (event.status === 'done') {
           activeRef.current = null
-          toast.success('Platform tools downloaded', {
-            description: 'ADB and Fastboot are ready.',
+          toast.success(t('setup.toastPlatformToolsDownloaded'), {
+            description: t('setup.toastPlatformToolsReady'),
           })
         }
         if (event.status === 'error') {
           activeRef.current = null
-          toast.error('Platform tools download failed')
+          toast.error(t('setup.toastPlatformToolsDownloadFailed'))
         }
       } else if (event.name === 'scrcpy') {
         setState((prev) => ({
@@ -64,18 +65,18 @@ export function useBinaryDownload() {
             percent: event.percent,
             bytesReceived: event.bytesReceived,
             bytesTotal: event.bytesTotal,
-            error: event.status === 'error' ? 'Download failed' : null,
+            error: event.status === 'error' ? t('setup.toastDownloadFailed') : null,
           },
         }))
         if (event.status === 'done') {
           activeRef.current = null
-          toast.success('scrcpy downloaded', {
-            description: 'Screen mirroring is ready.',
+          toast.success(t('setup.toastScrcpyDownloaded'), {
+            description: t('setup.toastScrcpyReady'),
           })
         }
         if (event.status === 'error') {
           activeRef.current = null
-          toast.error('scrcpy download failed')
+          toast.error(t('setup.toastScrcpyDownloadFailed'))
         }
       }
     })
@@ -116,7 +117,7 @@ export function useBinaryDownload() {
           error: msg,
         },
       }))
-      toast.error('Download failed', { description: msg })
+      toast.error(t('setup.toastDownloadFailed'), { description: msg })
       activeRef.current = null
     }
   }, [])

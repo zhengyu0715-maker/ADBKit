@@ -10,6 +10,7 @@ import {
   IconRotate as RotateCw
 } from "@tabler/icons-react"
 import { toast } from '@/lib/toast'
+import { useT } from '@/lib/i18n'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl } from '@astryxdesign/core/SegmentedControl'
@@ -36,15 +37,12 @@ import { NoDeviceState } from '@/components/apps/EmptyStates'
 
 type TerminalWorkspacePanel = 'shell' | 'logcat'
 
-const MODE_OPTIONS: { value: TerminalMode; label: string }[] = [
-  { value: 'adb-shell', label: 'ADB Shell' },
-  { value: 'adb-host', label: 'ADB Host' },
-  { value: 'fastboot-host', label: 'Fastboot' },
-]
+const MODE_VALUES: TerminalMode[] = ['adb-shell', 'adb-host', 'fastboot-host']
 
 const EASE: [number, number, number, number] = [0.2, 0.8, 0.2, 1]
 
 export default function TerminalPage() {
+  const tr = useT()
   const reduced = useReducedMotion()
   const {
     session,
@@ -85,22 +83,33 @@ export default function TerminalPage() {
     }
   }, [connected, deviceMode, mode, setMode])
 
+  const modeOptions: { value: TerminalMode; label: string }[] = MODE_VALUES.map(
+    (value) => ({ value, label: modeLabel(value) }),
+  )
+
   function modeLabel(m: TerminalMode): string {
-    return MODE_OPTIONS.find((o) => o.value === m)?.label ?? 'ADB Shell'
+    switch (m) {
+      case 'adb-host':
+        return tr('terminal.modeAdbHost')
+      case 'fastboot-host':
+        return tr('terminal.modeFastboot')
+      default:
+        return tr('terminal.modeAdbShell')
+    }
   }
 
   function placeholderText(
     nextMode: TerminalMode,
     isSessionConnected: boolean,
   ): string {
-    if (!isSessionConnected) return 'Connect a terminal session first'
+    if (!isSessionConnected) return tr('terminal.placeholderConnectFirst')
     switch (nextMode) {
       case 'adb-host':
-        return 'Type adb host command arguments, e.g. install app.apk'
+        return tr('terminal.placeholderAdbHost')
       case 'fastboot-host':
-        return 'Type fastboot command arguments, e.g. getvar all'
+        return tr('terminal.placeholderFastbootHost')
       default:
-        return 'Type shell command and press Enter'
+        return tr('terminal.placeholderShell')
     }
   }
 
@@ -135,13 +144,16 @@ export default function TerminalPage() {
       setSession(newSession)
       setConnected(true)
       toast.success(
-        `Connected to ${newSession.serial} via ${modeLabel(newSession.mode)}`,
+        tr('terminal.toastConnectedVia', {
+          serial: newSession.serial,
+          mode: modeLabel(newSession.mode),
+        }),
       )
     } catch (connectError) {
       const message =
         connectError instanceof Error
           ? connectError.message
-          : 'Failed to start terminal session'
+          : tr('terminal.errorStartSessionFailed')
       setError(message)
       toast.error(message)
     } finally {
@@ -153,11 +165,11 @@ export default function TerminalPage() {
     if (!session) return
     try {
       await closeTerminal(session.id)
-      toast.info('Terminal session closed')
+      toast.info(tr('terminal.toastSessionClosed'))
     } catch {
       setSession(null)
       setConnected(false)
-      toast.error('Failed to close terminal session')
+      toast.error(tr('terminal.toastCloseSessionFailed'))
     }
   }
 
@@ -177,7 +189,7 @@ export default function TerminalPage() {
       const message =
         sendError instanceof Error
           ? sendError.message
-          : 'Failed to send terminal command'
+          : tr('terminal.errorSendCommandFailed')
       setError(message)
       toast.error(message)
     }
@@ -187,7 +199,7 @@ export default function TerminalPage() {
     setCommand(cmd)
     setShowHistory(false)
     setHistoryIndex(-1)
-    toast.info(`Loaded command: ${cmd}`)
+    toast.info(tr('terminal.toastLoadedCommand', { command: cmd }))
   }
 
   function handleInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -217,7 +229,7 @@ export default function TerminalPage() {
 
   function handleModeChange(nextMode: TerminalMode) {
     if (connected) {
-      toast.info('Disconnect current session before changing terminal mode')
+      toast.info(tr('terminal.toastDisconnectBeforeModeChange'))
       return
     }
     setMode(nextMode)
@@ -256,13 +268,13 @@ export default function TerminalPage() {
   const stateOk = isShell ? connected : logcatStreaming
   const stateLabel = isShell
     ? connected
-      ? 'connected'
+      ? tr('terminal.stateConnected')
       : connecting
-        ? 'connecting'
-        : 'idle'
+        ? tr('terminal.stateConnecting')
+        : tr('terminal.stateIdle')
     : logcatStreaming
-      ? 'streaming'
-      : 'stopped'
+      ? tr('terminal.stateStreaming')
+      : tr('terminal.stateStopped')
   const hasDevice = targetSerial !== '' || devices.length > 0 || connected
 
   const iconButtonClass =
@@ -271,12 +283,12 @@ export default function TerminalPage() {
   if (!hasDevice) {
     return (
       <div className="dashboard-scale flex h-full min-h-0 flex-col gap-4 p-5">
-        <Heading level={1} type="display-1" weight="semibold">Terminal</Heading>
+        <Heading level={1} type="display-1" weight="semibold">{tr('nav.terminal')}</Heading>
         <div className="min-h-0 flex-1">
           <NoDeviceState
             onRefresh={refreshDevices}
             refreshing={refreshing}
-            description="Connect an Android device via USB or wireless to start a terminal session"
+            description={tr('terminal.noDeviceDesc')}
           />
         </div>
       </div>
@@ -285,7 +297,7 @@ export default function TerminalPage() {
 
   return (
     <div className="dashboard-scale flex h-full min-h-0 flex-col gap-4 p-5">
-      <Heading level={1} type="display-1" weight="semibold" maxLines={1}>Terminal</Heading>
+      <Heading level={1} type="display-1" weight="semibold" maxLines={1}>{tr('nav.terminal')}</Heading>
       <motion.div
         initial={reduced ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -295,19 +307,19 @@ export default function TerminalPage() {
           <SegmentedControl
             value={activePanel}
             onChange={(v) => setActivePanel(v as TerminalWorkspacePanel)}
-            label="Terminal panel"
+            label={tr('terminal.panelLabel')}
           >
-            <SegmentedControlItem value="shell" label="Shell" icon={<TerminalIcon size={18} stroke={1.75} />} />
-            <SegmentedControlItem value="logcat" label="Logcat" icon={<ScrollText size={18} stroke={1.75} />} />
+            <SegmentedControlItem value="shell" label={tr('terminal.panelShell')} icon={<TerminalIcon size={18} stroke={1.75} />} />
+            <SegmentedControlItem value="logcat" label={tr('terminal.panelLogcat')} icon={<ScrollText size={18} stroke={1.75} />} />
           </SegmentedControl>
 
           {isShell && (
             <Selector
-              label="Terminal mode"
+              label={tr('terminal.modeLabel')}
               isLabelHidden
               value={mode}
               onChange={(v) => handleModeChange(v as TerminalMode)}
-              options={MODE_OPTIONS}
+              options={modeOptions}
               isDisabled={connected}
             />
           )}
@@ -324,14 +336,14 @@ export default function TerminalPage() {
               )}
             />
             <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">
-              {stateSerial || 'No device'}
+              {stateSerial || tr('terminal.noDevice')}
             </span>
             <span className="text-[14px] font-semibold text-[var(--color-text-secondary)]">{stateLabel}</span>
           </div>
 
           <button
             type="button"
-            aria-label="Refresh devices"
+            aria-label={tr('terminal.refreshDevicesAria')}
             onClick={refreshDevices}
             disabled={refreshing}
             className={iconButtonClass}
@@ -343,7 +355,7 @@ export default function TerminalPage() {
             <>
               <button
                 type="button"
-                aria-label="Command history"
+                aria-label={tr('terminal.commandHistory')}
                 onClick={() => setShowHistory(!showHistory)}
                 className={cn(iconButtonClass, showHistory && 'bg-[var(--color-background-card)] text-[var(--color-text-primary)]')}
               >
@@ -351,7 +363,7 @@ export default function TerminalPage() {
               </button>
               <button
                 type="button"
-                aria-label="Clear output"
+                aria-label={tr('terminal.clearOutputAria')}
                 onClick={clearOutput}
                 disabled={!session}
                 className={iconButtonClass}
@@ -364,11 +376,11 @@ export default function TerminalPage() {
                   onClick={handleDisconnect}
                   className="flex h-11 items-center rounded-full bg-[var(--color-error)] px-6 text-[15px] font-bold text-[var(--color-on-error)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-error)]"
                 >
-                  Disconnect
+                  {tr('terminal.disconnect')}
                 </button>
               ) : (
                 <Button
-                  label={connecting ? 'Connecting…' : 'Connect'}
+                  label={connecting ? tr('terminal.connecting') : tr('terminal.connect')}
                   variant="primary"
                   className="h-11 rounded-full px-6 text-[15px] font-bold"
                   onClick={handleConnect}
@@ -405,8 +417,8 @@ export default function TerminalPage() {
                 {!canConnect(mode) && !error && !connected && (
                   <div className="border-t border-border/40 bg-[var(--color-surface-inset)] px-5 py-3 text-[14px] text-[var(--color-text-secondary)]">
                     {mode === 'fastboot-host'
-                      ? 'No Fastboot device detected. Connect a device in Fastboot mode first.'
-                      : 'No device selected. Select a device first.'}
+                      ? tr('terminal.noFastbootDeviceHint')
+                      : tr('terminal.noDeviceSelectedHint')}
                   </div>
                 )}
 
@@ -422,7 +434,7 @@ export default function TerminalPage() {
                     onChange={(event) => setCommand(event.target.value)}
                     onKeyDown={handleInputKeyDown}
                     placeholder={placeholderText(mode, connected)}
-                    aria-label="Terminal command"
+                    aria-label={tr('terminal.commandAria')}
                     className="h-12 min-w-0 flex-1 rounded-full bg-[var(--color-background-card)] px-5 font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                     disabled={!connected || !session}
                     autoComplete="off"
@@ -435,7 +447,7 @@ export default function TerminalPage() {
                     className="flex h-12 shrink-0 items-center gap-2 rounded-full bg-[var(--color-accent)] px-6 text-[16px] font-bold text-[var(--color-on-accent)] transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
                   >
                     <CornerDownLeft size={18} stroke={1.75} />
-                    Send
+                    {tr('terminal.send')}
                   </button>
                 </form>
               </>

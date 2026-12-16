@@ -7,21 +7,23 @@ import { WelcomeStep } from './WelcomeStep'
 import { BinarySetupStep } from './BinarySetupStep'
 import { SummaryStep } from './SummaryStep'
 import type { SetupWizardStep } from '@/lib/types'
+import { useT, type TranslationKey } from '@/lib/i18n'
 
 const STEP_ORDER: SetupWizardStep[] = ['welcome', 'setup-binary', 'finish']
 
-const STEP_LABELS: Record<SetupWizardStep, string> = {
-  welcome: 'Welcome',
-  'setup-binary': 'Setup binary',
-  finish: 'Finish',
+const STEP_LABELS: Record<SetupWizardStep, TranslationKey> = {
+  welcome: 'setup.stepWelcome',
+  'setup-binary': 'setup.stepSetupBinary',
+  finish: 'setup.stepFinish',
 }
 
 function ProgressStepper({ current }: { current: SetupWizardStep }) {
+  const tr = useT()
   const currentIdx = STEP_ORDER.indexOf(current)
   const reduced = useReducedMotion()
 
   return (
-    <ol className="flex items-center gap-2" aria-label="Setup progress">
+    <ol className="flex items-center gap-2" aria-label={tr('setup.setupProgressAria')}>
       {STEP_ORDER.map((step, i) => {
         const active = i === currentIdx
         const done = i < currentIdx
@@ -66,7 +68,7 @@ function ProgressStepper({ current }: { current: SetupWizardStep }) {
               >
                 {done ? '✓' : i + 1}
               </span>
-              {STEP_LABELS[step]}
+              {tr(STEP_LABELS[step])}
             </span>
           </li>
         )
@@ -87,6 +89,7 @@ function StepContent({ step, onComplete }: { step: SetupWizardStep; onComplete?:
 }
 
 export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
+  const tr = useT()
   const currentStep = useSetupWizardStore((s) => s.currentStep)
   const reduced = useReducedMotion()
   const [direction, setDirection] = useState(1)
@@ -113,7 +116,7 @@ export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
             <img src="/logo.webp" alt="" className="h-9 w-9 object-contain" />
             <div className="flex flex-col">
               <span className="text-[16px] font-semibold leading-tight text-foreground">ADBKit</span>
-              <span className="text-[14px] leading-tight text-muted-foreground">Setup</span>
+              <span className="text-[14px] leading-tight text-muted-foreground">{tr('setup.setupTitle')}</span>
             </div>
           </div>
           <ProgressStepper current={currentStep} />

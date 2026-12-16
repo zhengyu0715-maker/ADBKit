@@ -10,6 +10,7 @@ import {
   GlassDialogFooter,
   GlassDialogTitle,
 } from '@/components/liquid-glass/glass-dialog'
+import { useT } from '@/lib/i18n'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -26,10 +27,11 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = 'Confirm',
+  confirmLabel,
   variant = 'default',
   onConfirm,
 }: ConfirmDialogProps) {
+  const tr = useT()
   const destructive = variant === 'destructive'
   const Icon = destructive ? IconTrash : IconAlertTriangle
 
@@ -59,12 +61,12 @@ export function ConfirmDialog({
         </div>
 
         <GlassDialogFooter>
-          <GlassDialogClose>Cancel</GlassDialogClose>
+          <GlassDialogClose>{tr('apps.cancel')}</GlassDialogClose>
           <GlassDialogClose
             variant={destructive ? 'destructive' : 'solid'}
             onClick={onConfirm}
           >
-            {confirmLabel}
+            {confirmLabel ?? tr('apps.confirm')}
           </GlassDialogClose>
         </GlassDialogFooter>
       </GlassDialogContent>

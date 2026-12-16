@@ -8,6 +8,7 @@ import { useSetupWizardStore } from '@/stores/useSetupWizardStore'
 import { completeSetup } from '@/services/binaryService'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import type { BinaryInfo } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 
 function versionOf(raw?: string): string | null {
   if (!raw) return null
@@ -17,24 +18,26 @@ function versionOf(raw?: string): string | null {
 }
 
 function BinarySummaryRow({ label, info }: { label: string; info?: BinaryInfo }) {
+  const tr = useT()
   const version = versionOf(info?.version)
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3.5">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-[16px] font-medium text-foreground">{label}</span>
         <span className="truncate font-mono text-[13px] text-muted-foreground">
-          {info?.path ?? 'not configured'}
+          {info?.path ?? tr('setup.notConfigured')}
         </span>
       </div>
       <span className="inline-flex items-center gap-2 font-mono text-[13px] text-foreground">
         <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
-        {version ?? 'ready'}
+        {version ?? tr('setup.readyLower')}
       </span>
     </div>
   )
 }
 
 export function SummaryStep({ onComplete }: { onComplete?: () => void }) {
+  const tr = useT()
   const { setupState, prevStep, setSetupState, setError } = useSetupWizardStore()
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
@@ -48,7 +51,7 @@ export function SummaryStep({ onComplete }: { onComplete?: () => void }) {
       setSetupState(state)
       setDone(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Setup failed')
+      setError(e instanceof Error ? e.message : tr('setup.setupFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -74,9 +77,9 @@ export function SummaryStep({ onComplete }: { onComplete?: () => void }) {
             <Check className="h-8 w-8" />
           </div>
           <div className="flex flex-col gap-2">
-            <h1 className="text-4xl font-semibold tracking-tight text-foreground">You are ready</h1>
+            <h1 className="text-4xl font-semibold tracking-tight text-foreground">{tr('setup.youAreReady')}</h1>
             <p className="max-w-md text-[16px] leading-7 text-muted-foreground">
-              The local toolchain is configured. Launch ADBKit to start managing connected devices.
+              {tr('setup.readyDesc')}
             </p>
           </div>
         </motion.div>
@@ -86,7 +89,7 @@ export function SummaryStep({ onComplete }: { onComplete?: () => void }) {
           animate={{ opacity: 1 }}
           transition={reduced ? { duration: 0 } : { delay: 0.18, duration: 0.3 }}
         >
-          <Button variant="primary" onClick={onComplete} size="md" className="h-11 px-7 text-[16px]" label="Launch ADBKit" />
+          <Button variant="primary" onClick={onComplete} size="md" className="h-11 px-7 text-[16px]" label={tr('setup.launchAdbkit')} />
         </motion.div>
       </div>
     )
@@ -100,9 +103,9 @@ export function SummaryStep({ onComplete }: { onComplete?: () => void }) {
         animate={{ opacity: 1, y: 0 }}
         transition={transition}
       >
-        <h1 className="text-4xl font-semibold tracking-tight text-foreground">Finish setup</h1>
+        <h1 className="text-4xl font-semibold tracking-tight text-foreground">{tr('setup.finishSetup')}</h1>
         <p className="max-w-xl text-[16px] leading-7 text-muted-foreground">
-          Review the resolved paths, then write the configuration locally.
+          {tr('setup.finishDesc')}
         </p>
       </motion.header>
 
@@ -118,14 +121,14 @@ export function SummaryStep({ onComplete }: { onComplete?: () => void }) {
       </motion.div>
 
       <footer className="mt-auto flex items-center justify-between gap-3 pt-6">
-        <Button variant="ghost" size="md" onClick={prevStep} isDisabled={submitting} className="h-11" label="Back" />
+        <Button variant="ghost" size="md" onClick={prevStep} isDisabled={submitting} className="h-11" label={tr('setup.back')} />
         <Button
           variant="primary"
           onClick={handleFinish}
           isDisabled={submitting || !setupState?.canFinish}
           size="md"
           className="h-11 px-7 text-[16px]"
-          label={submitting ? 'Writing config…' : 'Finish setup'}
+          label={tr(submitting ? 'setup.writingConfig' : 'setup.finishSetup')}
         />
       </footer>
     </div>

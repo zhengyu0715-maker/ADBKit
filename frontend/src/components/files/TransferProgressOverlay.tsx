@@ -2,6 +2,7 @@ import { Button } from '@astryxdesign/core/Button'
 import {
   IconX as X
 } from "@tabler/icons-react"
+import { useT } from '@/lib/i18n'
 
 interface TransferProgressOverlayProps {
   fileName: string
@@ -16,7 +17,8 @@ export function TransferProgressOverlay({
   percent,
   onCancel,
 }: TransferProgressOverlayProps) {
-  const label = direction === 'pull' ? 'Exporting' : 'Importing'
+  const tr = useT()
+  const label = direction === 'pull' ? tr('files.exporting') : tr('files.importing')
 
   return (
     <div className="fixed bottom-20 left-1/2 z-50 w-[360px] -translate-x-1/2 rounded-lg border border-border/60 bg-background px-4 py-3 shadow-[var(--shadow-floating)]">
@@ -40,8 +42,8 @@ export function TransferProgressOverlay({
           size="sm"
           className="h-7 w-7 shrink-0"
           onClick={onCancel}
-          tooltip="Cancel transfer"
-          label="Cancel transfer"
+          tooltip={tr('files.cancelTransfer')}
+          label={tr('files.cancelTransfer')}
           icon={<X className="h-3.5 w-3.5" />}
         />
       </div>

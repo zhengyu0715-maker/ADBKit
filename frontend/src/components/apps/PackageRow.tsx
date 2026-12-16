@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
+import { useT } from '@/lib/i18n'
 
 function formatSize(bytes?: number): string {
   if (bytes === undefined || bytes < 0) return ''
@@ -31,6 +32,7 @@ export function PackageRow({
   loadDetails,
   onToggleSelect,
 }: PackageRowProps) {
+  const tr = useT()
   const reduced = useReducedMotion()
   const versionLabel = details?.versionName
 
@@ -72,11 +74,11 @@ export function PackageRow({
                 : 'bg-[color-mix(in_srgb,var(--color-warning)_15%,transparent)] text-[var(--color-text-warning)]',
             )}
           >
-            {pkg.isEnabled ? 'Enabled' : 'Disabled'}
+            {pkg.isEnabled ? tr('apps.enabled') : tr('apps.disabled')}
           </motion.span>
           {pkg.isSystemApp && (
             <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[14px] font-medium text-[var(--color-text-secondary)]">
-              System
+              {tr('apps.system')}
             </span>
           )}
         </div>

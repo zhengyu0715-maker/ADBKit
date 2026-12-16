@@ -21,6 +21,7 @@ import {
 } from '@/components/liquid-glass/glass-menu'
 import type { FileEntry } from '@/lib/types'
 import { copyFullPath } from '@/lib/copyPath'
+import { useT } from '@/lib/i18n'
 
 interface FileContextMenuProps {
   file: FileEntry
@@ -55,6 +56,7 @@ export function FileContextMenu({
   onGetSize,
   children,
 }: FileContextMenuProps) {
+  const tr = useT()
   return (
     <GlassMenu>
       <MenuContextTrigger disabled={isBusy}>{children}</MenuContextTrigger>
@@ -65,27 +67,27 @@ export function FileContextMenu({
         {file.type === 'directory' && (
           <GlassMenuItem onSelect={() => onOpen(file)}>
             <IconFolderOpen />
-            Open
+            {tr('files.open')}
           </GlassMenuItem>
         )}
         <GlassMenuItem onSelect={() => onPull(file)}>
           <IconDownload />
-          Export to PC
+          {tr('files.exportToPc')}
         </GlassMenuItem>
         {file.type === 'directory' && (
           <>
             <GlassMenuItem onSelect={() => onPush(file)}>
               <IconCopy />
-              Import files here
+              {tr('files.importFilesHere')}
             </GlassMenuItem>
             <GlassMenuItem onSelect={() => onPushFolder(file)}>
               <IconFolderUp />
-              Import folder here
+              {tr('files.importFolderHere')}
             </GlassMenuItem>
             <GlassMenuItem onSelect={() => onGetSize(file)}>
               <IconDeviceUsb />
               <span className="flex w-full items-center gap-2">
-                Get size
+                {tr('files.getSize')}
                 <span className="ml-auto text-[14px] text-[var(--color-text-secondary)]">du</span>
               </span>
             </GlassMenuItem>
@@ -93,23 +95,23 @@ export function FileContextMenu({
         )}
         <GlassMenuItem onSelect={() => void copyFullPath(file)}>
           <IconClipboard />
-          Copy full path
+          {tr('files.copyFullPath')}
         </GlassMenuItem>
         <GlassMenuSeparator />
         <GlassMenuItem onSelect={() => onMove(file)}>
           <IconFolderDown />
-          Move to…
+          {tr('files.moveTo')}
         </GlassMenuItem>
         <GlassMenuItem onSelect={() => onRename(file)}>
           <IconPencil />
-          Rename
+          {tr('files.rename')}
         </GlassMenuItem>
         <GlassMenuSeparator />
         <GlassMenuItem destructive onSelect={() => onDelete(file)}>
           <IconTrash />
           <span className="flex w-full items-center gap-2">
-            Delete
-            <span className="ml-auto text-[14px] opacity-70">permanent</span>
+            {tr('files.delete')}
+            <span className="ml-auto text-[14px] opacity-70">{tr('files.permanent')}</span>
           </span>
         </GlassMenuItem>
       </GlassMenuContent>

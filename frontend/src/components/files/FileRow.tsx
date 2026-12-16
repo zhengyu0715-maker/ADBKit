@@ -16,6 +16,7 @@ import { FileThumbnail } from './FileThumbnail'
 import { imagePreviewKind, isPreviewableImage } from '@/lib/imagePreview'
 import { toast } from '@/lib/toast'
 import type { FileEntry } from '@/lib/types'
+import { t, useT } from '@/lib/i18n'
 
 const GRID = 'grid grid-cols-[44px_minmax(0,1fr)_110px_120px_150px_48px]'
 
@@ -96,6 +97,7 @@ export function FileRow({
   onGetSize,
   onPreview,
 }: FileRowProps) {
+  const tr = useT()
   return (
     <FileContextMenu
       file={file}
@@ -121,8 +123,8 @@ export function FileRow({
         if (file.type === 'directory') onOpen(file)
         else if (isPreviewableImage(file.name)) onPreview?.(file)
         else if (imagePreviewKind(file.name) === 'heic') {
-          toast.info('HEIC preview is not supported yet', {
-            description: 'Export the file to your computer to view it.',
+          toast.info(t('files.heicPreviewUnsupported'), {
+            description: t('files.heicPreviewHint'),
           })
         }
       }}
@@ -148,7 +150,7 @@ export function FileRow({
           onChange={() => onSelect(file.path)}
           isDisabled={isBusy}
           size="sm"
-          label={`Select ${file.name}`}
+          label={tr('files.selectFile', { name: file.name })}
           isLabelHidden
         />
       </div>

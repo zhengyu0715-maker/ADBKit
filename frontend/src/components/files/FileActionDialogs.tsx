@@ -3,6 +3,7 @@ import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescripti
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import type { FileEntry } from '@/lib/types'
 import { DIALOG_CONFIRM_CLASS } from '@/lib/glass'
+import { useT } from '@/lib/i18n'
 
 interface FileActionDialogsProps {
   dialogTargetFile: FileEntry | null
@@ -86,6 +87,7 @@ export function FileActionDialogs({
   chooseLocalSaveFile,
   chooseLocalDirectory,
 }: FileActionDialogsProps) {
+  const tr = useT()
   const [renameValue, setRenameValue] = useState('')
   const [folderName, setFolderName] = useState('')
   const [moveValue, setMoveValue] = useState('')
@@ -94,15 +96,15 @@ export function FileActionDialogs({
     <>
       <GlassDialog open={isPullDialogOpen} onOpenChange={guardActionClose(setIsPullDialogOpen)}>
         <GlassDialogContent>
-          <GlassDialogTitle>Export File</GlassDialogTitle>
-          <GlassDialogDescription>Export this file from device to PC.</GlassDialogDescription>
+          <GlassDialogTitle>{tr('files.exportFile')}</GlassDialogTitle>
+          <GlassDialogDescription>{tr('files.exportFileDesc')}</GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose onClick={() => setIsPullDialogOpen(false)}>Cancel</GlassDialogClose>
+            <GlassDialogClose onClick={() => setIsPullDialogOpen(false)}>{tr('files.cancel')}</GlassDialogClose>
             <GlassDialogClose variant="solid" className={DIALOG_CONFIRM_CLASS} value="confirm" onClick={async () => {
               const path = await chooseLocalSaveFile(dialogTargetFile?.name ?? 'exported-file')
               if (path) await onPullConfirm(path)
             }}>
-              Choose Location
+              {tr('files.chooseLocation')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
@@ -110,17 +112,17 @@ export function FileActionDialogs({
 
       <GlassDialog open={isPushDialogOpen} onOpenChange={guardActionClose(setIsPushDialogOpen)}>
         <GlassDialogContent>
-          <GlassDialogTitle>Import File</GlassDialogTitle>
+          <GlassDialogTitle>{tr('files.importFile')}</GlassDialogTitle>
           <GlassDialogDescription>
-            Import a file to <span className="font-mono text-[13px]">{dialogTargetFile?.path}</span>
+            {tr('files.importFileDescPrefix')} <span className="font-mono text-[13px]">{dialogTargetFile?.path}</span>
           </GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose onClick={() => setIsPushDialogOpen(false)}>Cancel</GlassDialogClose>
+            <GlassDialogClose onClick={() => setIsPushDialogOpen(false)}>{tr('files.cancel')}</GlassDialogClose>
             <GlassDialogClose variant="solid" className={DIALOG_CONFIRM_CLASS} value="confirm" onClick={async () => {
               const path = await chooseLocalFile()
               if (path) { onPushConfirm(path); setIsPushDialogOpen(false) }
             }}>
-              Choose File
+              {tr('files.chooseFile')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
@@ -131,13 +133,13 @@ export function FileActionDialogs({
         if (open && dialogTargetFile) setRenameValue(dialogTargetFile.name)
       })}>
         <GlassDialogContent>
-          <GlassDialogTitle>Rename</GlassDialogTitle>
-          <GlassDialogDescription>Rename {dialogTargetFile?.name}</GlassDialogDescription>
+          <GlassDialogTitle>{tr('files.rename')}</GlassDialogTitle>
+          <GlassDialogDescription>{tr('files.renameDesc', { name: dialogTargetFile?.name ?? '' })}</GlassDialogDescription>
           <GlassInput
             material="tinted"
             className="w-full border border-[var(--color-border)] bg-[var(--color-surface-inset)]"
             clearable={false}
-            aria-label="New name"
+            aria-label={tr('files.newName')}
             value={renameValue}
             onValueChange={(value) => setRenameValue(value)}
             onKeyDown={(e) => {
@@ -149,9 +151,9 @@ export function FileActionDialogs({
             autoFocus
           />
           <GlassDialogFooter>
-            <GlassDialogClose onClick={() => setIsRenameDialogOpen(false)}>Cancel</GlassDialogClose>
+            <GlassDialogClose onClick={() => setIsRenameDialogOpen(false)}>{tr('files.cancel')}</GlassDialogClose>
             <GlassDialogClose variant="solid" className={DIALOG_CONFIRM_CLASS} value="confirm" disabled={!renameValue.trim()} onClick={() => { onRenameConfirm(renameValue); setIsRenameDialogOpen(false) }}>
-              Rename
+              {tr('files.rename')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
@@ -165,15 +167,15 @@ export function FileActionDialogs({
         }
       })}>
         <GlassDialogContent>
-          <GlassDialogTitle>Move</GlassDialogTitle>
+          <GlassDialogTitle>{tr('files.move')}</GlassDialogTitle>
           <GlassDialogDescription>
-            Move <span className="font-mono text-[13px]">{dialogTargetFile?.name}</span> to a destination directory on the device.
+            {tr('files.moveDescPrefix')} <span className="font-mono text-[13px]">{dialogTargetFile?.name}</span> {tr('files.moveDescSuffix')}
           </GlassDialogDescription>
           <GlassInput
             material="tinted"
             className="w-full border border-[var(--color-border)] bg-[var(--color-surface-inset)]"
             clearable={false}
-            aria-label="Destination directory"
+            aria-label={tr('files.destinationDirectory')}
             value={moveValue}
             onValueChange={(value) => setMoveValue(value)}
             placeholder="/sdcard/destination"
@@ -186,9 +188,9 @@ export function FileActionDialogs({
             autoFocus
           />
           <GlassDialogFooter>
-            <GlassDialogClose onClick={() => setIsMoveDialogOpen(false)}>Cancel</GlassDialogClose>
+            <GlassDialogClose onClick={() => setIsMoveDialogOpen(false)}>{tr('files.cancel')}</GlassDialogClose>
             <GlassDialogClose variant="solid" className={DIALOG_CONFIRM_CLASS} value="confirm" disabled={!moveValue.trim()} onClick={() => { onMoveConfirm(moveValue); setIsMoveDialogOpen(false) }}>
-              Move
+              {tr('files.move')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
@@ -196,12 +198,12 @@ export function FileActionDialogs({
 
       <GlassDialog alert open={isDeleteDialogOpen} onOpenChange={guardActionClose(setIsDeleteDialogOpen)}>
         <GlassDialogContent>
-          <GlassDialogTitle>Delete File</GlassDialogTitle>
-          <GlassDialogDescription>{`Delete ${dialogTargetFile?.name ?? ''}? This cannot be undone.`}</GlassDialogDescription>
+          <GlassDialogTitle>{tr('files.deleteFile')}</GlassDialogTitle>
+          <GlassDialogDescription>{tr('files.deleteFileDesc', { name: dialogTargetFile?.name ?? '' })}</GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose>Cancel</GlassDialogClose>
+            <GlassDialogClose>{tr('files.cancel')}</GlassDialogClose>
             <GlassDialogClose variant="destructive" value="confirm" onClick={onDeleteConfirm}>
-              Delete
+              {tr('files.delete')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
@@ -212,16 +214,16 @@ export function FileActionDialogs({
         if (open) setFolderName('')
       })}>
         <GlassDialogContent>
-          <GlassDialogTitle>New Folder</GlassDialogTitle>
-          <GlassDialogDescription>Create a new folder in the current directory.</GlassDialogDescription>
+          <GlassDialogTitle>{tr('files.newFolder')}</GlassDialogTitle>
+          <GlassDialogDescription>{tr('files.newFolderDesc')}</GlassDialogDescription>
           <GlassInput
             material="tinted"
             className="w-full border border-[var(--color-border)] bg-[var(--color-surface-inset)]"
             clearable={false}
-            aria-label="Folder name"
+            aria-label={tr('files.folderName')}
             value={folderName}
             onValueChange={(value) => setFolderName(value)}
-            placeholder="Folder name"
+            placeholder={tr('files.folderName')}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && folderName.trim()) {
                 onNewFolderConfirm(folderName)
@@ -231,9 +233,9 @@ export function FileActionDialogs({
             autoFocus
           />
           <GlassDialogFooter>
-            <GlassDialogClose onClick={() => setIsNewFolderDialogOpen(false)}>Cancel</GlassDialogClose>
+            <GlassDialogClose onClick={() => setIsNewFolderDialogOpen(false)}>{tr('files.cancel')}</GlassDialogClose>
             <GlassDialogClose variant="solid" className={DIALOG_CONFIRM_CLASS} value="confirm" disabled={!folderName.trim()} onClick={() => { onNewFolderConfirm(folderName); setIsNewFolderDialogOpen(false) }}>
-              Create
+              {tr('files.create')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
@@ -241,15 +243,15 @@ export function FileActionDialogs({
 
       <GlassDialog open={isBatchPullDialogOpen} onOpenChange={guardActionClose(setIsBatchPullDialogOpen)}>
         <GlassDialogContent>
-          <GlassDialogTitle>Export {selectedCount} File(s)</GlassDialogTitle>
-          <GlassDialogDescription>Choose a directory on your computer to save the selected files.</GlassDialogDescription>
+          <GlassDialogTitle>{tr('files.exportFilesTitle', { count: selectedCount })}</GlassDialogTitle>
+          <GlassDialogDescription>{tr('files.batchPullDesc')}</GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose onClick={() => setIsBatchPullDialogOpen(false)}>Cancel</GlassDialogClose>
+            <GlassDialogClose onClick={() => setIsBatchPullDialogOpen(false)}>{tr('files.cancel')}</GlassDialogClose>
             <GlassDialogClose variant="solid" className={DIALOG_CONFIRM_CLASS} value="confirm" onClick={async () => {
               const dir = await chooseLocalDirectory()
               if (dir) { onBatchPullConfirm(dir); setIsBatchPullDialogOpen(false) }
             }}>
-              Choose Directory
+              {tr('files.chooseDirectory')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
@@ -257,14 +259,14 @@ export function FileActionDialogs({
 
       <GlassDialog alert open={isBatchDeleteDialogOpen} onOpenChange={guardActionClose(setIsBatchDeleteDialogOpen)}>
         <GlassDialogContent>
-          <GlassDialogTitle>{`Delete ${selectedCount} File(s)`}</GlassDialogTitle>
+          <GlassDialogTitle>{tr('files.deleteFilesTitle', { count: selectedCount })}</GlassDialogTitle>
           <GlassDialogDescription>
-            This will permanently delete the selected files from the device. This cannot be undone.
+            {tr('files.batchDeleteDesc')}
           </GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose>Cancel</GlassDialogClose>
+            <GlassDialogClose>{tr('files.cancel')}</GlassDialogClose>
             <GlassDialogClose variant="destructive" value="confirm" onClick={onBatchDeleteConfirm}>
-              Delete All
+              {tr('files.deleteAll')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>

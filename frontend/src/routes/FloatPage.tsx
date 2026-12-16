@@ -11,6 +11,7 @@ import {
   hideFloatWindow,
   type FloatSelectionView,
 } from '@/services/floatWindowService'
+import { SystemTransparencyEnabled } from '../../bindings/ADBKit/internal/app/app'
 import { normalizeThemePreference, useUIStore } from '@/stores/useUIStore'
 import { useT } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
@@ -47,6 +48,10 @@ export function FloatPage() {
   // would follow the OS theme instead of the app theme.
   useEffect(() => {
     mounted.current = true
+    // Mark this document as the float window so the transparency-off
+    // CSS can keep the body transparent (rounded corners) while only
+    // the panel goes solid (v3.6.2).
+    document.body.dataset.floatWindow = 'true'
     void getAppConfig()
       .then((cfg) => {
         if (mounted.current) {
@@ -56,25 +61,40 @@ export function FloatPage() {
       .catch(() => {})
     return () => {
       mounted.current = false
+      delete document.body.dataset.floatWindow
+      delete document.documentElement.dataset.transparency
     }
   }, [setThemePreference])
 
   const refresh = useCallback(async () => {
     try {
-      const [selection, tabs, devices, active, cfg]: [
+      const [selection, tabs, devices, active, cfg, transparency]: [
         FloatSelectionView,
         BatTabView[],
         Awaited<ReturnType<typeof getDevices>>,
         string,
         Awaited<ReturnType<typeof getAppConfig>>,
+        boolean | null,
       ] = await Promise.all([
         getFloatSelection(),
         getBatTabs(),
         getDevices(),
         getActiveSerial(),
         getAppConfig(),
+        // Own transparency sync (v3.6.2): TransparencyPrompt only runs
+        // in the main window's document, so this separate webview never
+        // got data-transparency="off" and the panel vanished into the
+        // desktop when Windows transparency effects were off. Checked
+        // on every poll so enabling it in the main window restores the
+        // glass look here within ~2s. Null = check failed, keep state.
+        SystemTransparencyEnabled().catch(() => null),
       ])
       if (!mounted.current) return
+      if (transparency === false) {
+        document.documentElement.dataset.transparency = 'off'
+      } else if (transparency === true) {
+        delete document.documentElement.dataset.transparency
+      }
       // Theme follows the app live. A mount-only sync froze the panel on
       // the startup theme (dark by default), so a later toggle in the main
       // window never reached it and the panel stayed black in light mode.
@@ -155,6 +175,7 @@ export function FloatPage() {
           showing through was too strong. Internal scroll hides its
           scrollbar; the window itself never scrolls. */}
       <GlassCard
+        data-float-panel=""
         tint={0.96}
         optics={{
           borderAlpha: 0.22,

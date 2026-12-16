@@ -20,25 +20,27 @@ import {
 } from '@/services/binaryService'
 import type { BinaryInfo } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { useT, type TranslationKey } from '@/lib/i18n'
 
 type RowState = 'ready' | 'missing' | 'downloading'
 
 function StatusPill({ state }: { state: RowState }) {
-  const map: Record<RowState, { classes: string; dot: string; label: string }> = {
+  const tr = useT()
+  const map: Record<RowState, { classes: string; dot: string; label: TranslationKey }> = {
     ready: {
       classes: 'text-success',
       dot: 'bg-success',
-      label: 'Ready',
+      label: 'setup.ready',
     },
     missing: {
       classes: 'text-muted-foreground',
       dot: 'bg-muted-foreground/40',
-      label: 'Missing',
+      label: 'setup.missing',
     },
     downloading: {
       classes: 'text-primary',
       dot: 'bg-primary-container',
-      label: 'Downloading',
+      label: 'setup.downloading',
     },
   }
   const entry = map[state]
@@ -50,7 +52,7 @@ function StatusPill({ state }: { state: RowState }) {
       )}
     >
       <span className={cn('h-2 w-2 rounded-full', entry.dot)} aria-hidden />
-      {entry.label}
+      {tr(entry.label)}
     </span>
   )
 }
@@ -113,6 +115,7 @@ function BinaryRow({
   onPickCandidate: (path: string) => void
   actions: React.ReactNode
 }) {
+  const tr = useT()
   const reduced = useReducedMotion()
   return (
     <motion.div
@@ -143,11 +146,11 @@ function BinaryRow({
           animate={{ opacity: 1 }}
           transition={{ duration: 0.2 }}
         >
-          <ProgressBar label={`Downloading ${label}`} isLabelHidden value={50} max={100} variant="accent" />
+          <ProgressBar label={tr('setup.downloadingLabel', { label })} isLabelHidden value={50} max={100} variant="accent" />
         </motion.div>
       )}
       {reduced && state === 'downloading' && (
-        <ProgressBar label={`Downloading ${label}`} isLabelHidden value={50} max={100} variant="accent" />
+        <ProgressBar label={tr('setup.downloadingLabel', { label })} isLabelHidden value={50} max={100} variant="accent" />
       )}
 
       <AnimatePresence initial={false}>
@@ -194,6 +197,7 @@ function LoadingSkeleton() {
 }
 
 export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) {
+  const tr = useT()
   const { setupState, loading, error, setSetupState, setLoading, setError } =
     useSetupWizardStore()
   const { getState, download } = useBinaryDownload()
@@ -208,7 +212,7 @@ export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) 
       setSetupState(state)
       setScanned(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Scan failed')
+      setError(e instanceof Error ? e.message : tr('setup.scanFailed'))
     } finally {
       setLoading(false)
     }
@@ -231,7 +235,7 @@ export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) 
         setSetupState(state)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Selection failed')
+      setError(e instanceof Error ? e.message : tr('setup.selectionFailed'))
     }
   }
 
@@ -247,7 +251,7 @@ export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) 
       const state = await getSetupState()
       setSetupState(state)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Selection failed')
+      setError(e instanceof Error ? e.message : tr('setup.selectionFailed'))
     }
   }
 
@@ -284,8 +288,8 @@ export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) 
           <Terminal className="h-5.5 w-5.5" />
         </div>
         <div className="flex flex-col gap-0.5">
-          <h2 className="text-[24px] font-semibold tracking-tight text-foreground">Platform tools</h2>
-          <p className="text-[16px] text-muted-foreground">ADB and Fastboot</p>
+          <h2 className="text-[24px] font-semibold tracking-tight text-foreground">{tr('setup.platformTools')}</h2>
+          <p className="text-[16px] text-muted-foreground">{tr('setup.adbFastbootSubtitle')}</p>
         </div>
       </div>
 
@@ -305,7 +309,7 @@ export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) 
               <AlertTriangle className="h-5 w-5 text-warning" />
               <p className="text-[14px] text-warning">{error}</p>
             </div>
-            <Button variant="secondary" size="sm" onClick={handleScan} className="h-9 shrink-0 text-[14px]" label="Retry" />
+            <Button variant="secondary" size="sm" onClick={handleScan} className="h-9 shrink-0 text-[14px]" label={tr('setup.retry')} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -314,7 +318,7 @@ export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) 
         <div className="overflow-hidden rounded-xl border border-border/50 bg-card">
           <BinaryRow
             label="ADB"
-            hint="Android Debug Bridge"
+            hint={tr('setup.adbHint')}
             state={adbState}
             version={status?.adb?.version}
             candidates={adbCandidates}
@@ -328,7 +332,7 @@ export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) 
                   onClick={handleDownloadPlatformTools}
                   className="h-9 text-[14px]"
                   icon={<Download className="h-4 w-4" />}
-                  label="Download"
+                  label={tr('setup.download')}
                 />
                 <Button
                   variant="ghost"
@@ -336,7 +340,7 @@ export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) 
                   onClick={() => void handleSelectFile('adb')}
                   className="h-9 text-[14px] text-muted-foreground hover:text-foreground"
                   icon={<FileSearch className="h-4 w-4" />}
-                  label="Link local file"
+                  label={tr('setup.linkLocalFile')}
                 />
               </div>
             }
@@ -344,7 +348,7 @@ export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) 
           <div className="border-t border-border/40">
             <BinaryRow
               label="Fastboot"
-              hint="Bootloader flasher"
+              hint={tr('setup.fastbootHint')}
               state={fastbootState}
               version={status?.fastboot?.version}
               candidates={fastbootCandidates}
@@ -358,7 +362,7 @@ export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) 
                     onClick={handleDownloadPlatformTools}
                     className="h-9 text-[14px]"
                     icon={<Download className="h-4 w-4" />}
-                    label="Download"
+                    label={tr('setup.download')}
                   />
                   <Button
                     variant="ghost"
@@ -366,7 +370,7 @@ export function PlatformToolsStep({ embedded = false }: { embedded?: boolean }) 
                     onClick={() => void handleSelectFile('fastboot')}
                     className="h-9 text-[14px] text-muted-foreground hover:text-foreground"
                     icon={<FileSearch className="h-4 w-4" />}
-                    label="Link local file"
+                    label={tr('setup.linkLocalFile')}
                   />
                 </div>
               }

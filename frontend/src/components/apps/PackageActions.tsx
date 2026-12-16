@@ -18,6 +18,7 @@ import {
   GlassDropdownMenuSeparator,
   GlassDropdownMenuTrigger,
 } from '@/components/liquid-glass/glass-dropdown-menu'
+import { useT } from '@/lib/i18n'
 
 interface PackageActionsProps {
   packageName: string
@@ -46,6 +47,7 @@ export function PackageActions({
   onPullApk,
   onUninstall,
 }: PackageActionsProps) {
+  const tr = useT()
   const [open, setOpen] = useState(false)
 
   const run = (fn: (name: string) => void) => () => {
@@ -59,7 +61,7 @@ export function PackageActions({
         <button
           type="button"
           disabled={isBusy}
-          aria-label={`Actions for ${packageName}`}
+          aria-label={tr('apps.actionsFor', { name: packageName })}
           className="flex size-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
         >
           <IconDotsVertical size={20} stroke={1.75} />
@@ -71,47 +73,47 @@ export function PackageActions({
             {packageName}
           </p>
           <p className="mt-0.5 text-[14px] text-[var(--color-text-secondary)]">
-            {isEnabled ? 'Enabled' : 'Disabled'} app
+            {isEnabled ? tr('apps.enabledApp') : tr('apps.disabledApp')}
           </p>
         </div>
         <GlassDropdownMenuItem onSelect={run(onPermissions)}>
           <IconShieldLock />
-          Permissions
+          {tr('apps.permissions')}
         </GlassDropdownMenuItem>
         <GlassDropdownMenuItem onSelect={run(onDetails)}>
           <IconInfoCircle />
-          Details
+          {tr('apps.details')}
         </GlassDropdownMenuItem>
         <GlassDropdownMenuItem onSelect={run(onLaunch)}>
           <IconPlayerPlay />
-          Launch
+          {tr('apps.launch')}
         </GlassDropdownMenuItem>
         <GlassDropdownMenuItem onSelect={run(onForceStop)}>
           <IconSquare />
-          Force stop
+          {tr('apps.forceStop')}
         </GlassDropdownMenuItem>
         <GlassDropdownMenuSeparator />
         <GlassDropdownMenuItem onSelect={run(onToggleEnabled)}>
           {isEnabled ? <IconEyeOff /> : <IconEye />}
-          {isEnabled ? 'Disable' : 'Enable'}
+          {isEnabled ? tr('apps.disable') : tr('apps.enable')}
         </GlassDropdownMenuItem>
         <GlassDropdownMenuItem onSelect={run(onClearData)}>
           <IconEraser />
           <span className="flex w-full items-center gap-2">
-            Clear data
-            <span className="ml-auto text-[14px] text-[var(--color-text-secondary)]">data & cache</span>
+            {tr('apps.clearData')}
+            <span className="ml-auto text-[14px] text-[var(--color-text-secondary)]">{tr('apps.dataAndCache')}</span>
           </span>
         </GlassDropdownMenuItem>
         <GlassDropdownMenuItem onSelect={run(onPullApk)}>
           <IconDownload />
-          Export APK
+          {tr('apps.exportApk')}
         </GlassDropdownMenuItem>
         <GlassDropdownMenuSeparator />
         <GlassDropdownMenuItem destructive onSelect={run(onUninstall)}>
           <IconTrash />
           <span className="flex w-full items-center gap-2">
-            Uninstall
-            <span className="ml-auto text-[14px] opacity-70">removes app</span>
+            {tr('apps.uninstall')}
+            <span className="ml-auto text-[14px] opacity-70">{tr('apps.uninstallHint')}</span>
           </span>
         </GlassDropdownMenuItem>
       </GlassDropdownMenuContent>

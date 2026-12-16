@@ -6,6 +6,7 @@ import {
   IconSend as Send,
 } from "@tabler/icons-react"
 import { useTerminalStore } from '@/stores/useTerminalStore'
+import { useT } from '@/lib/i18n'
 import type { TerminalHistoryEntry } from '@/lib/types'
 
 interface CommandHistoryProps {
@@ -43,6 +44,7 @@ function groupBySession(entries: TerminalHistoryEntry[]): HistoryGroup[] {
 }
 
 export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
+  const tr = useT()
   const { history, removeHistoryEntry, clearHistory } = useTerminalStore()
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -65,10 +67,10 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
     const diffHour = Math.floor(diffMin / 60)
     const diffDay = Math.floor(diffHour / 24)
 
-    if (diffMin < 1) return 'just now'
-    if (diffMin < 60) return `${diffMin}m ago`
-    if (diffHour < 24) return `${diffHour}h ago`
-    if (diffDay < 7) return `${diffDay}d ago`
+    if (diffMin < 1) return tr('dashboard.justNow')
+    if (diffMin < 60) return tr('dashboard.minutesAgo', { m: diffMin })
+    if (diffHour < 24) return tr('dashboard.hoursAgo', { h: diffHour })
+    if (diffDay < 7) return tr('dashboard.daysAgo', { d: diffDay })
 
     return date.toLocaleDateString()
   }
@@ -76,11 +78,11 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
   function formatMode(mode: string): string {
     switch (mode) {
       case 'adb-shell':
-        return 'Shell'
+        return tr('terminal.panelShell')
       case 'adb-host':
-        return 'ADB'
+        return tr('terminal.modeAdbShort')
       case 'fastboot-host':
-        return 'Fastboot'
+        return tr('terminal.modeFastboot')
       default:
         return mode
     }
@@ -89,12 +91,12 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-border/40 px-4 py-3">
-        <p className="text-[16px] font-semibold text-[var(--color-text-primary)]">Command history</p>
+        <p className="text-[16px] font-semibold text-[var(--color-text-primary)]">{tr('terminal.commandHistory')}</p>
         <div className="flex items-center gap-1">
           {history.length > 0 && (
             <button
               type="button"
-              aria-label="Clear all history"
+              aria-label={tr('terminal.clearAllHistoryAria')}
               onClick={clearHistory}
               className="flex size-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-error)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
             >
@@ -103,7 +105,7 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
           )}
           <button
             type="button"
-            aria-label="Close history"
+            aria-label={tr('terminal.closeHistoryAria')}
             onClick={onClose}
             className="flex size-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           >
@@ -117,8 +119,8 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
           type="text"
           value={searchTerm}
           onChange={(event) => setSearchTerm(event.target.value)}
-          placeholder="Filter history"
-          aria-label="Filter history"
+          placeholder={tr('terminal.filterHistory')}
+          aria-label={tr('terminal.filterHistory')}
           className="h-11 w-full rounded-full bg-[var(--color-surface-inset)] px-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
         />
       </div>
@@ -130,10 +132,10 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
               <Clock size={22} stroke={1.75} />
             </div>
             <p className="text-[15px] font-semibold text-[var(--color-text-primary)]">
-              {searchTerm ? 'No matching commands' : 'No command history yet'}
+              {searchTerm ? tr('terminal.noMatchingCommands') : tr('terminal.noHistoryYet')}
             </p>
             <p className="max-w-[220px] text-[14px] leading-relaxed text-[var(--color-text-secondary)]">
-              Use Arrow Up/Down in the terminal to cycle through commands
+              {tr('terminal.historyHint')}
             </p>
           </div>
         ) : (
@@ -164,7 +166,7 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
                       <div className="hidden items-center gap-0.5 group-hover:flex">
                         <button
                           type="button"
-                          aria-label="Load command"
+                          aria-label={tr('terminal.loadCommandAria')}
                           onClick={() => onReExecute(entry.command)}
                           className="flex size-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--color-surface-inset)] hover:text-[var(--color-text-primary)] active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] motion-reduce:transition-none motion-reduce:active:scale-100"
                         >
@@ -172,7 +174,7 @@ export function CommandHistory({ onReExecute, onClose }: CommandHistoryProps) {
                         </button>
                         <button
                           type="button"
-                          aria-label="Remove entry"
+                          aria-label={tr('terminal.removeEntryAria')}
                           onClick={() => removeHistoryEntry(entry.id)}
                           className="flex size-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--color-surface-inset)] hover:text-[var(--color-text-error)] active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] motion-reduce:transition-none motion-reduce:active:scale-100"
                         >

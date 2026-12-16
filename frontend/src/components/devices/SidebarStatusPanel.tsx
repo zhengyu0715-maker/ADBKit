@@ -6,6 +6,7 @@ import {
 } from "@tabler/icons-react"
 import { cn } from '@/lib/utils'
 import type { PerformanceSnapshot } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 
 interface SidebarStatusPanelProps {
   snapshot: PerformanceSnapshot | null
@@ -25,6 +26,7 @@ function getTempColorClass(temp?: number): string {
 }
 
 export function SidebarStatusPanel({ snapshot }: SidebarStatusPanelProps) {
+  const tr = useT()
   if (!snapshot) return null
 
   // Calculate storage percentage
@@ -42,13 +44,13 @@ export function SidebarStatusPanel({ snapshot }: SidebarStatusPanelProps) {
       <section className="m3-surface rounded-3xl p-5 border border-border/60 bg-card shadow-[var(--shadow-card)]">
         <h3 className="mb-4 flex items-center gap-2.5 text-[18px] font-semibold text-[var(--color-text-primary)]">
           <span className="text-[var(--color-text-secondary)]"><Battery className="h-3.5 w-3.5" /></span>
-          Power & thermals
+          {tr('devices.powerThermals')}
         </h3>
         <div className="flex flex-col gap-4">
           {/* Battery level bar */}
           <div className="flex flex-col gap-1.5">
             <div className="flex justify-between text-[14px] font-medium">
-              <span className="text-muted-foreground">Charge Capacity</span>
+              <span className="text-muted-foreground">{tr('devices.chargeCapacity')}</span>
               <span className="text-foreground">{batteryPercent}%</span>
             </div>
             <div className="h-2 w-full bg-border/50 rounded-full overflow-hidden">
@@ -67,7 +69,7 @@ export function SidebarStatusPanel({ snapshot }: SidebarStatusPanelProps) {
             <div className="flex items-center justify-between text-[14px] border-t border-border/40 pt-3">
               <span className="text-muted-foreground font-medium flex items-center gap-1.5">
                 <Cpu className="h-3.5 w-3.5 text-muted-foreground/80" />
-                Battery Temperature
+                {tr('devices.batteryTemperature')}
               </span>
               <span className={cn('font-mono', getTempColorClass(snapshot.batteryTemperatureC))}>
                 {snapshot.batteryTemperatureC.toFixed(1)}°C
@@ -77,8 +79,8 @@ export function SidebarStatusPanel({ snapshot }: SidebarStatusPanelProps) {
 
           {/* Battery Power Delivery source row */}
           <div className="flex items-center justify-between text-[14px] border-t border-border/40 pt-3">
-            <span className="text-muted-foreground font-medium">Power Delivery</span>
-            <span className="text-foreground font-medium">USB Connection</span>
+            <span className="text-muted-foreground font-medium">{tr('devices.powerDelivery')}</span>
+            <span className="text-foreground font-medium">{tr('devices.usbConnection')}</span>
           </div>
         </div>
       </section>
@@ -87,15 +89,15 @@ export function SidebarStatusPanel({ snapshot }: SidebarStatusPanelProps) {
       <section className="m3-surface rounded-3xl p-5 border border-border/60 bg-card shadow-[var(--shadow-card)]">
         <h3 className="mb-4 flex items-center gap-2.5 text-[18px] font-semibold text-[var(--color-text-primary)]">
           <span className="text-[var(--color-text-secondary)]"><Database className="h-3.5 w-3.5" /></span>
-          Storage status
+          {tr('devices.storageStatus')}
         </h3>
         <div className="flex flex-col gap-4">
           {/* Storage progress bar */}
           <div className="flex flex-col gap-1.5">
             <div className="flex justify-between text-[14px] font-medium">
-              <span className="text-muted-foreground">Internal Disk</span>
+              <span className="text-muted-foreground">{tr('devices.internalDisk')}</span>
               <span className="text-foreground text-[13px] font-mono">
-                {formatBytes(usedStorage)} of {formatBytes(totalStorage)}
+                {tr('devices.storageUsedOf', { used: formatBytes(usedStorage), total: formatBytes(totalStorage) })}
               </span>
             </div>
             <div className="h-2 w-full bg-border/50 rounded-full overflow-hidden">
@@ -110,7 +112,7 @@ export function SidebarStatusPanel({ snapshot }: SidebarStatusPanelProps) {
           <div className="flex items-center justify-between text-[14px] border-t border-border/40 pt-3">
             <span className="text-muted-foreground font-medium flex items-center gap-1.5">
               <HardDrive className="h-3.5 w-3.5 text-muted-foreground/80" />
-              Available Storage
+              {tr('devices.availableStorage')}
             </span>
             <span className="text-foreground font-mono font-medium">
               {formatBytes(freeStorage)}
@@ -119,9 +121,9 @@ export function SidebarStatusPanel({ snapshot }: SidebarStatusPanelProps) {
 
           {/* Capacity free status row */}
           <div className="flex items-center justify-between text-[14px] border-t border-border/40 pt-3">
-            <span className="text-muted-foreground font-medium">Capacity Remaining</span>
+            <span className="text-muted-foreground font-medium">{tr('devices.capacityRemaining')}</span>
             <span className="text-success font-medium">
-              {(100 - storagePercent).toFixed(1)}% free
+              {tr('devices.percentFree', { percent: (100 - storagePercent).toFixed(1) })}
             </span>
           </div>
         </div>

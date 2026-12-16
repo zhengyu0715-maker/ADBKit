@@ -3,6 +3,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
+import { useT } from '@/lib/i18n'
 
 interface DeviceEmptyStateProps {
   refreshing: boolean
@@ -10,6 +11,7 @@ interface DeviceEmptyStateProps {
 }
 
 export function DeviceEmptyState({ refreshing, onRefresh }: DeviceEmptyStateProps) {
+  const tr = useT()
   return (
     <div className="m3-surface h-full p-6">
       <VStack gap={4} hAlign="center" className="min-h-[280px] justify-center text-center">
@@ -17,13 +19,13 @@ export function DeviceEmptyState({ refreshing, onRefresh }: DeviceEmptyStateProp
           <IconDeviceMobile size={32} stroke={1.5} />
         </div>
         <VStack gap={1}>
-          <Heading level={2} weight="semibold">No device connected</Heading>
+          <Heading level={2} weight="semibold">{tr('common.noDeviceConnected')}</Heading>
           <Text type="body" color="secondary">
-            Connect an Android device over USB with debugging enabled, or use the wireless panel below.
+            {tr('dashboard.emptyDesc')}
           </Text>
         </VStack>
         <Button
-          label="Scan devices"
+          label={tr('dashboard.scanDevices')}
           icon={<IconRefresh size={16} stroke={1.75} />}
           variant="secondary"
           isLoading={refreshing}

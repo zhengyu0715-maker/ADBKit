@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react'
 import { toast } from '@/lib/toast'
+import { t } from '@/lib/i18n'
 import { useDeviceStore } from '@/stores/useDeviceStore'
 import { useDebloaterStore } from '@/stores/useDebloaterStore'
 import {
@@ -18,7 +19,7 @@ import {
 import type { DebloatBatchResult, DeviceSummary } from '@/lib/types'
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Operation failed'
+  return error instanceof Error ? error.message : t('apps.errorOperationFailed')
 }
 
 function isReadyAdbDevice(d: DeviceSummary): boolean {
@@ -27,7 +28,7 @@ function isReadyAdbDevice(d: DeviceSummary): boolean {
 
 function notifyBatchResult(result: DebloatBatchResult, verb: string) {
   if (result.failed === 0 && result.skipped === 0) {
-    toast.success(`Successfully ${verb} ${result.succeeded} package(s)`)
+    toast.success(t('apps.toastDebloatDone', { verb, count: result.succeeded }))
     return
   }
   const firstFailure = result.results
@@ -37,13 +38,18 @@ function notifyBatchResult(result: DebloatBatchResult, verb: string) {
     .join('\n')
 
   if (result.succeeded === 0) {
-    toast.error(`Failed to process ${result.total} package(s)`, {
+    toast.error(t('apps.toastDebloatFailed', { count: result.total }), {
       description: firstFailure,
     })
     return
   }
   toast.warning(
-    `${verb} ${result.succeeded} · failed ${result.failed}${result.skipped > 0 ? ` · blocked ${result.skipped}` : ''}`,
+    t('apps.toastDebloatPartial', {
+      verb,
+      ok: result.succeeded,
+      fail: result.failed,
+      blocked: result.skipped > 0 ? t('apps.toastDebloatBlocked', { count: result.skipped }) : '',
+    }),
     { description: firstFailure },
   )
 }
@@ -75,7 +81,7 @@ export function useDebloater() {
     if (!hasReadyActiveDevice) {
       s.setScanResult(null)
       s.clearDebloatSelection()
-      s.setError('No ADB device connected')
+      s.setError(t('apps.errorNoAdbDevice'))
       return
     }
 
@@ -101,7 +107,7 @@ export function useDebloater() {
     if (!hasReadyActiveDevice) {
       s.setRestorablePackages([])
       s.clearRestoreSelection()
-      s.setError('No ADB device connected')
+      s.setError(t('apps.errorNoAdbDevice'))
       return
     }
 
@@ -207,7 +213,7 @@ export function useDebloater() {
       store.setExecutingAction('debloat')
       try {
         const result = await debloatPackages(names, false)
-        notifyBatchResult(result, 'debloated')
+        notifyBatchResult(result, t('apps.verbDebloated'))
         store.clearDebloatSelection()
         await Promise.all([scan(), fetchRestorable()])
         return true
@@ -228,7 +234,7 @@ export function useDebloater() {
     store.setExecutingAction('disable')
     try {
       const result = await disableDebloatPackages(names)
-      notifyBatchResult(result, 'disabled')
+      notifyBatchResult(result, t('apps.verbDisabled'))
       store.clearDebloatSelection()
       await scan()
       return true
@@ -253,7 +259,7 @@ export function useDebloater() {
 
       try {
         const result = await restorePackages(packageNames)
-        notifyBatchResult(result, 'restored')
+        notifyBatchResult(result, t('apps.verbRestored'))
         if (!single) {
           store.clearRestoreSelection()
         } else {
@@ -280,7 +286,7 @@ export function useDebloater() {
       if (!filePath) return
       const meta = await importCustomDebloaterCatalog(filePath)
       store.setCatalogMeta(meta)
-      toast.success(`Imported ${meta.customCount} custom package(s)`)
+      toast.success(t(meta.customCount === 1 ? 'apps.toastImportedCustomOne' : 'apps.toastImportedCustomMany', { count: meta.customCount }))
       await scan()
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -291,7 +297,7 @@ export function useDebloater() {
     try {
       const meta = await clearCustomDebloaterCatalog()
       store.setCatalogMeta(meta)
-      toast.success('Custom catalog cleared')
+      toast.success(t('apps.toastCustomCatalogCleared'))
       await scan()
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -303,7 +309,7 @@ export function useDebloater() {
       const filePath = await selectSaveJsonFile('debloater-custom-catalog.json')
       if (!filePath) return
       await exportDebloaterTemplate(filePath)
-      toast.success('Exported JSON template')
+      toast.success(t('apps.toastExportedJsonTemplate'))
     } catch (err) {
       toast.error(getErrorMessage(err))
     }

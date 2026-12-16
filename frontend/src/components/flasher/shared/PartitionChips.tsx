@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { useT } from '@/lib/i18n'
 import {
   IconChevronDown,
   IconChevronUp,
@@ -40,6 +41,7 @@ interface PartitionChipsProps {
 }
 
 export function PartitionChips({ selected, onSelect, disabled }: PartitionChipsProps) {
+  const tr = useT()
   const [expanded, setExpanded] = useState(false)
   const partitions = expanded ? ALL_PARTITIONS : COMMON_PARTITIONS
 
@@ -77,7 +79,7 @@ export function PartitionChips({ selected, onSelect, disabled }: PartitionChipsP
         disabled={disabled}
       >
         {expanded ? <IconChevronUp size={16} stroke={1.75} /> : <IconChevronDown size={16} stroke={1.75} />}
-        {expanded ? 'Show common partitions' : 'Show all partitions'}
+        {tr(expanded ? 'flasher.showCommonPartitions' : 'flasher.showAllPartitions')}
       </button>
     </div>
   )

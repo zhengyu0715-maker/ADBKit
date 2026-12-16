@@ -25,6 +25,7 @@ import { AudioControls } from '@/components/scrcpy/AudioControls'
 import { DeviceOptionsControls } from '@/components/scrcpy/DeviceOptionsControls'
 import { ClipboardPanel, EncodersPanel } from '@/components/scrcpy/SettingsPanel'
 import { cn } from '@/lib/utils'
+import { useT } from '@/lib/i18n'
 import {
   IconVideo,
   IconVolume,
@@ -72,6 +73,7 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
 }
 
 export default function ScrcpyPage() {
+  const tr = useT()
   const reduced = useReducedMotion()
   const {
     session,
@@ -165,12 +167,12 @@ export default function ScrcpyPage() {
   }
 
   const stateLabel = isStopping
-    ? 'stopping'
+    ? tr('scrcpy.stateStopping')
     : isStarting
-      ? 'starting'
+      ? tr('scrcpy.stateStarting')
       : isConnected
-        ? 'running'
-        : 'idle'
+        ? tr('scrcpy.stateRunning')
+        : tr('scrcpy.stateIdle')
   const stateOk = isConnected
   const stateBusy = isStarting || isStopping
 
@@ -183,12 +185,12 @@ export default function ScrcpyPage() {
   if (!activeSerial) {
     return (
       <div className="dashboard-scale flex h-full min-h-0 flex-col gap-4 p-5">
-        <Heading level={1} type="display-1" weight="semibold" maxLines={1}>Scrcpy</Heading>
+        <Heading level={1} type="display-1" weight="semibold" maxLines={1}>{tr('scrcpy.title')}</Heading>
         <div className="min-h-0 flex-1">
           <NoDeviceState
             onRefresh={refreshDevices}
             refreshing={refreshing}
-            description="Connect an Android device to start a mirror session"
+            description={tr('scrcpy.noDeviceDescription')}
           />
         </div>
       </div>
@@ -198,7 +200,7 @@ export default function ScrcpyPage() {
   return (
     <div className="dashboard-scale relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">
       <motion.header {...enter(0)} className="flex flex-wrap items-center justify-between gap-3">
-        <Heading level={1} type="display-1" weight="semibold" maxLines={1}>Scrcpy</Heading>
+        <Heading level={1} type="display-1" weight="semibold" maxLines={1}>{tr('scrcpy.title')}</Heading>
         <div className="flex items-center gap-3">
           <span
             className={cn(
@@ -211,12 +213,12 @@ export default function ScrcpyPage() {
             )}
           />
           <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">
-            {activeSerial || 'No device'}
+            {activeSerial || tr('scrcpy.noDevice')}
           </span>
           <span className="text-[14px] font-semibold text-[var(--color-text-secondary)]">{stateLabel}</span>
           <button
             type="button"
-            aria-label="Reset scrcpy state"
+            aria-label={tr('scrcpy.resetStateAria')}
             onClick={resetScrcpy}
             className="flex size-11 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-card)]/60 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           >
@@ -242,7 +244,7 @@ export default function ScrcpyPage() {
               ) : (
                 <Stop size={18} stroke={1.75} />
               )}
-              {isStopping ? 'Stopping…' : 'Stop session'}
+              {isStopping ? tr('scrcpy.stopping') : tr('scrcpy.stopSession')}
             </button>
           ) : (
             <button
@@ -256,7 +258,7 @@ export default function ScrcpyPage() {
               ) : (
                 <Play size={18} stroke={1.75} />
               )}
-              {isStarting ? 'Starting…' : 'Start session'}
+              {isStarting ? tr('scrcpy.starting') : tr('scrcpy.startSession')}
             </button>
           )}
           <RecordingIndicator
@@ -267,24 +269,24 @@ export default function ScrcpyPage() {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-8 gap-y-3 max-lg:basis-full">
-          <Stat label="Codec" value={scrcpyOptions.video_codec || 'h264'} mono />
+          <Stat label={tr('scrcpy.statCodec')} value={scrcpyOptions.video_codec || 'h264'} mono />
           <Stat
-            label="Max resolution"
-            value={scrcpyOptions.max_size === 0 ? 'Unlimited' : `${scrcpyOptions.max_size}px`}
+            label={tr('scrcpy.maxResolution')}
+            value={scrcpyOptions.max_size === 0 ? tr('scrcpy.unlimited') : `${scrcpyOptions.max_size}px`}
           />
           <Stat
-            label="Bitrate"
+            label={tr('scrcpy.statBitrate')}
             value={
               scrcpyOptions.bit_rate === 0
-                ? 'Default'
+                ? tr('scrcpy.defaultValue')
                 : `${(scrcpyOptions.bit_rate / 1_000_000).toFixed(1)} Mbps`
             }
           />
           <Stat
-            label="Max FPS"
-            value={scrcpyOptions.max_fps === 0 ? 'Unlimited' : String(scrcpyOptions.max_fps)}
+            label={tr('scrcpy.maxFps')}
+            value={scrcpyOptions.max_fps === 0 ? tr('scrcpy.unlimited') : String(scrcpyOptions.max_fps)}
           />
-          {isConnected && session && <Stat label="Running" value={sessionElapsed} mono />}
+          {isConnected && session && <Stat label={tr('scrcpy.statRunning')} value={sessionElapsed} mono />}
         </div>
 
         <div className="flex items-center gap-2">
@@ -295,7 +297,7 @@ export default function ScrcpyPage() {
             className="flex h-11 items-center gap-2 rounded-full border border-border/50 px-5 text-[15px] font-semibold text-[var(--color-text-primary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--color-background-card)]/60 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
           >
             <Camera size={18} stroke={1.75} className="text-[var(--color-text-secondary)]" />
-            Screenshot
+            {tr('scrcpy.screenshot')}
           </button>
           <button
             type="button"
@@ -313,7 +315,7 @@ export default function ScrcpyPage() {
             ) : (
               <Circle size={16} stroke={1.75} className="fill-current text-[var(--color-text-error)]" />
             )}
-            {isRecording ? 'Stop recording' : 'Record'}
+            {isRecording ? tr('scrcpy.stopRecording') : tr('scrcpy.record')}
           </button>
         </div>
       </motion.section>
@@ -326,7 +328,7 @@ export default function ScrcpyPage() {
       )}
       {isConnected && (
         <p className="rounded-2xl bg-[var(--color-surface-inset)] px-5 py-3.5 text-[14px] text-[var(--color-text-secondary)]">
-          Session running: changes apply to the next session
+          {tr('scrcpy.sessionRunningHint')}
         </p>
       )}
 
@@ -335,19 +337,19 @@ export default function ScrcpyPage() {
         className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"
       >
         <fieldset disabled={isConnected} className="flex min-w-0 flex-col gap-4 disabled:opacity-60">
-          <Section icon={<IconVideo size={20} stroke={1.75} />} title="Video">
+          <Section icon={<IconVideo size={20} stroke={1.75} />} title={tr('scrcpy.sectionVideo')}>
             <QualityControls
               options={scrcpyOptions}
               onOptionChange={(key, val) => updateOptions({ ...scrcpyOptions, [key]: val })}
             />
           </Section>
-          <Section icon={<IconVolume size={20} stroke={1.75} />} title="Audio">
+          <Section icon={<IconVolume size={20} stroke={1.75} />} title={tr('scrcpy.sectionAudio')}>
             <AudioControls
               options={scrcpyOptions}
               onOptionChange={(key, val) => updateOptions({ ...scrcpyOptions, [key]: val })}
             />
           </Section>
-          <Section icon={<IconDeviceMobile size={20} stroke={1.75} />} title="Device behavior">
+          <Section icon={<IconDeviceMobile size={20} stroke={1.75} />} title={tr('scrcpy.sectionDeviceBehavior')}>
             <DeviceOptionsControls
               options={scrcpyOptions}
               onOptionChange={(key, val) => updateOptions({ ...scrcpyOptions, [key]: val })}
@@ -370,7 +372,7 @@ export default function ScrcpyPage() {
             isConnected={isConnected}
           />
           <fieldset disabled={isConnected} className="min-w-0 disabled:opacity-60">
-            <Section icon={<IconBookmark size={20} stroke={1.75} />} title="Presets">
+            <Section icon={<IconBookmark size={20} stroke={1.75} />} title={tr('scrcpy.sectionPresets')}>
               <PresetsManager
                 currentOptions={scrcpyOptions}
                 presets={presets}

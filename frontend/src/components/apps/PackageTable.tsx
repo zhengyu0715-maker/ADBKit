@@ -9,6 +9,7 @@ import { PackageActions } from './PackageActions'
 import { PackageContextMenu } from './PackageContextMenu'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import type { PackageInfo, PackageDetails } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 
 const ROW_HEIGHT = 68
 
@@ -49,6 +50,7 @@ export function PackageTable({
   onUninstall,
   loadDetails,
 }: PackageTableProps) {
+  const tr = useT()
   const parentRef = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
 
@@ -96,11 +98,13 @@ export function PackageTable({
           value={isAllSelected}
           onChange={() => onToggleAll(allNames)}
           size="sm"
-          label="Select all visible packages"
+          label={tr('apps.selectAllVisible')}
           isLabelHidden
         />
         <span className="text-[14px] font-semibold tracking-normal text-[var(--color-text-secondary)]">
-          {isSomeSelected ? `${selectedCount} of ${allNames.length} selected` : 'Package'}
+          {isSomeSelected
+            ? tr('apps.selectedOfTotal', { selected: selectedCount, total: allNames.length })
+            : tr('apps.package')}
         </span>
       </div>
 

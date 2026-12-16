@@ -8,6 +8,7 @@ import { FileRow } from './FileRow'
 import { EmptyFolderState, NoSearchResultsState } from './EmptyStates'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import type { FileEntry, FileSortField, FileSortDirection } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 import {
   IconArrowUp,
   IconArrowDown,
@@ -93,6 +94,7 @@ export function FileTable({
   onGetSize,
   onPreview,
 }: FileTableProps) {
+  const tr = useT()
   const parentRef = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
 
@@ -140,13 +142,13 @@ export function FileTable({
             value={allSelected}
             onChange={() => onSelectAll(allPaths)}
             size="sm"
-            label="Select all files"
+            label={tr('files.selectAllFiles')}
             isLabelHidden
           />
         </div>
         <div className="px-3">
           <SortHeader
-            label="Name"
+            label={tr('files.sortName')}
             field="name"
             currentField={sortField}
             direction={sortDirection}
@@ -155,7 +157,7 @@ export function FileTable({
         </div>
         <div className="px-3 text-right">
           <SortHeader
-            label="Size"
+            label={tr('files.sortSize')}
             field="size"
             currentField={sortField}
             direction={sortDirection}
@@ -164,12 +166,12 @@ export function FileTable({
         </div>
         <div className="hidden px-3 md:block">
           <span className="text-[14px] font-semibold text-[var(--color-text-secondary)]">
-            Perm
+            {tr('files.perm')}
           </span>
         </div>
         <div className="hidden px-3 lg:block">
           <SortHeader
-            label="Modified"
+            label={tr('files.modified')}
             field="date"
             currentField={sortField}
             direction={sortDirection}

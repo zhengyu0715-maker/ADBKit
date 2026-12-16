@@ -12,6 +12,7 @@ import { VStack } from '@astryxdesign/core/VStack'
 import { cn } from '@/lib/utils'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import type { RestorablePackage } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 
 const ROW_HEIGHT = 76
 
@@ -42,6 +43,7 @@ export function RestoreView({
   onRestoreBatch,
   onClearSelection,
 }: RestoreViewProps) {
+  const tr = useT()
   const parentRef = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
 
@@ -64,7 +66,9 @@ export function RestoreView({
   return (
     <>
       <div className="m3-surface px-4 py-2.5 text-[14px] text-[var(--color-text-secondary)]">
-        Lists system packages uninstalled for user 0. Restore runs <code className="font-mono text-[var(--color-text-primary)]">cmd package install-existing</code> without a factory reset.
+        {tr('apps.restoreHintBefore')}
+        <code className="font-mono text-[var(--color-text-primary)]">cmd package install-existing</code>
+        {tr('apps.restoreHintAfter')}
       </div>
 
       <div className="min-h-0 flex-1 overflow-hidden">
@@ -81,12 +85,12 @@ export function RestoreView({
             </div>
             <VStack gap={1}>
               <Heading level={2} weight="semibold">
-                {searchTerm.trim() ? 'No matching packages' : 'No uninstalled system packages'}
+                {searchTerm.trim() ? tr('apps.noMatchingPackages') : tr('apps.noUninstalledSystem')}
               </Heading>
               <Text type="body" color="secondary">
                 {searchTerm.trim()
-                  ? `Nothing matched “${searchTerm}”.`
-                  : 'All system packages on this device are currently installed for user 0.'}
+                  ? tr('apps.nothingMatched', { term: searchTerm })
+                  : tr('apps.allSystemInstalled')}
               </Text>
             </VStack>
           </div>
@@ -102,13 +106,16 @@ export function RestoreView({
                 value={isAllSelected}
                 onChange={() => onToggleAll(visibleNames)}
                 size="sm"
-                label="Select all visible packages"
+                label={tr('apps.selectAllVisible')}
                 isLabelHidden
               />
               <span className="text-[14px] font-semibold text-[var(--color-text-secondary)]">
                 {selectedVisibleCount > 0
-                  ? `${selectedVisibleCount} of ${visibleNames.length} selected`
-                  : `${visibleNames.length} restorable package(s)`}
+                  ? tr('apps.selectedOfTotal', {
+                      selected: selectedVisibleCount,
+                      total: visibleNames.length,
+                    })
+                  : tr('apps.restorableCount', { count: visibleNames.length })}
               </span>
             </div>
 
@@ -152,7 +159,7 @@ export function RestoreView({
                             value={isSelected}
                             onChange={() => onToggleSelect(item.packageName)}
                             size="sm"
-                            label={`Select ${item.packageName}`}
+                            label={tr('apps.selectPackage', { name: item.packageName })}
                             isLabelHidden
                           />
                         </div>
@@ -182,13 +189,13 @@ export function RestoreView({
                       >
                         <Badge
                           variant={item.inCatalog ? 'neutral' : 'warning'}
-                          label={item.inCatalog ? item.category ?? 'Catalog' : 'Unlisted'}
+                          label={item.inCatalog ? item.category ?? tr('apps.catalog') : tr('apps.unlisted')}
                         />
                         <Button
                           size="sm"
                           variant="secondary"
                           icon={<IconRotate size={15} stroke={1.75} />}
-                          label="Restore"
+                          label={tr('apps.restore')}
                           isLoading={busyPackage === item.packageName}
                           isDisabled={isRowBusy}
                           onClick={() => onRestoreSingle(item.packageName)}
@@ -214,7 +221,7 @@ export function RestoreView({
           >
             <div className="pointer-events-auto flex items-center gap-3 rounded-3xl border border-border/40 bg-card py-3 pl-7 pr-3 shadow-[var(--shadow-floating)]">
               <span className="shrink-0 text-m font-bold tracking-tight text-[var(--color-text-primary)]">
-                {selectedPackages.length} selected
+                {tr('apps.selectedCount', { count: selectedPackages.length })}
               </span>
 
               <div className="h-6 w-px shrink-0 bg-border/50" />
@@ -227,12 +234,12 @@ export function RestoreView({
                 onClick={onRestoreBatch}
                 className="h-10 gap-2 rounded-full px-6 text-[14px] font-bold"
                 icon={<IconRotate size={18} stroke={1.75} />}
-                label="Restore selected"
+                label={tr('apps.restoreSelected')}
               />
 
               <button
                 type="button"
-                aria-label="Clear selection"
+                aria-label={tr('apps.clearSelection')}
                 onClick={onClearSelection}
                 disabled={busyBatch}
                 className={cn(

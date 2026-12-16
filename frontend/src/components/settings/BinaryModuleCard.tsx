@@ -14,6 +14,7 @@ import {
   IconCircleXFilled as XCircle
 } from "@tabler/icons-react"
 import type { BinaryInfo } from '@/lib/types'
+import { useT, type TranslationKey } from '@/lib/i18n'
 
 interface BinaryModuleCardProps {
   displayName: string
@@ -27,10 +28,10 @@ interface BinaryModuleCardProps {
   onSavePath: (path: string) => Promise<boolean>
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  ready: 'Ready',
-  missing: 'Not found',
-  invalid_path: 'Invalid path',
+const STATUS_LABEL: Record<string, TranslationKey> = {
+  ready: 'settings.binaryReady',
+  missing: 'settings.binaryNotFound',
+  invalid_path: 'settings.binaryInvalidPath',
 }
 
 const STATUS_DOT: Record<string, string> = {
@@ -53,6 +54,7 @@ export function BinaryModuleCard({
   onClear,
   onSavePath,
 }: BinaryModuleCardProps) {
+  const tr = useT()
   const reduced = useReducedMotion()
   const [expanded, setExpanded] = useState(false)
   const [customPath, setCustomPath] = useState('')
@@ -72,7 +74,7 @@ export function BinaryModuleCard({
 
   const isReady = status.status === 'ready'
   const statusDot = STATUS_DOT[status.status] ?? 'bg-[var(--color-text-secondary)]'
-  const statusLabel = STATUS_LABEL[status.status] ?? status.status
+  const statusLabel = STATUS_LABEL[status.status] ? tr(STATUS_LABEL[status.status]) : status.status
 
   async function handleVerify() {
     const trimmed = customPath.trim()
@@ -146,13 +148,13 @@ export function BinaryModuleCard({
           className="m3-inset mb-4 flex flex-col gap-3 p-4"
         >
           <div className="grid grid-cols-[80px_1fr] gap-x-3 gap-y-1.5 text-[14px]">
-            <span className="text-[var(--color-text-secondary)]">Path</span>
+            <span className="text-[var(--color-text-secondary)]">{tr('settings.pathLabel')}</span>
             <span className="break-all font-mono text-[13px] text-[var(--color-text-primary)]">
-              {status.path || 'not set'}
+              {status.path || tr('settings.notSet')}
             </span>
             {status.reason && (
               <>
-                <span className="text-[var(--color-text-secondary)]">Reason</span>
+                <span className="text-[var(--color-text-secondary)]">{tr('settings.reasonLabel')}</span>
                 <span className="flex items-center gap-1.5 text-[var(--color-text-error)]">
                   <XCircle size={16} stroke={1.75} />
                   {status.reason}
@@ -164,7 +166,7 @@ export function BinaryModuleCard({
           <div className="flex gap-2">
             <input
               placeholder={`/usr/bin/${displayName.toLowerCase()}`}
-              aria-label={`Custom path for ${displayName}`}
+              aria-label={tr('settings.customPathAria', { name: displayName })}
               value={customPath}
               onChange={(event) => setCustomPath(event.target.value)}
               onKeyDown={(event) => {
@@ -181,24 +183,24 @@ export function BinaryModuleCard({
               disabled={!customPath.trim() || verifying}
               className="flex h-11 shrink-0 items-center rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-bold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
             >
-              Verify
+              {tr('settings.verify')}
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => void handleBrowse()} disabled={verifying} className={outlineButton}>
               <FileSearch size={16} stroke={1.75} />
-              Select file
+              {tr('settings.selectFile')}
             </button>
             {onBrowseFolder && (
               <button type="button" onClick={() => void handleBrowseFolder()} disabled={verifying} className={outlineButton}>
                 <FolderOpen size={16} stroke={1.75} />
-                Select folder
+                {tr('settings.selectFolder')}
               </button>
             )}
             <button type="button" onClick={onDetect} disabled={loading} className={outlineButton}>
               <RefreshCw size={16} stroke={1.75} />
-              Auto detect
+              {tr('settings.autoDetect')}
             </button>
             {status.path && (
               <button
@@ -207,7 +209,7 @@ export function BinaryModuleCard({
                 className="ml-auto flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-error)]/10 hover:text-[var(--color-text-error)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               >
                 <Trash2 size={16} stroke={1.75} />
-                Clear
+                {tr('settings.clear')}
               </button>
             )}
           </div>

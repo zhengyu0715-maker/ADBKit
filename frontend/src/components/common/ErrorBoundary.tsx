@@ -1,4 +1,5 @@
 import { ErrorBoundary } from 'react-error-boundary'
+import { useT } from '@/lib/i18n'
 
 function RouteErrorFallback({
   error,
@@ -7,19 +8,20 @@ function RouteErrorFallback({
   error: unknown
   resetErrorBoundary: () => void
 }) {
-  const message = error instanceof Error ? error.message : 'Unknown error'
+  const tr = useT()
+  const message = error instanceof Error ? error.message : tr('common.unknownError')
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
       <div>
-        <h1 className="text-[18px] font-semibold text-destructive">Something went wrong</h1>
+        <h1 className="text-[18px] font-semibold text-destructive">{tr('common.somethingWrong')}</h1>
         <p className="mt-1 max-w-sm text-[14px] text-muted-foreground">{message}</p>
       </div>
       <button
         onClick={resetErrorBoundary}
         className="rounded-md bg-primary-container px-4 py-2 text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary-container/90"
       >
-        Try again
+        {tr('common.tryAgain')}
       </button>
     </div>
   )
@@ -32,18 +34,19 @@ function GlobalErrorFallback({
   error: unknown
   resetErrorBoundary: () => void
 }) {
-  const message = error instanceof Error ? error.message : 'Unknown error'
+  const tr = useT()
+  const message = error instanceof Error ? error.message : tr('common.unknownError')
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
       <div>
-        <h1 className="text-[18px] font-semibold text-destructive">Application Error</h1>
+        <h1 className="text-[18px] font-semibold text-destructive">{tr('common.applicationError')}</h1>
         <p className="mt-1 max-w-sm text-[14px] text-muted-foreground">{message}</p>
       </div>
       <button
         onClick={resetErrorBoundary}
         className="rounded-md bg-primary-container px-4 py-2 text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary-container/90"
       >
-        Try again
+        {tr('common.tryAgain')}
       </button>
     </div>
   )

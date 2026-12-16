@@ -5,6 +5,7 @@ import { PartitionChips } from '@/components/flasher/shared/PartitionChips'
 import { Step } from '@/components/flasher/shared/Step'
 import { useFlasher } from '@/hooks/useFlasher'
 import { basename } from '@/lib/utils'
+import { useT } from '@/lib/i18n'
 import {
   IconAlertTriangle,
   IconLoader2,
@@ -17,6 +18,7 @@ interface PartitionFlashCardProps {
 }
 
 export function PartitionFlashCard({ disabled }: PartitionFlashCardProps) {
+  const tr = useT()
   const {
     activeFastbootSerial,
     selectedPartition,
@@ -41,33 +43,33 @@ export function PartitionFlashCard({ disabled }: PartitionFlashCardProps) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="mb-6">
-        <h3 className="text-[32px] font-semibold tracking-tight text-[var(--color-text-primary)]">Flash Image</h3>
+        <h3 className="text-[32px] font-semibold tracking-tight text-[var(--color-text-primary)]">{tr('flasher.taskFlashImage')}</h3>
         <p className="mt-1 text-[16px] text-[var(--color-text-secondary)]">
-          Write a single .img or .bin file to one partition
+          {tr('flasher.flashImageDesc')}
         </p>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto scroll-pad">
-        <Step n={1} label="Choose partition">
+        <Step n={1} label={tr('flasher.choosePartition')}>
           <PartitionChips
             selected={selectedPartition}
             onSelect={setSelectedPartition}
             disabled={disabled || runningFlash}
           />
           <input
-            placeholder="Or type a partition name…"
+            placeholder={tr('flasher.customPartitionPlaceholder')}
             value={selectedPartition}
             onChange={(e) => setSelectedPartition(e.target.value)}
             disabled={disabled || runningFlash}
-            aria-label="Custom partition name"
+            aria-label={tr('flasher.customPartitionAria')}
             className="h-12 w-full rounded-full bg-[var(--color-surface-inset)] px-5 text-[16px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           />
         </Step>
 
-        <Step n={2} label="Choose image file">
+        <Step n={2} label={tr('flasher.chooseImageFile')}>
           <FilePicker
             value={selectedImagePath}
-            placeholder="Select .img or .bin file…"
+            placeholder={tr('flasher.selectImagePlaceholder')}
             variant="file-image"
             onBrowse={chooseImageFile}
             disabled={disabled || runningFlash}
@@ -78,11 +80,11 @@ export function PartitionFlashCard({ disabled }: PartitionFlashCardProps) {
           <div className="flex items-start gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--color-warning)_10%,transparent)] px-5 py-4">
             <IconAlertTriangle size={20} stroke={1.75} className="mt-0.5 shrink-0 text-[var(--color-text-warning)]" />
             <p className="text-[16px] leading-relaxed text-[var(--color-text-secondary)]">
-              Logical partitions need fastbootd. Run{' '}
+              {tr('flasher.logicalNeedsBefore')}{' '}
               <code className="rounded bg-[color-mix(in_srgb,var(--color-warning)_15%,transparent)] px-1.5 py-0.5 font-mono text-[13px] text-[var(--color-text-primary)]">
                 fastboot reboot fastboot
               </code>{' '}
-              first.
+              {tr('flasher.logicalNeedsAfter')}
             </p>
           </div>
         )}
@@ -92,7 +94,7 @@ export function PartitionFlashCard({ disabled }: PartitionFlashCardProps) {
         <p className="min-w-0 truncate text-[16px] text-[var(--color-text-secondary)]">
           {selectedPartition && selectedImagePath
             ? `${selectedPartition} ← ${basename(selectedImagePath)}`
-            : 'Pick a partition and an image to continue'}
+            : tr('flasher.pickPartitionImage')}
         </p>
         <button
           type="button"
@@ -101,15 +103,15 @@ export function PartitionFlashCard({ disabled }: PartitionFlashCardProps) {
           className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-8 text-[16px] font-bold text-[var(--color-on-accent)] transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
         >
           {runningFlash && <IconLoader2 size={18} stroke={1.75} className="animate-spin motion-reduce:animate-none" />}
-          {runningFlash ? 'Flashing…' : 'Flash Partition'}
+          {tr(runningFlash ? 'flasher.flashing' : 'flasher.flashPartition')}
         </button>
       </footer>
 
       {confirmOpen && (
         <ConfirmOverlay
-          title={`Flash ${selectedPartition}?`}
-          body={`This will write ${basename(selectedImagePath)} to the ${selectedPartition} partition of the connected device.${dangerPartition ? ' Flashing this partition can erase user data or leave the device unbootable.' : ''} This action cannot be undone.`}
-          confirmLabel={`Flash ${selectedPartition}`}
+          title={tr('flasher.flashPartitionTitle', { partition: selectedPartition })}
+          body={tr('flasher.flashPartitionBody', { file: basename(selectedImagePath), partition: selectedPartition, danger: dangerPartition ? tr('flasher.flashDangerWarning') : '' })}
+          confirmLabel={tr('flasher.flashPartitionConfirm', { partition: selectedPartition })}
           danger={dangerPartition}
           onConfirm={() => { setConfirmOpen(false); executeFlashPartition() }}
           onCancel={() => setConfirmOpen(false)}

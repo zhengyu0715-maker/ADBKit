@@ -15,6 +15,7 @@ import {
 } from "@tabler/icons-react"
 import { toast } from '@/lib/toast'
 import type { BinaryInfo } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 
 const BINARY_NAMES: { key: 'adb' | 'fastboot' | 'scrcpy'; displayName: string }[] = [
   { key: 'adb', displayName: 'ADB' },
@@ -23,6 +24,7 @@ const BINARY_NAMES: { key: 'adb' | 'fastboot' | 'scrcpy'; displayName: string }[
 ]
 
 export function BinaryManager() {
+  const tr = useT()
   const queryClient = useQueryClient()
   const { loadConfig } = useSettings()
 
@@ -42,11 +44,11 @@ export function BinaryManager() {
   async function handleSavePath(name: 'adb' | 'fastboot' | 'scrcpy', path: string) {
     try {
       await setCustomBinary(name, path)
-      toast.success(`${name} path updated`, { description: path })
+      toast.success(tr('settings.pathUpdated', { name }), { description: path })
       reload()
       return true
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to save path')
+      toast.error(error instanceof Error ? error.message : tr('settings.failedSavePath'))
       return false
     }
   }
@@ -56,10 +58,10 @@ export function BinaryManager() {
       const path = await selectBinaryFile(name)
       if (!path) return
       await setCustomBinary(name, path)
-      toast.success(`${name} path updated`, { description: path })
+      toast.success(tr('settings.pathUpdated', { name }), { description: path })
       reload()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Selection failed')
+      toast.error(error instanceof Error ? error.message : tr('settings.selectionFailed'))
     }
   }
 
@@ -69,25 +71,25 @@ export function BinaryManager() {
       if (!selection.directory) return
       await setCustomBinary('adb', selection.adbPath)
       await setCustomBinary('fastboot', selection.fastbootPath)
-      toast.success('Platform tools directory applied')
+      toast.success(tr('settings.platformToolsApplied'))
       reload()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Folder selection failed')
+      toast.error(error instanceof Error ? error.message : tr('settings.folderSelectionFailed'))
     }
   }
 
   async function handleClear(name: 'adb' | 'fastboot' | 'scrcpy') {
     try {
       await clearCustomBinary(name)
-      toast.success(`${name} path cleared`)
+      toast.success(tr('settings.pathCleared', { name }))
       reload()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Clear failed')
+      toast.error(error instanceof Error ? error.message : tr('settings.clearFailed'))
     }
   }
 
   return (
-    <SettingsSection icon={<Binary size={20} stroke={1.75} />} title="Binaries">
+    <SettingsSection icon={<Binary size={20} stroke={1.75} />} title={tr('settings.binaries')}>
       {loading && !status ? (
         <div className="flex flex-col gap-2">
           <Skeleton height={48} width="100%" radius={4} />

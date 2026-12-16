@@ -10,8 +10,10 @@ import { useSetupWizardStore } from '@/stores/useSetupWizardStore'
 import { getSetupState } from '@/services/binaryService'
 import { PlatformToolsStep } from './PlatformToolsStep'
 import { ScrcpyStep } from './ScrcpyStep'
+import { useT } from '@/lib/i18n'
 
 export function BinarySetupStep() {
+  const tr = useT()
   const { setupState, loading, prevStep, nextStep, setSetupState, setLoading, setError } =
     useSetupWizardStore()
   const ready = Boolean(setupState?.canFinish)
@@ -26,7 +28,7 @@ export function BinarySetupStep() {
       const state = await getSetupState()
       setSetupState(state)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Scan failed')
+      setError(e instanceof Error ? e.message : tr('setup.scanFailed'))
     } finally {
       setLoading(false)
       setScanning(false)
@@ -40,10 +42,10 @@ export function BinarySetupStep() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-4xl font-semibold tracking-tight text-foreground">
-            Set up the binaries
+            {tr('setup.binariesTitle')}
           </h1>
           <p className="max-w-xl text-[16px] leading-7 text-muted-foreground">
-            Scan the host first, then link or download each tool.
+            {tr('setup.binariesDesc')}
           </p>
         </div>
         <Button
@@ -52,7 +54,7 @@ export function BinarySetupStep() {
           isDisabled={busy}
           className="h-9 shrink-0 gap-2 px-3 text-[14px]"
           icon={<Search className="h-4 w-4" />}
-          label={busy ? 'Scanning' : 'Rescan'}
+          label={tr(busy ? 'setup.scanning' : 'setup.rescan')}
         />
       </header>
 
@@ -71,9 +73,9 @@ export function BinarySetupStep() {
           <span>
             {ready
               ? scrcpyReady
-                ? 'All binaries detected. Continue to finish setup.'
-                : 'ADB and Fastboot ready. Scrcpy is optional and can be set up later.'
-              : 'Awaiting ADB and Fastboot. Scrcpy is optional.'}
+                ? tr('setup.allBinariesDetected')
+                : tr('setup.adbFastbootReady')
+              : tr('setup.awaitingBinaries')}
           </span>
         </div>
 
@@ -85,7 +87,7 @@ export function BinarySetupStep() {
             isDisabled={busy}
             className="h-11 gap-2"
             icon={<ArrowLeft className="h-4 w-4" />}
-            label="Back"
+            label={tr('setup.back')}
           />
           <Button
             variant="primary"
@@ -93,7 +95,7 @@ export function BinarySetupStep() {
             isDisabled={!ready || busy}
             size="md"
             className="h-11 gap-2 px-7 text-[16px]"
-            label="Continue"
+            label={tr('setup.continue')}
             endContent={<ArrowRight className="h-4 w-4" />}
           />
         </div>

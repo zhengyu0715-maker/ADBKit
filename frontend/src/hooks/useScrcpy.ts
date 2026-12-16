@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { toast } from '@/lib/toast'
+import { t } from '@/lib/i18n'
 import type { ScrcpyOptions, ScrcpySessionEvent } from '@/lib/types'
 import { useScrcpyStore } from '@/stores/scrcpyStore'
 import { useDeviceStore } from '@/stores/useDeviceStore'
@@ -34,22 +35,21 @@ function describeError(err: unknown): { title: string; description: string } {
   const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase()
   if (msg.includes('scrcpy') || msg.includes('binary')) {
     return {
-      title: 'Scrcpy binary missing',
-      description:
-        'Scrcpy executable not found. Install scrcpy or configure the path in Settings.',
+      title: t('scrcpy.errorBinaryMissingTitle'),
+      description: t('scrcpy.errorBinaryMissingDesc'),
     }
   }
   if (msg.includes('device') || msg.includes('adb')) {
-    return { title: 'Device connection error', description: err instanceof Error ? err.message : String(err) }
+    return { title: t('scrcpy.errorDeviceConnectionTitle'), description: err instanceof Error ? err.message : String(err) }
   }
   if (msg.includes('unauthorized') || msg.includes('permission')) {
     return {
-      title: 'Permission denied',
-      description: 'Device authorization required. Approve USB debugging on the device.',
+      title: t('scrcpy.errorPermissionDeniedTitle'),
+      description: t('scrcpy.errorPermissionDeniedDesc'),
     }
   }
   return {
-    title: 'Operation failed',
+    title: t('scrcpy.errorOperationFailedTitle'),
     description: err instanceof Error ? err.message : String(err),
   }
 }
@@ -103,7 +103,7 @@ export function useScrcpy() {
       await updateScrcpyOptions(nextOptions)
     } catch (err) {
       console.error('failed to save scrcpy options', err)
-      toast.error('Failed to save Scrcpy settings', {
+      toast.error(t('scrcpy.toastSaveSettingsFailed'), {
         description: err instanceof Error ? err.message : String(err),
       })
     }
@@ -225,19 +225,19 @@ export function useScrcpy() {
   useEffect(() => {
     const unsubStarted = onScrcpySessionStarted((event: ScrcpySessionEvent) => {
       applyStartedEvent(event)
-      toast.success('Session started', {
-        description: `Mirroring device ${event.serial}`,
+      toast.success(t('scrcpy.toastSessionStarted'), {
+        description: t('scrcpy.toastMirroringDevice', { serial: event.serial }),
       })
     })
     const unsubStopped = onScrcpySessionStopped((event: ScrcpySessionEvent) => {
       applyStoppedEvent(event)
-      toast.info('Session stopped', {
-        description: event.message ?? 'Scrcpy session ended',
+      toast.info(t('scrcpy.toastSessionStopped'), {
+        description: event.message ?? t('scrcpy.toastSessionEnded'),
       })
     })
     const unsubError = onScrcpyError((event: ScrcpySessionEvent) => {
       applyErrorEvent(event)
-      const { title, description } = describeError(new Error(event.message ?? 'unknown'))
+      const { title, description } = describeError(new Error(event.message ?? t('scrcpy.errorUnknown')))
       toast.error(title, { description })
     })
     return () => {
@@ -251,8 +251,8 @@ export function useScrcpy() {
     async (nextOptions: ScrcpyOptions) => {
       const serial = activeSerialRef.current
       if (!serial) {
-        toast.error('No device selected', {
-          description: 'Connect a device before starting a session.',
+        toast.error(t('scrcpy.toastNoDeviceSelected'), {
+          description: t('scrcpy.toastConnectBeforeSession'),
         })
         return
       }
@@ -286,8 +286,8 @@ export function useScrcpy() {
   const handleScreenshot = useCallback(async () => {
     const current = sessionRef.current
     if (!current) {
-      toast.error('No active session', {
-        description: 'Start a scrcpy session first to capture screenshots.',
+      toast.error(t('scrcpy.toastNoActiveSession'), {
+        description: t('scrcpy.toastStartSessionForScreenshot'),
       })
       return
     }
@@ -297,7 +297,7 @@ export function useScrcpy() {
       )
       if (!outputPath) return
       const savedPath = await takeScrcpyScreenshot(current.id, outputPath)
-      toast.success('Screenshot saved', { description: savedPath })
+      toast.success(t('scrcpy.toastScreenshotSaved'), { description: savedPath })
     } catch (err) {
       const { title, description } = describeError(err)
       toast.error(title, { description })
@@ -307,8 +307,8 @@ export function useScrcpy() {
   const handleToggleRecord = useCallback(async () => {
     const serial = activeSerialRef.current
     if (!serial) {
-      toast.error('No device selected', {
-        description: 'Connect a device first to record.',
+      toast.error(t('scrcpy.toastNoDeviceSelected'), {
+        description: t('scrcpy.toastConnectBeforeRecord'),
       })
       return
     }
@@ -317,7 +317,7 @@ export function useScrcpy() {
         const savedPath = await stopScrcpyRecording()
         setIsRecording(false)
         setRecordingStartedAt(null)
-        toast.success('Recording saved', { description: savedPath })
+        toast.success(t('scrcpy.toastRecordingSaved'), { description: savedPath })
       } catch (err) {
         const { title, description } = describeError(err)
         toast.error(title, { description })
@@ -332,7 +332,7 @@ export function useScrcpy() {
       await startScrcpyRecording(serial, outputPath, options)
       setIsRecording(true)
       setRecordingStartedAt(Date.now())
-      toast.info('Recording started', { description: 'Screen recording in progress' })
+      toast.info(t('scrcpy.toastRecordingStarted'), { description: t('scrcpy.toastRecordingInProgress') })
     } catch (err) {
       const { title, description } = describeError(err)
       toast.error(title, { description })
@@ -363,14 +363,14 @@ export function useScrcpy() {
   const handlePushClipboard = useCallback(async (text: string) => {
     const serial = activeSerialRef.current
     if (!serial) {
-      toast.error('No device selected', {
-        description: 'Connect a device before syncing clipboard.',
+      toast.error(t('scrcpy.toastNoDeviceSelected'), {
+        description: t('scrcpy.toastConnectBeforeSyncClipboard'),
       })
       return
     }
     try {
       await pushScrcpyClipboard(serial, text)
-      toast.success('Clipboard pushed to device')
+      toast.success(t('scrcpy.toastClipboardPushed'))
     } catch (err) {
       const { title, description } = describeError(err)
       toast.error(title, { description })
@@ -380,8 +380,8 @@ export function useScrcpy() {
   const handlePullClipboard = useCallback(async () => {
     const serial = activeSerialRef.current
     if (!serial) {
-      toast.error('No device selected', {
-        description: 'Connect a device before pulling clipboard.',
+      toast.error(t('scrcpy.toastNoDeviceSelected'), {
+        description: t('scrcpy.toastConnectBeforePullClipboard'),
       })
       return
     }
@@ -389,9 +389,9 @@ export function useScrcpy() {
       const text = await getScrcpyClipboard(serial)
       if (text) {
         await navigator.clipboard.writeText(text)
-        toast.success('Clipboard pulled', { description: text.slice(0, 80) })
+        toast.success(t('scrcpy.toastClipboardPulled'), { description: text.slice(0, 80) })
       } else {
-        toast.info('Device clipboard is empty')
+        toast.info(t('scrcpy.toastClipboardEmpty'))
       }
     } catch (err) {
       const { title, description } = describeError(err)

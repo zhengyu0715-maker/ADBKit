@@ -3,6 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { IconArticle, IconFilter } from '@tabler/icons-react'
 import { useLogcatStore } from '@/stores/useLogcatStore'
 import { LogcatEntry } from './LogcatEntry'
+import { useT } from '@/lib/i18n'
 
 const ROW_HEIGHT = 32
 
@@ -11,6 +12,7 @@ interface LogcatViewProps {
 }
 
 export function LogcatView({ scrollContainerRef }: LogcatViewProps) {
+  const tr = useT()
   const logs = useLogcatStore((state) => state.logs)
   const filter = useLogcatStore((state) => state.filter)
   const autoScroll = useLogcatStore((state) => state.autoScroll)
@@ -76,9 +78,9 @@ export function LogcatView({ scrollContainerRef }: LogcatViewProps) {
         <div className="flex size-14 items-center justify-center rounded-2xl bg-[var(--color-background-card)] text-[var(--color-text-secondary)]">
           <IconArticle size={24} stroke={1.75} />
         </div>
-        <p className="text-[16px] font-semibold text-[var(--color-text-primary)]">No logcat output</p>
+        <p className="text-[16px] font-semibold text-[var(--color-text-primary)]">{tr('logcat.noOutput')}</p>
         <p className="max-w-xs text-center text-[14px] leading-relaxed text-[var(--color-text-secondary)]">
-          Start a logcat stream to see device logs here
+          {tr('logcat.noOutputHint')}
         </p>
       </div>
     )
@@ -90,9 +92,9 @@ export function LogcatView({ scrollContainerRef }: LogcatViewProps) {
         <div className="flex size-14 items-center justify-center rounded-2xl bg-[var(--color-background-card)] text-[var(--color-text-secondary)]">
           <IconFilter size={24} stroke={1.75} />
         </div>
-        <p className="text-[16px] font-semibold text-[var(--color-text-primary)]">No matching logs</p>
+        <p className="text-[16px] font-semibold text-[var(--color-text-primary)]">{tr('logcat.noMatching')}</p>
         <p className="max-w-xs text-center text-[14px] leading-relaxed text-[var(--color-text-secondary)]">
-          Try adjusting the level, tag, or message filter
+          {tr('logcat.noMatchingHint')}
         </p>
       </div>
     )

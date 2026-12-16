@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ScrcpyOptions } from '@/lib/types'
+import { useT, type TranslationKey } from '@/lib/i18n'
 import { Selector } from '@astryxdesign/core/Selector'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
@@ -15,17 +16,17 @@ interface QualityControlsProps {
   onOptionChange: (key: string, value: number | string | boolean) => void
 }
 
-const VIDEO_CODECS = [
-  { value: 'h264', label: 'H.264', description: 'Universal, best compatibility' },
-  { value: 'h265', label: 'H.265', description: 'Better compression, smaller files' },
-  { value: 'av1', label: 'AV1', description: 'Best compression, newer devices only' },
-  { value: 'vp8', label: 'VP8', description: 'WebM legacy, broad compatibility' },
-  { value: 'vp9', label: 'VP9', description: 'WebM, better compression than VP8' },
+const VIDEO_CODECS: { value: string; label: string; descriptionKey: TranslationKey }[] = [
+  { value: 'h264', label: 'H.264', descriptionKey: 'scrcpy.videoCodecH264Desc' },
+  { value: 'h265', label: 'H.265', descriptionKey: 'scrcpy.videoCodecH265Desc' },
+  { value: 'av1', label: 'AV1', descriptionKey: 'scrcpy.videoCodecAv1Desc' },
+  { value: 'vp8', label: 'VP8', descriptionKey: 'scrcpy.videoCodecVp8Desc' },
+  { value: 'vp9', label: 'VP9', descriptionKey: 'scrcpy.videoCodecVp9Desc' },
 ]
 
-const HW_DECODING = [
-  { value: 'auto', label: 'Auto', description: 'Let scrcpy pick the decoder (default)' },
-  { value: 'disabled', label: 'Disabled', description: 'Software decoding, use if the picture is black or glitchy' },
+const HW_DECODING: { value: string; labelKey: TranslationKey; descriptionKey: TranslationKey }[] = [
+  { value: 'auto', labelKey: 'scrcpy.hwDecodingAuto', descriptionKey: 'scrcpy.hwDecodingAutoDesc' },
+  { value: 'disabled', labelKey: 'scrcpy.hwDecodingDisabled', descriptionKey: 'scrcpy.hwDecodingDisabledDesc' },
 ]
 
 const inputClass =
@@ -61,38 +62,39 @@ function Tile({
 }
 
 export function QualityControls({ options, onOptionChange }: QualityControlsProps) {
+  const tr = useT()
   const codec = VIDEO_CODECS.find((c) => c.value === (options.video_codec || 'h264'))
   const hwDec = HW_DECODING.find((c) => c.value === (options.hw_dec || 'auto'))
 
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-        <Tile icon={<IconVideo size={18} stroke={1.75} />} label="Video codec">
+        <Tile icon={<IconVideo size={18} stroke={1.75} />} label={tr('scrcpy.videoCodec')}>
           <Selector
-            label="Video codec"
+            label={tr('scrcpy.videoCodec')}
             isLabelHidden
             value={options.video_codec || 'h264'}
             onChange={(v) => onOptionChange('video_codec', String(v))}
             options={VIDEO_CODECS.map(({ value, label }) => ({ value, label }))}
           />
-          <p className="text-[14px] leading-relaxed text-[var(--color-text-secondary)]">{codec?.description}</p>
+          <p className="text-[14px] leading-relaxed text-[var(--color-text-secondary)]">{codec && tr(codec.descriptionKey)}</p>
         </Tile>
 
-        <Tile icon={<IconCpu size={18} stroke={1.75} />} label="Hardware decoding">
+        <Tile icon={<IconCpu size={18} stroke={1.75} />} label={tr('scrcpy.hwDecoding')}>
           <Selector
-            label="Hardware decoding"
+            label={tr('scrcpy.hwDecoding')}
             isLabelHidden
             value={options.hw_dec || 'auto'}
             onChange={(v) => onOptionChange('hw_dec', v === 'auto' ? '' : String(v))}
-            options={HW_DECODING}
+            options={HW_DECODING.map(({ value, labelKey }) => ({ value, label: tr(labelKey) }))}
           />
-          <p className="text-[14px] leading-relaxed text-[var(--color-text-secondary)]">{hwDec?.description}</p>
+          <p className="text-[14px] leading-relaxed text-[var(--color-text-secondary)]">{hwDec && tr(hwDec.descriptionKey)}</p>
         </Tile>
 
         <Tile
           icon={<IconMaximize size={18} stroke={1.75} />}
-          label="Max resolution"
-          readout={options.max_size === 0 ? 'Unlimited' : `${options.max_size}px`}
+          label={tr('scrcpy.maxResolution')}
+          readout={options.max_size === 0 ? tr('scrcpy.unlimited') : `${options.max_size}px`}
         >
           <input
             id="max-size"
@@ -101,8 +103,8 @@ export function QualityControls({ options, onOptionChange }: QualityControlsProp
             step={64}
             value={options.max_size}
             onChange={(e) => onOptionChange('max_size', Number(e.target.value) || 0)}
-            placeholder="0 = unlimited"
-            aria-label="Max resolution"
+            placeholder={tr('scrcpy.placeholderUnlimited')}
+            aria-label={tr('scrcpy.maxResolution')}
             className={inputClass}
           />
         </Tile>
@@ -111,13 +113,13 @@ export function QualityControls({ options, onOptionChange }: QualityControlsProp
       <div className="grid gap-3 sm:grid-cols-2">
         <Tile
           icon={<IconGauge size={18} stroke={1.75} />}
-          label="Video bitrate"
-          readout={options.bit_rate === 0 ? 'Default' : `${(options.bit_rate / 1_000_000).toFixed(1)} Mbps`}
+          label={tr('scrcpy.videoBitrate')}
+          readout={options.bit_rate === 0 ? tr('scrcpy.defaultValue') : `${(options.bit_rate / 1_000_000).toFixed(1)} Mbps`}
         >
           <div className="flex items-center gap-4">
             <div className="min-w-0 flex-1">
               <RangeSlider
-                label="Video bitrate"
+                label={tr('scrcpy.videoBitrate')}
                 showValue={false}
                 min={0}
                 max={20_000_000}
@@ -131,7 +133,7 @@ export function QualityControls({ options, onOptionChange }: QualityControlsProp
               min={0}
               max={20}
               step={0.1}
-              aria-label="Video bitrate in Mbps"
+              aria-label={tr('scrcpy.videoBitrateAria')}
               value={options.bit_rate === 0 ? 0 : Number((options.bit_rate / 1_000_000).toFixed(1))}
               onChange={(e) => {
                 const mbps = parseFloat(e.target.value) || 0
@@ -144,13 +146,13 @@ export function QualityControls({ options, onOptionChange }: QualityControlsProp
 
         <Tile
           icon={<IconFrame size={18} stroke={1.75} />}
-          label="Max FPS"
-          readout={options.max_fps === 0 ? 'Unlimited' : `${options.max_fps} FPS`}
+          label={tr('scrcpy.maxFps')}
+          readout={options.max_fps === 0 ? tr('scrcpy.unlimited') : `${options.max_fps} FPS`}
         >
           <div className="flex items-center gap-4">
             <div className="min-w-0 flex-1">
               <RangeSlider
-                label="Max FPS"
+                label={tr('scrcpy.maxFps')}
                 showValue={false}
                 min={0}
                 max={120}
@@ -163,7 +165,7 @@ export function QualityControls({ options, onOptionChange }: QualityControlsProp
               type="number"
               min={0}
               max={120}
-              aria-label="Max FPS value"
+              aria-label={tr('scrcpy.maxFpsAria')}
               value={options.max_fps}
               onChange={(e) => onOptionChange('max_fps', Number(e.target.value) || 0)}
               className={keycapClass}

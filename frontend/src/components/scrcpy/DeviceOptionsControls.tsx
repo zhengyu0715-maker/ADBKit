@@ -1,4 +1,5 @@
 import type { ScrcpyOptions } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 import { Switch } from '@astryxdesign/core/Switch'
 import { Selector } from '@astryxdesign/core/Selector'
 import { FieldLabel } from '@astryxdesign/core/Field'
@@ -41,145 +42,146 @@ export function DeviceOptionsControls({
   displays,
   androidSdk,
 }: DeviceOptionsControlsProps) {
+  const tr = useT()
   const cameraSupported = androidSdk == null || androidSdk >= 31
   const audioOnlySupported = true
   return (
     <div className="space-y-5">
       <div className="divide-y divide-border/40">
         <ToggleRow
-          label="Show touches"
-          description="Visualize physical touches on the device"
+          label={tr('scrcpy.showTouches')}
+          description={tr('scrcpy.showTouchesDesc')}
           checked={options.show_touches}
           onChange={(v) => onOptionChange('show_touches', v)}
         />
         <ToggleRow
-          label="Read-only"
-          description="Disable input control from mirror window"
+          label={tr('scrcpy.readOnly')}
+          description={tr('scrcpy.readOnlyDesc')}
           checked={options.no_control}
           onChange={(v) => onOptionChange('no_control', v)}
         />
         <ToggleRow
-          label="Stay awake"
-          description="Keep the device awake while connected"
+          label={tr('scrcpy.stayAwake')}
+          description={tr('scrcpy.stayAwakeDesc')}
           checked={options.stay_awake}
           onChange={(v) => onOptionChange('stay_awake', v)}
         />
         <ToggleRow
-          label="Turn screen off"
-          description="Turn off device screen while mirroring"
+          label={tr('scrcpy.turnScreenOff')}
+          description={tr('scrcpy.turnScreenOffDesc')}
           checked={options.turn_screen_off}
           onChange={(v) => onOptionChange('turn_screen_off', v)}
         />
         <ToggleRow
-          label="Power off on close"
-          description="Power off device when mirror window closes"
+          label={tr('scrcpy.powerOffOnClose')}
+          description={tr('scrcpy.powerOffOnCloseDesc')}
           checked={options.power_off_on_close}
           onChange={(v) => onOptionChange('power_off_on_close', v)}
         />
         <ToggleRow
-          label="Fullscreen"
-          description="Open mirror window in fullscreen"
+          label={tr('scrcpy.fullscreen')}
+          description={tr('scrcpy.fullscreenDesc')}
           checked={options.fullscreen}
           onChange={(v) => onOptionChange('fullscreen', v)}
         />
         <ToggleRow
-          label="Always on top"
-          description="Keep mirror window above other windows"
+          label={tr('scrcpy.alwaysOnTop')}
+          description={tr('scrcpy.alwaysOnTopDesc')}
           checked={options.always_on_top}
           onChange={(v) => onOptionChange('always_on_top', v)}
         />
         <ToggleRow
-          label="Disable screensaver"
-          description="Prevent host screensaver during mirroring"
+          label={tr('scrcpy.disableScreensaver')}
+          description={tr('scrcpy.disableScreensaverDesc')}
           checked={options.disable_screensaver}
           onChange={(v) => onOptionChange('disable_screensaver', v)}
         />
         <ToggleRow
-          label="Audio only"
-          description="Forward audio without video (no-video)"
+          label={tr('scrcpy.audioOnly')}
+          description={tr('scrcpy.audioOnlyDesc')}
           checked={options.no_video}
           onChange={(v) => onOptionChange('no_video', v)}
         />
         {!audioOnlySupported && (
-          <p className="text-[14px] text-[var(--color-text-secondary)]">Audio-only not supported</p>
+          <p className="text-[14px] text-[var(--color-text-secondary)]">{tr('scrcpy.audioOnlyUnsupported')}</p>
         )}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
         <div className="space-y-3 rounded-xl bg-[var(--color-surface-inset)] p-4">
-          <FieldLabel label="Video source" inputID="video-source" className={labelClass} />
+          <FieldLabel label={tr('scrcpy.videoSource')} inputID="video-source" className={labelClass} />
           <Selector
-            label="Video source"
+            label={tr('scrcpy.videoSource')}
             isLabelHidden
             value={options.video_source || 'display'}
             onChange={(v) => onOptionChange('video_source', String(v))}
             options={[
-              { value: 'display', label: 'Display' },
-              { value: 'camera', label: 'Camera' },
+              { value: 'display', label: tr('scrcpy.videoSourceDisplay') },
+              { value: 'camera', label: tr('scrcpy.videoSourceCamera') },
             ]}
           />
           <p className="text-[14px] leading-relaxed text-[var(--color-text-secondary)]">
-            Camera mirroring requires Android 12+
-            {!cameraSupported && ' (not supported on this device)'}
+            {tr('scrcpy.cameraRequiresAndroid')}
+            {!cameraSupported && tr('scrcpy.cameraNotSupported')}
           </p>
         </div>
         <div className="space-y-3 rounded-xl bg-[var(--color-surface-inset)] p-4">
-          <FieldLabel label="Window width" inputID="window-width" className={labelClass} />
+          <FieldLabel label={tr('scrcpy.windowWidth')} inputID="window-width" className={labelClass} />
           <input
             id="window-width"
             type="number"
             min={0}
             value={options.window_width}
             onChange={(e) => onOptionChange('window_width', Number(e.target.value) || 0)}
-            placeholder="0 = auto"
+            placeholder={tr('scrcpy.placeholderAuto')}
             className={inputClass}
           />
         </div>
         <div className="space-y-3 rounded-xl bg-[var(--color-surface-inset)] p-4">
-          <FieldLabel label="Window height" inputID="window-height" className={labelClass} />
+          <FieldLabel label={tr('scrcpy.windowHeight')} inputID="window-height" className={labelClass} />
           <input
             id="window-height"
             type="number"
             min={0}
             value={options.window_height}
             onChange={(e) => onOptionChange('window_height', Number(e.target.value) || 0)}
-            placeholder="0 = auto"
+            placeholder={tr('scrcpy.placeholderAuto')}
             className={inputClass}
           />
         </div>
         <div className="space-y-3 rounded-xl bg-[var(--color-surface-inset)] p-4">
-          <FieldLabel label="Window X" inputID="window-x" className={labelClass} />
+          <FieldLabel label={tr('scrcpy.windowX')} inputID="window-x" className={labelClass} />
           <input
             id="window-x"
             type="number"
             min={0}
             value={options.window_x}
             onChange={(e) => onOptionChange('window_x', Number(e.target.value) || 0)}
-            placeholder="0 = default"
+            placeholder={tr('scrcpy.placeholderDefault')}
             className={inputClass}
           />
         </div>
         <div className="space-y-3 rounded-xl bg-[var(--color-surface-inset)] p-4">
-          <FieldLabel label="Window Y" inputID="window-y" className={labelClass} />
+          <FieldLabel label={tr('scrcpy.windowY')} inputID="window-y" className={labelClass} />
           <input
             id="window-y"
             type="number"
             min={0}
             value={options.window_y}
             onChange={(e) => onOptionChange('window_y', Number(e.target.value) || 0)}
-            placeholder="0 = default"
+            placeholder={tr('scrcpy.placeholderDefault')}
             className={inputClass}
           />
         </div>
         <div className="space-y-3 rounded-xl bg-[var(--color-surface-inset)] p-4">
-          <FieldLabel label="Display ID" inputID="display-id" className={labelClass} />
+          <FieldLabel label={tr('scrcpy.displayId')} inputID="display-id" className={labelClass} />
           {displays && displays.length > 0 ? (
             <Selector
-              label="Display ID"
+              label={tr('scrcpy.displayId')}
               isLabelHidden
               value={String(options.display_id)}
               onChange={(v) => onOptionChange('display_id', Number(v) || 0)}
-              options={displays.map((d) => ({ value: String(d.id), label: d.name || `Display ${d.id}` }))}
+              options={displays.map((d) => ({ value: String(d.id), label: d.name || tr('scrcpy.displayName', { id: d.id }) }))}
             />
           ) : (
             <input
@@ -193,7 +195,7 @@ export function DeviceOptionsControls({
           )}
         </div>
         <div className="space-y-3 rounded-xl bg-[var(--color-surface-inset)] p-4">
-          <FieldLabel label="Rotation" inputID="rotation" className={labelClass} />
+          <FieldLabel label={tr('scrcpy.rotation')} inputID="rotation" className={labelClass} />
           <input
             id="rotation"
             type="number"
@@ -205,7 +207,7 @@ export function DeviceOptionsControls({
           />
         </div>
         <div className="space-y-3 rounded-xl bg-[var(--color-surface-inset)] p-4">
-          <FieldLabel label="Time limit (seconds, 0 = none)" inputID="time-limit" className={labelClass} />
+          <FieldLabel label={tr('scrcpy.timeLimit')} inputID="time-limit" className={labelClass} />
           <input
             id="time-limit"
             type="number"

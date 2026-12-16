@@ -27,20 +27,23 @@ import { UnblockPathDialog } from '@/components/files/UnblockPathDialog'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
 import type { StorageInfo, UnblockResult } from '@/lib/types'
+import { t, useT } from '@/lib/i18n'
 
 
 function PageHeader() {
+  const tr = useT()
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
-        <Heading level={1} type="display-1" weight="semibold" maxLines={1}>Files</Heading>
-        <Text type="body" color="secondary">Browse, push, pull, and manage files on connected devices</Text>
+        <Heading level={1} type="display-1" weight="semibold" maxLines={1}>{tr('files.title')}</Heading>
+        <Text type="body" color="secondary">{tr('files.subtitle')}</Text>
       </div>
     </div>
   )
 }
 
 export default function FilesPage() {
+  const tr = useT()
   const reduced = useReducedMotion()
   const { activeSerial, refreshDevices, refreshing: devicesRefreshing } = useDevices()
   const fe = useFileExplorer()
@@ -129,8 +132,8 @@ export default function FilesPage() {
       {/* Header */}
       <motion.div variants={itemVariants} className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <Heading level={1} type="display-1" weight="semibold" maxLines={1}>Files</Heading>
-          <Text type="body" color="secondary">Browse, push, pull, and manage files on connected devices</Text>
+          <Heading level={1} type="display-1" weight="semibold" maxLines={1}>{tr('files.title')}</Heading>
+          <Text type="body" color="secondary">{tr('files.subtitle')}</Text>
         </div>
       </motion.div>
 
@@ -143,10 +146,10 @@ export default function FilesPage() {
         <div className="flex items-center gap-5">
           <button
             type="button"
-            aria-label="Refresh devices and files"
+            aria-label={tr('files.refreshDevicesAndFiles')}
             onClick={() => { refreshDevices(); fe.refreshFiles() }}
             disabled={devicesRefreshing || fe.refreshing}
-            title="Re-check ADB device and refresh files"
+            title={tr('files.refreshTitle')}
             className="flex size-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
           >
             <IconRefresh
@@ -211,7 +214,7 @@ export default function FilesPage() {
           >
             <div className="pointer-events-auto flex items-center gap-3 rounded-3xl border border-border/40 bg-card/85 py-3 pl-7 pr-3 backdrop-blur-2xl">
               <span className="shrink-0 text-[16px] font-bold tabular text-[var(--color-text-primary)]">
-                {fe.selectedCount} selected
+                {tr('files.selectedCount', { count: fe.selectedCount })}
               </span>
 
               <div className="h-6 w-px shrink-0 bg-border/50" />
@@ -222,7 +225,7 @@ export default function FilesPage() {
                 className="flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               >
                 <Download size={18} stroke={1.75} />
-                Export
+                {tr('files.export')}
               </button>
 
               {fe.selectedCount === 1 && (
@@ -237,7 +240,7 @@ export default function FilesPage() {
                   className="flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                 >
                   <Pencil size={18} stroke={1.75} />
-                  Rename
+                  {tr('files.rename')}
                 </button>
               )}
 
@@ -247,12 +250,12 @@ export default function FilesPage() {
                 className="flex h-11 items-center gap-2 rounded-full bg-[var(--color-error)] px-6 text-[15px] font-bold text-[var(--color-on-error)] transition-[background-color,transform] duration-150 hover:bg-[color-mix(in_srgb,var(--color-error)_90%,black)] active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--color-error)] motion-reduce:transition-none motion-reduce:duration-0"
               >
                 <Trash2 size={18} stroke={1.75} />
-                Delete
+                {tr('files.delete')}
               </button>
 
               <button
                 type="button"
-                aria-label="Clear selection"
+                aria-label={tr('files.clearSelection')}
                 onClick={fe.clearSelection}
                 className="ml-1 flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               >
@@ -287,10 +290,10 @@ export default function FilesPage() {
             const remoteDir = `${targetDir.path}`
             try {
               await toast.promise(pushMultipleFiles(paths, remoteDir), {
-                loading: `Importing ${paths.length} file(s)…`,
+                loading: t('files.importingFiles', { count: paths.length }),
                 success: (msg) => msg,
                 error: (err) =>
-                  err instanceof Error ? err.message : 'Failed to import files',
+                  err instanceof Error ? err.message : t('files.importFilesFailed'),
               })
               await fe.refreshFiles()
             } catch {

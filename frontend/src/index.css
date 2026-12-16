@@ -514,6 +514,21 @@ html[data-transparency='off'] [data-glass-popup] {
   color: var(--color-text-primary) !important;
   backdrop-filter: none !important;
 }
+/* Float window (v3.6.2): separate webview document, so it syncs
+   data-transparency itself (FloatPage poll). The solid-body rule above
+   would fill the rounded corners square — keep the float body
+   transparent and make only the panel solid: card colour (one rung
+   below the muted buttons inside it) + emphasized border, so the
+   panel still reads as a floating window over any desktop. */
+html[data-transparency='off'] body[data-float-window='true'] {
+  background-color: transparent;
+}
+html[data-transparency='off'] [data-float-panel] {
+  background-color: var(--color-background-card) !important;
+  border: 1px solid var(--color-border-emphasized);
+  color: var(--color-text-primary) !important;
+  backdrop-filter: none !important;
+}
 /* Remaining translucent surfaces (selection bar, sticky headers, palette
    scrim) keep their alpha over the now-solid page, but blur is pointless
    and muddies edges without a backdrop. */

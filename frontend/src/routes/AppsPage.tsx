@@ -43,52 +43,54 @@ import type {
   PackageSortOrder,
   PackageStatusFilter,
 } from '@/lib/types'
+import { useT, type TranslationKey } from '@/lib/i18n'
 
-const SOURCE_TABS: { value: PackageFilter; label: string }[] = [
-  { value: 'user', label: 'User' },
-  { value: 'system', label: 'System' },
-  { value: 'all', label: 'All' },
+const SOURCE_TABS: { value: PackageFilter; labelKey: TranslationKey }[] = [
+  { value: 'user', labelKey: 'apps.user' },
+  { value: 'system', labelKey: 'apps.system' },
+  { value: 'all', labelKey: 'apps.all' },
 ]
 
-const STATUS_TABS: { value: PackageStatusFilter; label: string }[] = [
-  { value: 'all', label: 'Any' },
-  { value: 'enabled', label: 'Enabled' },
-  { value: 'disabled', label: 'Disabled' },
+const STATUS_TABS: { value: PackageStatusFilter; labelKey: TranslationKey }[] = [
+  { value: 'all', labelKey: 'apps.any' },
+  { value: 'enabled', labelKey: 'apps.enabled' },
+  { value: 'disabled', labelKey: 'apps.disabled' },
 ]
 
-const SORT_OPTIONS: { value: PackageSortOrder; label: string }[] = [
-  { value: 'az', label: 'A to Z' },
-  { value: 'za', label: 'Z to A' },
-  { value: 'size-desc', label: 'Largest first' },
-  { value: 'size-asc', label: 'Smallest first' },
+const SORT_OPTIONS: { value: PackageSortOrder; labelKey: TranslationKey }[] = [
+  { value: 'az', labelKey: 'apps.sortAz' },
+  { value: 'za', labelKey: 'apps.sortZa' },
+  { value: 'size-desc', labelKey: 'apps.largestFirst' },
+  { value: 'size-asc', labelKey: 'apps.smallestFirst' },
 ]
 
-const VENDOR_OPTIONS: { value: DebloatVendorFilter; label: string }[] = [
-  { value: 'all', label: 'All vendors' },
-  { value: 'xiaomi', label: 'Xiaomi' },
-  { value: 'google', label: 'Google' },
-  { value: 'third-party', label: 'Partner' },
-  { value: 'custom', label: 'Custom' },
+const VENDOR_OPTIONS: { value: DebloatVendorFilter; labelKey: TranslationKey }[] = [
+  { value: 'all', labelKey: 'apps.allVendors' },
+  { value: 'xiaomi', labelKey: 'apps.xiaomi' },
+  { value: 'google', labelKey: 'apps.google' },
+  { value: 'third-party', labelKey: 'apps.partner' },
+  { value: 'custom', labelKey: 'apps.custom' },
 ]
 
-const RISK_OPTIONS: { value: DebloatRiskFilter; label: string }[] = [
-  { value: 'all', label: 'All risks' },
-  { value: 'safe', label: 'Safe' },
-  { value: 'caution', label: 'Caution' },
+const RISK_OPTIONS: { value: DebloatRiskFilter; labelKey: TranslationKey }[] = [
+  { value: 'all', labelKey: 'apps.allRisks' },
+  { value: 'safe', labelKey: 'apps.safe' },
+  { value: 'caution', labelKey: 'apps.caution' },
 ]
 
-const TYPE_OPTIONS: { value: DebloatTypeFilter; label: string }[] = [
-  { value: 'all', label: 'All types' },
-  { value: 'system', label: 'System' },
-  { value: 'user', label: 'User' },
+const TYPE_OPTIONS: { value: DebloatTypeFilter; labelKey: TranslationKey }[] = [
+  { value: 'all', labelKey: 'apps.allTypes' },
+  { value: 'system', labelKey: 'apps.system' },
+  { value: 'user', labelKey: 'apps.user' },
 ]
 
-const RESTORE_FILTER_OPTIONS: { value: string; label: string }[] = [
-  { value: 'all', label: 'All uninstalled' },
-  { value: 'catalog', label: 'Catalog only' },
+const RESTORE_FILTER_OPTIONS: { value: string; labelKey: TranslationKey }[] = [
+  { value: 'all', labelKey: 'apps.allUninstalled' },
+  { value: 'catalog', labelKey: 'apps.catalogOnly' },
 ]
 
 export default function AppsPage() {
+  const tr = useT()
   const reduced = useReducedMotion()
   const appManager = useAppManager()
   const debloater = useDebloater()
@@ -122,7 +124,7 @@ export default function AppsPage() {
   if (!activeSerial) {
     return (
       <div className="dashboard-scale flex h-full min-h-0 flex-col gap-4 p-5">
-        <Heading level={1} type="display-1" weight="semibold">Apps</Heading>
+        <Heading level={1} type="display-1" weight="semibold">{tr('apps.appsTitle')}</Heading>
         <div className="min-h-0 flex-1">
           <NoDeviceState onRefresh={refreshDevices} refreshing={refreshing} />
         </div>
@@ -146,18 +148,27 @@ export default function AppsPage() {
         .filter(Boolean)
         .join(' ')
       if (counts) {
-        return `${counts.total} candidates · ${counts.safe} safe · ${counts.caution} caution${deviceLabel ? ` · ${deviceLabel}` : ''}`
+        const countsText = tr('apps.debloaterCounts', {
+          total: counts.total,
+          safe: counts.safe,
+          caution: counts.caution,
+        })
+        return deviceLabel ? `${countsText} · ${deviceLabel}` : countsText
       }
-      return 'Safely remove preinstalled bloatware for user 0'
+      return tr('apps.debloaterSubtitle')
     }
     if (mode === 'restore') {
       return debloater.restorableCount > 0
-        ? `${debloater.restorableCount} uninstalled system package(s) available to restore`
-        : 'Recover system packages previously uninstalled for user 0'
+        ? tr('apps.restoreCountSubtitle', { count: debloater.restorableCount })
+        : tr('apps.restoreSubtitle')
     }
     return totalPackages > 0
-      ? `${totalPackages} packages · ${enabledPackages} on · ${disabledPackages} off`
-      : 'Manage installed applications and system packages'
+      ? tr('apps.packagesCounts', {
+          total: totalPackages,
+          enabled: enabledPackages,
+          disabled: disabledPackages,
+        })
+      : tr('apps.packagesSubtitle')
   })()
 
   const confirm = (
@@ -179,7 +190,7 @@ export default function AppsPage() {
     onDetails: (name: string) => setDetailPackage(name),
     onLaunch: appManager.launch,
     onForceStop: (name: string) =>
-      confirm('Force stop app', `Force stop ${name}? All active processes will be terminated.`, 'Force stop', 'default', () => {
+      confirm(tr('apps.forceStopAppTitle'), tr('apps.forceStopAppDesc', { name }), tr('apps.forceStop'), 'default', () => {
         appManager.forceStop(name)
         setConfirmAction(null)
       }),
@@ -189,13 +200,13 @@ export default function AppsPage() {
       else appManager.enableSingle(name)
     },
     onClearData: (name: string) =>
-      confirm('Clear app data', `Clear all data and cache for ${name}? This cannot be undone.`, 'Clear data', 'destructive', () => {
+      confirm(tr('apps.clearAppDataTitle'), tr('apps.clearAppDataDesc', { name }), tr('apps.clearData'), 'destructive', () => {
         appManager.clearData(name)
         setConfirmAction(null)
       }),
     onPullApk: appManager.pullApk,
     onUninstall: (name: string) =>
-      confirm('Uninstall app', `Uninstall ${name} and all its settings? This cannot be undone.`, 'Uninstall', 'destructive', () => {
+      confirm(tr('apps.uninstallAppTitle'), tr('apps.uninstallAppDesc', { name }), tr('apps.uninstall'), 'destructive', () => {
         appManager.uninstallSingle(name)
         setConfirmAction(null)
       }),
@@ -211,7 +222,7 @@ export default function AppsPage() {
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <Heading level={1} type="display-1" weight="semibold" maxLines={1}>Apps</Heading>
+          <Heading level={1} type="display-1" weight="semibold" maxLines={1}>{tr('apps.appsTitle')}</Heading>
           <Text type="body" color="secondary">{headerSubtitle}</Text>
         </div>
         <motion.div
@@ -223,7 +234,7 @@ export default function AppsPage() {
           {mode === 'packages' && (
             <>
               <Button
-                label={appManager.installing ? 'Installing…' : 'Install APK'}
+                label={appManager.installing ? tr('apps.installing') : tr('apps.installApk')}
                 icon={appManager.installing
                   ? <IconLoader2 size={18} className="animate-spin motion-reduce:animate-none" />
                   : <IconUpload size={18} stroke={1.75} />}
@@ -232,11 +243,11 @@ export default function AppsPage() {
                 onClick={() => setInstallDialogOpen(true)}
               />
               <Button
-                label="Refresh"
+                label={tr('apps.refresh')}
                 icon={<IconRefresh size={18} stroke={1.75} />}
                 variant="ghost"
                 isIconOnly
-                tooltip="Refresh packages"
+                tooltip={tr('apps.refreshPackages')}
                 isLoading={appManager.refreshing}
                 isDisabled={appManager.refreshing || appManager.installing}
                 onClick={() => appManager.fetchPackages(true)}
@@ -246,17 +257,17 @@ export default function AppsPage() {
           {mode === 'debloater' && (
             <>
               <Button
-                label="Catalog"
+                label={tr('apps.catalog')}
                 icon={<IconFileCode size={18} stroke={1.75} />}
                 variant="secondary"
                 onClick={() => setCatalogDialogOpen(true)}
               />
               <Button
-                label="Rescan"
+                label={tr('apps.rescan')}
                 icon={<IconRefresh size={18} stroke={1.75} />}
                 variant="ghost"
                 isIconOnly
-                tooltip="Rescan installed bloatware"
+                tooltip={tr('apps.rescanTooltip')}
                 isLoading={debloater.scanning}
                 isDisabled={debloater.scanning}
                 onClick={() => debloater.scan()}
@@ -265,11 +276,11 @@ export default function AppsPage() {
           )}
           {mode === 'restore' && (
             <Button
-              label="Refresh"
+              label={tr('apps.refresh')}
               icon={<IconRefresh size={18} stroke={1.75} />}
               variant="ghost"
               isIconOnly
-              tooltip="Refresh uninstalled packages"
+              tooltip={tr('apps.refreshUninstalled')}
               isLoading={debloater.loadingRestorable}
               isDisabled={debloater.loadingRestorable}
               onClick={() => debloater.fetchRestorable()}
@@ -287,14 +298,14 @@ export default function AppsPage() {
 
       <div className="m3-surface flex flex-wrap items-center gap-2 rounded-3xl px-4 py-2.5">
         <GlassTabs
-          aria-label="Apps view"
+          aria-label={tr('apps.appsView')}
           size="lg"
           value={mode}
           onValueChange={(v) => debloater.setActiveMode(v as AppsViewMode)}
           options={[
-            { value: 'packages', label: 'Packages' },
-            { value: 'debloater', label: 'Debloater' },
-            { value: 'restore', label: 'Restore' },
+            { value: 'packages', label: tr('apps.packagesTab') },
+            { value: 'debloater', label: tr('apps.debloaterTab') },
+            { value: 'restore', label: tr('apps.restore') },
           ]}
         />
 
@@ -308,10 +319,10 @@ export default function AppsPage() {
             type="search"
             placeholder={
               mode === 'debloater'
-                ? 'Search candidates…'
+                ? tr('apps.searchCandidatesPlaceholder')
                 : mode === 'restore'
-                  ? 'Search uninstalled packages…'
-                  : 'Search packages…'
+                  ? tr('apps.searchUninstalledPlaceholder')
+                  : tr('apps.searchPackagesPlaceholder')
             }
             value={
               mode === 'debloater'
@@ -327,10 +338,10 @@ export default function AppsPage() {
             }}
             aria-label={
               mode === 'debloater'
-                ? 'Search candidates'
+                ? tr('apps.searchCandidates')
                 : mode === 'restore'
-                  ? 'Search uninstalled packages'
-                  : 'Search packages'
+                  ? tr('apps.searchUninstalled')
+                  : tr('apps.searchPackages')
             }
             className="h-11 w-full rounded-full bg-[color-mix(in_srgb,var(--color-background-muted)_88%,black)] pl-10 pr-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:bg-[color-mix(in_srgb,var(--color-background-muted)_70%,black)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           />
@@ -339,25 +350,25 @@ export default function AppsPage() {
         {mode === 'packages' && (
           <>
             <Selector
-              label="Source"
+              label={tr('apps.sourceLabel')}
               isLabelHidden
               value={appManager.filter}
               onChange={(v) => appManager.setFilter(v as PackageFilter)}
-              options={SOURCE_TABS.map((t) => ({ value: t.value, label: t.label }))}
+              options={SOURCE_TABS.map((tab) => ({ value: tab.value, label: tr(tab.labelKey) }))}
             />
             <Selector
-              label="Status"
+              label={tr('apps.statusLabel')}
               isLabelHidden
               value={appManager.statusFilter}
               onChange={(v) => appManager.setStatusFilter(v as PackageStatusFilter)}
-              options={STATUS_TABS.map((t) => ({ value: t.value, label: t.label }))}
+              options={STATUS_TABS.map((tab) => ({ value: tab.value, label: tr(tab.labelKey) }))}
             />
             <Selector
-              label="Sort order"
+              label={tr('apps.sortOrderLabel')}
               isLabelHidden
               value={appManager.sortOrder}
               onChange={(v) => appManager.setSortOrder(v as PackageSortOrder)}
-              options={SORT_OPTIONS.map((t) => ({ value: t.value, label: t.label }))}
+              options={SORT_OPTIONS.map((tab) => ({ value: tab.value, label: tr(tab.labelKey) }))}
             />
           </>
         )}
@@ -365,36 +376,36 @@ export default function AppsPage() {
         {mode === 'debloater' && (
           <>
             <Selector
-              label="Vendor"
+              label={tr('apps.vendorLabel')}
               isLabelHidden
               value={debloater.vendorFilter}
               onChange={(v) => debloater.setVendorFilter(v as DebloatVendorFilter)}
-              options={VENDOR_OPTIONS}
+              options={VENDOR_OPTIONS.map((o) => ({ value: o.value, label: tr(o.labelKey) }))}
             />
             <Selector
-              label="Risk"
+              label={tr('apps.riskLabel')}
               isLabelHidden
               value={debloater.riskFilter}
               onChange={(v) => debloater.setRiskFilter(v as DebloatRiskFilter)}
-              options={RISK_OPTIONS}
+              options={RISK_OPTIONS.map((o) => ({ value: o.value, label: tr(o.labelKey) }))}
             />
             <Selector
-              label="Type"
+              label={tr('apps.typeLabel')}
               isLabelHidden
               value={debloater.typeFilter}
               onChange={(v) => debloater.setTypeFilter(v as DebloatTypeFilter)}
-              options={TYPE_OPTIONS}
+              options={TYPE_OPTIONS.map((o) => ({ value: o.value, label: tr(o.labelKey) }))}
             />
           </>
         )}
 
         {mode === 'restore' && (
           <Selector
-            label="Restore filter"
+            label={tr('apps.restoreFilterLabel')}
             isLabelHidden
             value={debloater.restoreCatalogOnly ? 'catalog' : 'all'}
             onChange={(v) => debloater.setRestoreCatalogOnly(v === 'catalog')}
-            options={RESTORE_FILTER_OPTIONS}
+            options={RESTORE_FILTER_OPTIONS.map((o) => ({ value: o.value, label: tr(o.labelKey) }))}
           />
         )}
       </div>
@@ -413,7 +424,7 @@ export default function AppsPage() {
             count={appManager.selectedPackages.length}
             busyAction={appManager.busyBatchAction}
             onUninstall={() =>
-              confirm('Uninstall selected', `Permanently uninstall ${appManager.selectedPackages.length} selected package(s)?`, 'Uninstall all', 'destructive', () => {
+              confirm(tr('apps.uninstallSelectedTitle'), tr('apps.uninstallSelectedDesc', { count: appManager.selectedPackages.length }), tr('apps.uninstallAll'), 'destructive', () => {
                 appManager.uninstallBatch()
                 setConfirmAction(null)
               })
@@ -422,7 +433,7 @@ export default function AppsPage() {
             onDisable={appManager.disableBatch}
             onForceStop={appManager.forceStopBatch}
             onClearData={() =>
-              confirm('Clear data for selected apps', `Clear cache and data for ${appManager.selectedPackages.length} selected package(s)?`, 'Clear all', 'destructive', () => {
+              confirm(tr('apps.clearSelectedTitle'), tr('apps.clearSelectedDesc', { count: appManager.selectedPackages.length }), tr('apps.clearAll'), 'destructive', () => {
                 appManager.clearDataBatch()
                 setConfirmAction(null)
               })

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from '@/lib/toast'
+import { t } from '@/lib/i18n'
 import type { LogcatEntry } from '@/lib/types'
 import { useLogcatStore } from '@/stores/useLogcatStore'
 import { useDeviceStore } from '@/stores/useDeviceStore'
@@ -38,7 +39,7 @@ export function useLogcat() {
   const handleStart = useCallback(async () => {
     const serial = activeSerialRef.current
     if (!serial) {
-      toast.error('No device selected')
+      toast.error(t('logcat.toastNoDeviceSelected'))
       return
     }
 
@@ -46,11 +47,11 @@ export function useLogcat() {
 
     try {
       await startLogcat(serial)
-      toast.success(`Logcat started for ${serial}`)
+      toast.success(t('logcat.toastStarted', { serial }))
     } catch (startError) {
       const message = startError instanceof Error
         ? startError.message
-        : 'Failed to start logcat stream'
+        : t('logcat.errorStartFailed')
       toast.error(message)
     }
   }, [reset])
@@ -59,18 +60,18 @@ export function useLogcat() {
     const serial = streamingSerialRef.current
     try {
       await stopLogcat(serial)
-      toast.info('Logcat stream stopped')
+      toast.info(t('logcat.toastStreamStopped'))
     } catch (stopError) {
       const message = stopError instanceof Error
         ? stopError.message
-        : 'Failed to stop logcat stream'
+        : t('logcat.errorStopFailed')
       toast.error(message)
     }
   }, [])
 
   const handleClear = useCallback(() => {
     clearLogs()
-    toast.info('Logcat cleared')
+    toast.info(t('logcat.toastCleared'))
   }, [clearLogs])
 
   const exportAsText = useCallback(async () => {
@@ -78,7 +79,7 @@ export function useLogcat() {
     const serial = streamingSerialRef.current
 
     if (logs.length === 0) {
-      toast.error('No logs to export')
+      toast.error(t('logcat.toastNoLogsToExport'))
       return
     }
 
@@ -86,9 +87,9 @@ export function useLogcat() {
     const filename = `logcat-${serial || 'export'}-${Date.now()}.txt`
     try {
       await saveLogcatToFile(content, filename)
-      toast.success(`Exported ${logs.length} log entries`)
+      toast.success(t(logs.length === 1 ? 'logcat.toastExportedEntriesOne' : 'logcat.toastExportedEntriesMany', { count: logs.length }))
     } catch {
-      toast.error('Export cancelled or failed')
+      toast.error(t('logcat.toastExportCancelledOrFailed'))
     }
   }, [])
 
@@ -97,7 +98,7 @@ export function useLogcat() {
     const serial = streamingSerialRef.current
 
     if (logs.length === 0) {
-      toast.error('No logs to export')
+      toast.error(t('logcat.toastNoLogsToExport'))
       return
     }
 
@@ -105,9 +106,9 @@ export function useLogcat() {
     const filename = `logcat-${serial || 'export'}-${Date.now()}.json`
     try {
       await saveLogcatToFile(content, filename)
-      toast.success(`Exported ${logs.length} log entries`)
+      toast.success(t(logs.length === 1 ? 'logcat.toastExportedEntriesOne' : 'logcat.toastExportedEntriesMany', { count: logs.length }))
     } catch {
-      toast.error('Export cancelled or failed')
+      toast.error(t('logcat.toastExportCancelledOrFailed'))
     }
   }, [])
 

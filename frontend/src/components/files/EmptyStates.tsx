@@ -11,6 +11,7 @@ import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
+import { useT } from '@/lib/i18n'
 
 function EmptyShell({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotion()
@@ -35,18 +36,19 @@ function EmptyIcon({ children }: { children: React.ReactNode }) {
 }
 
 export function NoDeviceState({ onRefresh, refreshing }: { onRefresh?: () => void; refreshing?: boolean }) {
+  const tr = useT()
   return (
     <EmptyShell>
       <EmptyIcon>
         <IconDeviceMobile size={36} stroke={1.5} />
       </EmptyIcon>
       <VStack gap={1}>
-        <Heading level={2} weight="semibold">No device connected</Heading>
-        <Text type="body" color="secondary">Connect an Android device to browse files</Text>
+        <Heading level={2} weight="semibold">{tr('files.noDeviceConnected')}</Heading>
+        <Text type="body" color="secondary">{tr('files.connectDeviceToBrowse')}</Text>
       </VStack>
       {onRefresh && (
         <Button
-          label={refreshing ? 'Scanning…' : 'Refresh devices'}
+          label={refreshing ? tr('files.scanning') : tr('files.refreshDevices')}
           icon={<IconRefresh size={18} stroke={1.75} className={refreshing ? 'animate-spin motion-reduce:animate-none' : undefined} />}
           variant="primary"
           isDisabled={refreshing}
@@ -58,29 +60,31 @@ export function NoDeviceState({ onRefresh, refreshing }: { onRefresh?: () => voi
 }
 
 export function EmptyFolderState() {
+  const tr = useT()
   return (
     <EmptyShell>
       <EmptyIcon>
         <IconFolderOpen size={36} stroke={1.5} />
       </EmptyIcon>
       <VStack gap={1}>
-        <Heading level={2} weight="semibold">This folder is empty</Heading>
-        <Text type="body" color="secondary">No files or directories found here</Text>
+        <Heading level={2} weight="semibold">{tr('files.emptyFolderTitle')}</Heading>
+        <Text type="body" color="secondary">{tr('files.emptyFolderDesc')}</Text>
       </VStack>
     </EmptyShell>
   )
 }
 
 export function NoSearchResultsState({ term }: { term: string }) {
+  const tr = useT()
   return (
     <EmptyShell>
       <EmptyIcon>
         <IconSearch size={36} stroke={1.5} />
       </EmptyIcon>
       <VStack gap={1}>
-        <Heading level={2} weight="semibold">No results</Heading>
+        <Heading level={2} weight="semibold">{tr('files.noResults')}</Heading>
         <Text type="body" color="secondary">
-          Nothing matched “{term}”. Try a different search term.
+          {tr('files.noResultsDesc', { term })}
         </Text>
       </VStack>
     </EmptyShell>
@@ -94,19 +98,20 @@ export function UnmountedSdCardState({
   mountPoint: string
   onRetry: () => void
 }) {
+  const tr = useT()
   return (
     <EmptyShell>
       <EmptyIcon>
         <IconUsb size={36} stroke={1.5} />
       </EmptyIcon>
       <VStack gap={1}>
-        <Heading level={2} weight="semibold">SD card not available</Heading>
+        <Heading level={2} weight="semibold">{tr('files.sdCardNotAvailable')}</Heading>
         <Text type="body" color="secondary">
-          The storage at {mountPoint} is not currently connected. The card may have been ejected or USB was disconnected.
+          {tr('files.sdCardNotAvailableDesc', { mountPoint })}
         </Text>
       </VStack>
       <Button
-        label="Retry"
+        label={tr('files.retry')}
         icon={<IconRefresh size={18} stroke={1.75} />}
         variant="secondary"
         onClick={onRetry}

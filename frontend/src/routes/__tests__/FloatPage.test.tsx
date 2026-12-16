@@ -12,6 +12,11 @@ const mocks = vi.hoisted(() => ({
   getFloatSelection: vi.fn().mockResolvedValue({ tabId: '', paths: [] }),
   hideFloatWindow: vi.fn().mockResolvedValue(undefined),
   minimise: vi.fn().mockResolvedValue(undefined),
+  systemTransparencyEnabled: vi.fn().mockResolvedValue(true),
+}))
+
+vi.mock('../../../bindings/ADBKit/internal/app/app', () => ({
+  SystemTransparencyEnabled: mocks.systemTransparencyEnabled,
 }))
 
 vi.mock('@wailsio/runtime', () => ({
@@ -61,6 +66,9 @@ describe('FloatPage', () => {
     mocks.getFloatSelection.mockResolvedValue({ tabId: '', paths: [] })
     mocks.getDevices.mockResolvedValue([])
     mocks.getActiveSerial.mockResolvedValue('')
+    mocks.systemTransparencyEnabled.mockResolvedValue(true)
+    delete document.documentElement.dataset.transparency
+    delete document.body.dataset.floatWindow
   })
 
   it('shows the saved commands and runs one against the active device', async () => {
@@ -129,6 +137,23 @@ describe('FloatPage', () => {
     fireEvent(window, new Event('focus'))
     await waitFor(() =>
       expect(useUIStore.getState().theme).toBe('light'),
+    )
+  })
+
+  it('syncs transparency-off onto its own document and clears it when re-enabled', async () => {
+    mocks.systemTransparencyEnabled.mockResolvedValue(false)
+    const { container } = render(<FloatPage />)
+    await waitFor(() =>
+      expect(document.documentElement.dataset.transparency).toBe('off'),
+    )
+    expect(document.body.dataset.floatWindow).toBe('true')
+    expect(container.querySelector('[data-float-panel]')).not.toBeNull()
+
+    // User enables transparency in the main window; next poll restores.
+    mocks.systemTransparencyEnabled.mockResolvedValue(true)
+    fireEvent(window, new Event('focus'))
+    await waitFor(() =>
+      expect(document.documentElement.dataset.transparency).toBeUndefined(),
     )
   })
 

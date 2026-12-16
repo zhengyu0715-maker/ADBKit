@@ -9,6 +9,7 @@ import { GLASS_ACCENT } from '@/lib/glass'
 import { Button } from '@astryxdesign/core/Button'
 import type { FileSortField, FileSortDirection } from '@/lib/types'
 import { SdCardPicker } from './SdCardPicker'
+import { useT } from '@/lib/i18n'
 
 interface FileActionBarProps {
   searchTerm: string
@@ -32,15 +33,15 @@ interface FileActionBarProps {
   lastUpdatedAt: number | null
 }
 
-const SORT_OPTIONS: { value: FileSortField; label: string }[] = [
-  { value: 'name', label: 'Name' },
-  { value: 'size', label: 'Size' },
-  { value: 'date', label: 'Date' },
+const SORT_OPTIONS: { value: FileSortField; labelKey: 'files.sortName' | 'files.sortSize' | 'files.sortDate' }[] = [
+  { value: 'name', labelKey: 'files.sortName' },
+  { value: 'size', labelKey: 'files.sortSize' },
+  { value: 'date', labelKey: 'files.sortDate' },
 ]
 
-const DIRECTION_LABEL: Record<FileSortDirection, string> = {
-  asc: 'Ascending',
-  desc: 'Descending',
+const DIRECTION_LABEL_KEY: Record<FileSortDirection, 'files.ascending' | 'files.descending'> = {
+  asc: 'files.ascending',
+  desc: 'files.descending',
 }
 
 export function FileActionBar({
@@ -62,6 +63,7 @@ export function FileActionBar({
   fileCount,
   lastUpdatedAt,
 }: FileActionBarProps) {
+  const tr = useT()
   return (
     <div className="m3-surface flex flex-col gap-3 rounded-3xl px-4 py-3">
       {/* Row 1: search + sort + direction + hidden toggle + SD */}
@@ -78,35 +80,35 @@ export function FileActionBar({
           />
           <input
             type="search"
-            placeholder="Search files…"
+            placeholder={tr('files.searchFilesPlaceholder')}
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
-            aria-label="Search files"
+            aria-label={tr('files.searchFiles')}
             className="h-12 w-full rounded-full bg-[color-mix(in_srgb,var(--color-background-muted)_88%,black)] pl-10 pr-4 text-[15px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:bg-[color-mix(in_srgb,var(--color-background-muted)_70%,black)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           />
         </div>
 
         <GlassSelect
-          label="Sort by"
+          label={tr('files.sortBy')}
           className="[&>label]:sr-only"
           value={sortField}
           onValueChange={(v) => { if (v) onSetSortField(v as FileSortField) }}
-          options={SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+          options={SORT_OPTIONS.map((o) => ({ value: o.value, label: tr(o.labelKey) }))}
         />
         <GlassSelect
-          label="Direction"
+          label={tr('files.direction')}
           className="[&>label]:sr-only"
           value={sortDirection}
           onValueChange={(v) => { if (v) onSetSortDirection(v as FileSortDirection) }}
-          options={(Object.keys(DIRECTION_LABEL) as FileSortDirection[]).map((d) => ({
+          options={(Object.keys(DIRECTION_LABEL_KEY) as FileSortDirection[]).map((d) => ({
             value: d,
-            label: DIRECTION_LABEL[d],
+            label: tr(DIRECTION_LABEL_KEY[d]),
           }))}
         />
 
         <div className="flex h-12 items-center rounded-full bg-[var(--color-background-muted)] px-4">
           <Switch
-            label="Hidden"
+            label={tr('files.hidden')}
             labelSide="left"
             checked={showHidden}
             onChange={onToggleHidden}
@@ -121,21 +123,21 @@ export function FileActionBar({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            label="Import Files"
+            label={tr('files.importFiles')}
             icon={<IconCopy size={18} stroke={1.75} />}
             variant="secondary"
             isDisabled={refreshing}
             onClick={onPushFiles}
           />
           <Button
-            label="Import Folders"
+            label={tr('files.importFolders')}
             icon={<IconFolderPlus size={18} stroke={1.75} />}
             variant="secondary"
             isDisabled={refreshing}
             onClick={onPushFolder}
           />
           <Button
-            label="New Folder"
+            label={tr('files.newFolder')}
             icon={<IconFolderPlus size={18} stroke={1.75} />}
             variant="secondary"
             isDisabled={refreshing}
@@ -144,15 +146,15 @@ export function FileActionBar({
         </div>
 
         <div className="flex items-center gap-3 px-1 text-[14px] text-[var(--color-text-secondary)]">
-          <span><b className="font-semibold tabular text-[var(--color-text-primary)]">{totalItems}</b> items</span>
+          <span><b className="font-semibold tabular text-[var(--color-text-primary)]">{totalItems}</b> {tr('files.items')}</span>
           <span className="mx-1 h-4 w-px bg-border/40" aria-hidden="true" />
-          <span><b className="font-semibold tabular text-[var(--color-text-primary)]">{folderCount}</b> folders</span>
+          <span><b className="font-semibold tabular text-[var(--color-text-primary)]">{folderCount}</b> {tr('files.folders')}</span>
           <span className="mx-1 h-4 w-px bg-border/40" aria-hidden="true" />
-          <span><b className="font-semibold tabular text-[var(--color-text-primary)]">{fileCount}</b> files</span>
+          <span><b className="font-semibold tabular text-[var(--color-text-primary)]">{fileCount}</b> {tr('files.filesSuffix')}</span>
           {lastUpdatedAt && (
             <>
               <span className="mx-1 h-4 w-px bg-border/40" aria-hidden="true" />
-              <span className="tabular">Updated {new Date(lastUpdatedAt).toLocaleTimeString()}</span>
+              <span className="tabular">{tr('files.updatedAt', { time: new Date(lastUpdatedAt).toLocaleTimeString() })}</span>
             </>
           )}
         </div>

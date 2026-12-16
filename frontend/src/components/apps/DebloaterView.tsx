@@ -18,6 +18,7 @@ import { VStack } from '@astryxdesign/core/VStack'
 import { cn } from '@/lib/utils'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import type { DebloatPreset, DebloatScanItem } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 
 const ROW_HEIGHT = 82
 
@@ -50,6 +51,7 @@ export function DebloaterView({
   onDisable,
   onClearSelection,
 }: DebloaterViewProps) {
+  const tr = useT()
   const parentRef = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
 
@@ -74,7 +76,7 @@ export function DebloaterView({
     <>
       <div className="m3-surface flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[14px] text-[var(--color-text-secondary)]">
         <span>
-          Debloat only lists packages installed on this device. System apps can be recovered in Restore; critical packages are blocked on the backend.
+          {tr('apps.debloaterHint')}
         </span>
         {presets.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -107,12 +109,12 @@ export function DebloaterView({
             </div>
             <VStack gap={1}>
               <Heading level={2} weight="semibold">
-                {searchTerm.trim() ? 'No matching candidates' : 'No debloat candidates found'}
+                {searchTerm.trim() ? tr('apps.noMatchingCandidates') : tr('apps.noDebloatCandidates')}
               </Heading>
               <Text type="body" color="secondary">
                 {searchTerm.trim()
-                  ? `Nothing matched “${searchTerm}”. Try another filter or search term.`
-                  : 'All curated bloatware packages are already removed or not installed on this device.'}
+                  ? tr('apps.noMatchTryFilter', { term: searchTerm })
+                  : tr('apps.allBloatRemoved')}
               </Text>
             </VStack>
           </div>
@@ -128,13 +130,16 @@ export function DebloaterView({
                 value={isAllSelected}
                 onChange={() => onToggleAll(visibleNames)}
                 size="sm"
-                label="Select all visible packages"
+                label={tr('apps.selectAllVisible')}
                 isLabelHidden
               />
               <span className="text-[14px] font-semibold text-[var(--color-text-secondary)]">
                 {selectedVisibleCount > 0
-                  ? `${selectedVisibleCount} of ${visibleNames.length} selected`
-                  : `${visibleNames.length} candidate(s)`}
+                  ? tr('apps.selectedOfTotal', {
+                      selected: selectedVisibleCount,
+                      total: visibleNames.length,
+                    })
+                  : tr('apps.candidateCount', { count: visibleNames.length })}
               </span>
             </div>
 
@@ -177,7 +182,7 @@ export function DebloaterView({
                             value={isSelected}
                             onChange={() => onToggleSelect(item.packageName)}
                             size="sm"
-                            label={`Select ${item.appName}`}
+                            label={tr('apps.selectPackage', { name: item.appName })}
                             isLabelHidden
                           />
                         </div>
@@ -200,30 +205,30 @@ export function DebloaterView({
                       <div className="flex shrink-0 items-center gap-1.5">
                         {item.aospReused && (
                           <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[14px] font-medium text-[var(--color-text-secondary)]">
-                            AOSP Reused
+                            {tr('apps.aospReused')}
                           </span>
                         )}
                         {item.autoEnableWarning && (
                           <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[14px] font-medium text-[var(--color-text-secondary)]">
-                            Auto-enable
+                            {tr('apps.autoEnable')}
                           </span>
                         )}
                         {item.legacy && (
                           <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[14px] font-medium text-[var(--color-text-secondary)]">
-                            Legacy
+                            {tr('apps.legacy')}
                           </span>
                         )}
                         {item.source === 'custom' && (
                           <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[14px] font-medium text-[var(--color-text-secondary)]">
-                            Custom
+                            {tr('apps.custom')}
                           </span>
                         )}
                         <span className="rounded-full bg-[var(--color-background-muted)] px-2.5 py-0.5 text-[14px] font-medium text-[var(--color-text-secondary)]">
-                          {item.isSystemApp ? 'System' : 'User'}
+                          {item.isSystemApp ? tr('apps.system') : tr('apps.user')}
                         </span>
                         <Badge
                           variant={item.risk === 'safe' ? 'success' : 'warning'}
-                          label={item.risk === 'safe' ? 'Safe' : 'Caution'}
+                          label={item.risk === 'safe' ? tr('apps.safe') : tr('apps.caution')}
                         />
                       </div>
                     </div>
@@ -246,7 +251,7 @@ export function DebloaterView({
           >
             <div className="pointer-events-auto flex items-center gap-3 rounded-3xl border border-border/40 bg-card py-3 pl-7 pr-3 shadow-[var(--shadow-floating)]">
               <span className="shrink-0 text-m font-bold tracking-tight text-[var(--color-text-primary)]">
-                {selectedPackages.length} selected
+                {tr('apps.selectedCount', { count: selectedPackages.length })}
               </span>
 
               <div className="h-6 w-px shrink-0 bg-border/50" />
@@ -258,7 +263,7 @@ export function DebloaterView({
                 onClick={onDisable}
                 className="h-11 gap-2 rounded-full px-4 text-[15px] font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 icon={<IconEyeOff size={18} stroke={1.75} />}
-                label="Disable"
+                label={tr('apps.disable')}
               />
 
               <Button
@@ -269,12 +274,12 @@ export function DebloaterView({
                 onClick={onDebloat}
                 className="h-10 gap-2 rounded-full bg-[var(--color-error)] px-6 text-[14px] font-bold text-[var(--color-on-error)] hover:bg-[color-mix(in_srgb,var(--color-error)_90%,black)] active:scale-95"
                 icon={<IconTrash size={18} stroke={1.75} />}
-                label="Debloat (--user 0)"
+                label={tr('apps.debloatUser0')}
               />
 
               <button
                 type="button"
-                aria-label="Clear selection"
+                aria-label={tr('apps.clearSelection')}
                 onClick={onClearSelection}
                 disabled={busy}
                 className={cn(

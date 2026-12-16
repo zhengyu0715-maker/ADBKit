@@ -2,6 +2,7 @@ import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescripti
 import { IconSettings } from '@tabler/icons-react'
 import type { UnblockResult } from '@/lib/types'
 import { DIALOG_CONFIRM_CLASS } from '@/lib/glass'
+import { useT } from '@/lib/i18n'
 
 interface UnblockPathDialogProps {
   result: UnblockResult | null
@@ -16,6 +17,7 @@ export function UnblockPathDialog({
   onOpenChange,
   onRetry,
 }: UnblockPathDialogProps) {
+  const tr = useT()
   if (!result) return null
 
   const isVolumeMissing = result.type === 2
@@ -24,7 +26,7 @@ export function UnblockPathDialog({
     <GlassDialog open={open} onOpenChange={onOpenChange}>
       <GlassDialogContent>
         <GlassDialogTitle>
-          {isVolumeMissing ? 'Storage Not Available' : 'Path Not Accessible'}
+          {isVolumeMissing ? tr('files.storageNotAvailable') : tr('files.pathNotAccessible')}
         </GlassDialogTitle>
         <GlassDialogDescription className="space-y-2">
           <span className="block font-mono text-[13px] bg-muted px-2 py-1.5 rounded border">
@@ -35,17 +37,17 @@ export function UnblockPathDialog({
           )}
           <span className="block text-[14px]">
             {isVolumeMissing
-              ? 'The removable storage is currently disconnected. Reconnect it and try again.'
-              : 'This path is protected by Android and cannot be accessed through File Explorer.'}
+              ? tr('files.removableStorageDisconnected')
+              : tr('files.pathProtected')}
           </span>
         </GlassDialogDescription>
         <GlassDialogFooter>
           <GlassDialogClose onClick={() => onOpenChange(false)}>
-            Cancel
+            {tr('files.cancel')}
           </GlassDialogClose>
           {isVolumeMissing && (
             <GlassDialogClose variant="solid" className={DIALOG_CONFIRM_CLASS} onClick={onRetry}>
-              Retry
+              {tr('files.retry')}
             </GlassDialogClose>
           )}
           {!isVolumeMissing && (
@@ -53,7 +55,7 @@ export function UnblockPathDialog({
               onOpenChange(false)
             }}>
               <IconSettings className="h-3.5 w-3.5" />
-              Open Device Settings
+              {tr('files.openDeviceSettings')}
             </GlassDialogClose>
           )}
         </GlassDialogFooter>

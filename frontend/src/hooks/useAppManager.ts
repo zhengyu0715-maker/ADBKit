@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { toast } from '@/lib/toast'
+import { t } from '@/lib/i18n'
 import { useAppManagerStore } from '@/stores/useAppManagerStore'
 import { useDeviceStore } from '@/stores/useDeviceStore'
 import {
@@ -360,13 +361,13 @@ export function useAppManager() {
     store.setBusyBatchAction(null)
 
     if (failures.length === 0) {
-      toast.success(`Successfully stopped ${successCount} package(s)`)
+      toast.success(t('apps.toastStoppedMany', { count: successCount }))
     } else if (successCount === 0) {
-      toast.error(`Failed to stop ${failures.length} package(s)`, {
+      toast.error(t('apps.toastStopFailedMany', { count: failures.length }), {
         description: failures.slice(0, 3).join('\n'),
       })
     } else {
-      toast.warning(`Stopped ${successCount}, failed ${failures.length}`, {
+      toast.warning(t('apps.toastStoppedPartial', { ok: successCount, fail: failures.length }), {
         description: failures.slice(0, 3).join('\n'),
       })
     }
@@ -391,13 +392,13 @@ export function useAppManager() {
     store.setBusyBatchAction(null)
 
     if (failures.length === 0) {
-      toast.success(`Successfully cleared data for ${successCount} package(s)`)
+      toast.success(t('apps.toastClearedMany', { count: successCount }))
     } else if (successCount === 0) {
-      toast.error(`Failed to clear data for ${failures.length} package(s)`, {
+      toast.error(t('apps.toastClearFailedMany', { count: failures.length }), {
         description: failures.slice(0, 3).join('\n'),
       })
     } else {
-      toast.warning(`Cleared ${successCount}, failed ${failures.length}`, {
+      toast.warning(t('apps.toastClearedPartial', { ok: successCount, fail: failures.length }), {
         description: failures.slice(0, 3).join('\n'),
       })
     }
@@ -422,13 +423,13 @@ export function useAppManager() {
     store.setBusyBatchAction(null)
 
     if (failures.length === 0) {
-      toast.success(`Successfully exported ${successCount} APK(s)`)
+      toast.success(t('apps.toastExportedMany', { count: successCount }))
     } else if (successCount === 0) {
-      toast.error(`Failed to export ${failures.length} APK(s)`, {
+      toast.error(t('apps.toastExportFailedMany', { count: failures.length }), {
         description: failures.slice(0, 3).join('\n'),
       })
     } else {
-      toast.warning(`Exported ${successCount}, failed ${failures.length}`, {
+      toast.warning(t('apps.toastExportedPartial', { ok: successCount, fail: failures.length }), {
         description: failures.slice(0, 3).join('\n'),
       })
     }

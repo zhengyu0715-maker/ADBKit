@@ -21,6 +21,7 @@ import { GLASS_REGULAR_TINT, DIALOG_WIDE_CLASS } from '@/lib/glass'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { inspectAPK } from '@/services/packageService'
 import type { APKPreview } from '@/lib/types'
+import { t, useT } from '@/lib/i18n'
 
 interface InstallApkDialogProps {
   open: boolean
@@ -40,6 +41,7 @@ export function InstallApkDialog({
   onSelectFile,
   initialFilePath,
 }: InstallApkDialogProps) {
+  const tr = useT()
   const reduced = useReducedMotion()
   const [filePath, setFilePath] = useState('')
   const [status, setStatus] = useState<InstallStatus>('idle')
@@ -88,14 +90,14 @@ export function InstallApkDialog({
   }, [open, filePath, status])
 
   function formatAPKSize(bytes: number): string {
-    if (bytes <= 0) return 'N/A'
+    if (bytes <= 0) return t('apps.notAvailable')
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
     if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
   }
 
   function formatSdkLevel(sdk: number): string {
-    if (sdk <= 0) return 'N/A'
+    if (sdk <= 0) return t('apps.notAvailable')
     return `Android ${sdk}`
   }
 
@@ -107,7 +109,7 @@ export function InstallApkDialog({
       setStatus('success')
     } else {
       setStatus('error')
-      setErrorMsg('Installation failed. Check device connection and APK compatibility.')
+      setErrorMsg(t('apps.installFailedError'))
     }
   }
 
@@ -145,20 +147,20 @@ export function InstallApkDialog({
           <div className="min-w-0 space-y-1.5">
             <GlassDialogTitle>
               {isDone
-                ? status === 'success' ? 'Installed' : 'Install failed'
-                : 'Install APK'}
+                ? status === 'success' ? tr('apps.installed') : tr('apps.installFailed')
+                : tr('apps.installApk')}
             </GlassDialogTitle>
             <GlassDialogDescription>
               {isDone
                 ? status === 'success'
-                  ? 'Installation completed successfully.'
-                  : 'An error occurred during installation.'
-                : 'Select or drop an APK file to install on your connected device.'}
+                  ? tr('apps.installCompleted')
+                  : tr('apps.installErrorOccurred')
+                : tr('apps.installApkHint')}
             </GlassDialogDescription>
           </div>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={tr('apps.close')}
             onClick={() => {
               if (!isInstalling) onOpenChange(false)
             }}
@@ -222,10 +224,10 @@ export function InstallApkDialog({
               </motion.div>
               <div>
                 <p className="text-[17px] font-bold tracking-tight text-[var(--color-text-primary)]">
-                  Drag & drop APK here
+                  {tr('apps.dragDropApk')}
                 </p>
                 <p className="mt-1 text-[15px] text-[var(--color-text-secondary)]">
-                  or click to browse files
+                  {tr('apps.orClickBrowse')}
                 </p>
               </div>
             </motion.div>
@@ -275,7 +277,7 @@ export function InstallApkDialog({
                   tint={GLASS_REGULAR_TINT}
                   size="md"
                   icon={<X className="h-4 w-4" />}
-                  aria-label="Remove file"
+                  aria-label={tr('apps.removeFile')}
                   onClick={handleReset}
                   className="shrink-0"
                 />
@@ -289,16 +291,16 @@ export function InstallApkDialog({
               {previewStatus === 'loading' && (
                 <div className="flex items-center gap-2.5 rounded-2xl bg-[var(--color-background-muted)] px-5 py-4 text-[15px] font-medium text-[var(--color-text-secondary)]">
                   <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none text-[var(--color-accent)]" />
-                  Reading APK metadata…
+                  {tr('apps.readingApkMetadata')}
                 </div>
               )}
               {previewStatus === 'ready' && preview && (
                 <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border/30">
                   {[
-                    { label: 'Version', value: preview.versionName ? `${preview.versionName}${preview.versionCode ? ` (${preview.versionCode})` : ''}` : 'N/A' },
-                    { label: 'APK size', value: formatAPKSize(preview.sizeBytes) },
-                    { label: 'Min Android', value: formatSdkLevel(preview.minSdk) },
-                    { label: 'Target SDK', value: preview.targetSdk > 0 ? `API ${preview.targetSdk}` : 'N/A' },
+                    { label: tr('apps.version'), value: preview.versionName ? `${preview.versionName}${preview.versionCode ? ` (${preview.versionCode})` : ''}` : t('apps.notAvailable') },
+                    { label: tr('apps.apkSize'), value: formatAPKSize(preview.sizeBytes) },
+                    { label: tr('apps.minAndroid'), value: formatSdkLevel(preview.minSdk) },
+                    { label: tr('apps.targetSdk'), value: preview.targetSdk > 0 ? `API ${preview.targetSdk}` : t('apps.notAvailable') },
                   ].map((m) => (
                     <div key={m.label} className="bg-[var(--color-background-card)] px-5 py-4">
                       <p className="text-[14px] font-semibold text-[var(--color-text-secondary)] opacity-80">
@@ -314,7 +316,7 @@ export function InstallApkDialog({
               {previewStatus === 'error' && (
                 <div className="flex items-start gap-2.5 rounded-2xl bg-[color-mix(in_srgb,var(--color-warning)_10%,transparent)] px-5 py-4 text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
                   <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-text-warning)]" />
-                  Could not read APK metadata. You can still try installing this file.
+                  {tr('apps.apkMetadataError')}
                 </div>
               )}
             </div>
@@ -323,7 +325,7 @@ export function InstallApkDialog({
           {isInstalling && (
             <div className="flex items-center gap-2.5 rounded-2xl bg-[var(--color-background-muted)] px-5 py-4 text-[15px] font-medium text-[var(--color-text-secondary)]">
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none text-[var(--color-accent)]" />
-              Installing package on device…
+              {tr('apps.installingPackage')}
             </div>
           )}
 
@@ -352,7 +354,7 @@ export function InstallApkDialog({
                   : 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
               }
             >
-              {status === 'success' ? 'Done' : 'Try again'}
+              {status === 'success' ? tr('apps.done') : tr('apps.tryAgain')}
             </GlassButton>
           ) : (
             <>
@@ -362,7 +364,7 @@ export function InstallApkDialog({
                 disabled={isInstalling}
                 className="inline-flex h-12 cursor-pointer items-center justify-center rounded-full px-6 text-[15px] font-semibold text-[var(--color-text-primary)] outline-none transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Cancel
+                {tr('apps.cancel')}
               </button>
               {!filePath ? (
                 <GlassButton
@@ -371,7 +373,7 @@ export function InstallApkDialog({
                   onClick={handleBrowse}
                   className="bg-[var(--color-accent)] text-[var(--color-on-accent)]"
                 >
-                  Browse File
+                  {tr('apps.browseFile')}
                 </GlassButton>
               ) : (
                 <GlassButton
@@ -382,7 +384,7 @@ export function InstallApkDialog({
                   aria-busy={isInstalling}
                   className="bg-[var(--color-accent)] text-[var(--color-on-accent)]"
                 >
-                  {isInstalling ? 'Installing…' : 'Install Now'}
+                  {isInstalling ? tr('apps.installing') : tr('apps.installNow')}
                 </GlassButton>
               )}
             </>

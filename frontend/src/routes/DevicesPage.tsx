@@ -12,8 +12,10 @@ import { DeviceManagerSheet } from '@/components/devices/DeviceManagerSheet'
 import { RenameDialog } from '@/components/devices/RenameDialog'
 import { useDevices } from '@/hooks/useDevices'
 import { useMonitor } from '@/hooks/useMonitor'
+import { useT } from '@/lib/i18n'
 
 export default function DevicesPage() {
+  const tr = useT()
   const reduced = useReducedMotion()
   const { devices, activeSerial, deviceInfo, nicknames, deviceMode } = useDevices()
   const [renameOpen, setRenameOpen] = useState(false)
@@ -26,10 +28,10 @@ export default function DevicesPage() {
     <div className="dashboard-scale js relative flex h-full flex-col gap-4 overflow-hidden p-5">
       <div className="flex shrink-0 items-center justify-between gap-3">
         <Heading level={1} type="display-1" weight="semibold" maxLines={1}>
-          Devices
+          {tr('nav.devices')}
         </Heading>
         <Button
-          label="Manage devices"
+          label={tr('devices.manageDevices')}
           icon={<IconDevices size={18} stroke={1.75} />}
           variant="secondary"
           className="focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.98] disabled:opacity-50"
@@ -55,15 +57,15 @@ export default function DevicesPage() {
               <IconDeviceMobile size={32} stroke={1.5} />
             </div>
             <VStack gap={1}>
-              <Heading level={2} weight="semibold">No device detected</Heading>
+              <Heading level={2} weight="semibold">{tr('devices.noDeviceDetected')}</Heading>
               <Text type="body" color="secondary">
                 {devices.length > 0
-                  ? 'Select a connected device to inspect its details and telemetry.'
-                  : 'Connect a device over USB or pair one wirelessly. Detection runs automatically.'}
+                  ? tr('devices.selectDeviceHint')
+                  : tr('devices.connectDeviceHint')}
               </Text>
             </VStack>
             <Button
-              label="Manage devices"
+              label={tr('devices.manageDevices')}
               icon={<IconDevices size={18} stroke={1.75} />}
               variant="primary"
               className="focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.98] disabled:opacity-50"

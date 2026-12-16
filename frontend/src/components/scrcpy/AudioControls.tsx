@@ -1,4 +1,5 @@
 import type { ScrcpyOptions } from '@/lib/types'
+import { useT, type TranslationKey } from '@/lib/i18n'
 import { Selector } from '@astryxdesign/core/Selector'
 import { Switch } from '@astryxdesign/core/Switch'
 import { IconVolume, IconGauge } from "@tabler/icons-react"
@@ -8,14 +9,15 @@ interface AudioControlsProps {
   onOptionChange: (key: string, value: number | string | boolean) => void
 }
 
-const AUDIO_CODECS = [
-  { value: 'opus', label: 'Opus', description: 'Default, low latency' },
-  { value: 'aac', label: 'AAC', description: 'Wide device support' },
-  { value: 'flac', label: 'FLAC', description: 'Lossless, large files' },
-  { value: 'raw', label: 'RAW', description: 'Uncompressed PCM' },
+const AUDIO_CODECS: { value: string; label: string; descriptionKey: TranslationKey }[] = [
+  { value: 'opus', label: 'Opus', descriptionKey: 'scrcpy.audioCodecOpusDesc' },
+  { value: 'aac', label: 'AAC', descriptionKey: 'scrcpy.audioCodecAacDesc' },
+  { value: 'flac', label: 'FLAC', descriptionKey: 'scrcpy.audioCodecFlacDesc' },
+  { value: 'raw', label: 'RAW', descriptionKey: 'scrcpy.audioCodecRawDesc' },
 ]
 
 export function AudioControls({ options, onOptionChange }: AudioControlsProps) {
+  const tr = useT()
   const codec = AUDIO_CODECS.find((c) => c.value === (options.audio_codec || 'opus'))
 
   return (
@@ -23,14 +25,14 @@ export function AudioControls({ options, onOptionChange }: AudioControlsProps) {
       <div className="flex items-center justify-between gap-4 rounded-xl bg-[var(--color-surface-inset)] px-4 py-3.5">
         <div className="space-y-0.5">
           <p className="text-[15px] font-semibold text-[var(--color-text-primary)]">
-            Disable audio
+            {tr('scrcpy.disableAudio')}
           </p>
           <p className="text-[14px] text-[var(--color-text-secondary)] leading-relaxed">
-            Mute audio capture during mirroring
+            {tr('scrcpy.disableAudioDesc')}
           </p>
         </div>
         <Switch
-          label="Disable audio"
+          label={tr('scrcpy.disableAudio')}
           isLabelHidden
           value={options.no_audio}
           onChange={(checked) => onOptionChange('no_audio', checked)}
@@ -41,27 +43,27 @@ export function AudioControls({ options, onOptionChange }: AudioControlsProps) {
         <div className="space-y-3 rounded-xl bg-[var(--color-surface-inset)] p-4">
           <p className="flex items-center gap-2 text-[15px] font-semibold text-[var(--color-text-primary)]">
             <IconVolume size={18} stroke={1.75} className="text-[var(--color-text-secondary)]" />
-            Audio codec
+            {tr('scrcpy.audioCodec')}
           </p>
           <Selector
-            label="Audio codec"
+            label={tr('scrcpy.audioCodec')}
             isLabelHidden
             value={options.audio_codec || 'opus'}
             onChange={(v) => onOptionChange('audio_codec', String(v))}
             options={AUDIO_CODECS.map(({ value, label }) => ({ value, label }))}
             isDisabled={options.no_audio}
           />
-          <p className="text-[14px] leading-relaxed text-[var(--color-text-secondary)]">{codec?.description}</p>
+          <p className="text-[14px] leading-relaxed text-[var(--color-text-secondary)]">{codec && tr(codec.descriptionKey)}</p>
         </div>
 
         <div className="space-y-3 rounded-xl bg-[var(--color-surface-inset)] p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-2 text-[15px] font-semibold text-[var(--color-text-primary)]">
               <IconGauge size={18} stroke={1.75} className="text-[var(--color-text-secondary)]" />
-              Audio bitrate
+              {tr('scrcpy.audioBitrate')}
             </p>
             <span className="font-mono text-[14px] text-[var(--color-text-secondary)] tabular-nums">
-              {options.audio_bit_rate === 0 ? 'Default' : `${(options.audio_bit_rate / 1000).toFixed(0)} kbps`}
+              {options.audio_bit_rate === 0 ? tr('scrcpy.defaultValue') : `${(options.audio_bit_rate / 1000).toFixed(0)} kbps`}
             </span>
           </div>
           <input

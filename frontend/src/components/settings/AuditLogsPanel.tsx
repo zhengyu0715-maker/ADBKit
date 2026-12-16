@@ -12,6 +12,7 @@ import { AUDIT_LOG_LIMIT_OPTIONS } from '@/services/settingsService'
 import { selectSaveFile, selectFile } from '@/services/binaryService'
 import { toast } from '@/lib/toast'
 import { SettingsSection } from './SettingsSection'
+import { useT, type TranslationKey } from '@/lib/i18n'
 import {
   IconAlertTriangle as AlertTriangle,
   IconCircleCheck as CheckCircle2,
@@ -44,6 +45,14 @@ const LEVEL_CLASS: Record<AuditLogLevel, string> = {
 }
 
 const ALL_LEVELS: AuditLogLevel[] = ['info', 'warning', 'error', 'debug', 'success']
+
+const LEVEL_LABEL: Record<AuditLogLevel, TranslationKey> = {
+  info: 'settings.levelInfo',
+  warning: 'settings.levelWarning',
+  error: 'settings.levelError',
+  debug: 'settings.levelDebug',
+  success: 'settings.levelSuccess',
+}
 const ALL_OPERATIONS_VALUE = '__all__'
 
 function formatTimestamp(timestamp: string): string {
@@ -62,6 +71,7 @@ interface AuditRowProps {
 }
 
 function AuditRow({ entry, isOpen, onToggle }: AuditRowProps) {
+  const tr = useT()
   return (
     <div className="border-b border-border/40 last:border-b-0">
       <button
@@ -75,7 +85,7 @@ function AuditRow({ entry, isOpen, onToggle }: AuditRowProps) {
       >
         <div className={cn('col-span-2 flex items-center gap-2 text-[14px] font-semibold', LEVEL_CLASS[entry.level])}>
           {LEVEL_ICON[entry.level]}
-          {entry.level}
+          {tr(LEVEL_LABEL[entry.level])}
         </div>
         <div className="col-span-3 truncate font-mono text-[13px] text-[var(--color-text-secondary)]">
           {entry.operation}
@@ -106,19 +116,19 @@ function AuditRow({ entry, isOpen, onToggle }: AuditRowProps) {
           <span className="break-all font-mono text-[13px] text-[var(--color-text-primary)] select-all">
             {entry.id}
           </span>
-          <span className="font-medium text-[var(--color-text-secondary)]">Level</span>
-          <span className={cn('font-semibold', LEVEL_CLASS[entry.level])}>{entry.level}</span>
-          <span className="font-medium text-[var(--color-text-secondary)]">Operation</span>
+          <span className="font-medium text-[var(--color-text-secondary)]">{tr('settings.level')}</span>
+          <span className={cn('font-semibold', LEVEL_CLASS[entry.level])}>{tr(LEVEL_LABEL[entry.level])}</span>
+          <span className="font-medium text-[var(--color-text-secondary)]">{tr('settings.operation')}</span>
           <span className="font-mono text-[13px] text-[var(--color-text-primary)]">{entry.operation}</span>
-          <span className="font-medium text-[var(--color-text-secondary)]">Time</span>
+          <span className="font-medium text-[var(--color-text-secondary)]">{tr('settings.time')}</span>
           <span className="font-mono text-[13px] text-[var(--color-text-primary)]">
             {formatTimestamp(entry.timestamp)}
           </span>
-          <span className="font-medium text-[var(--color-text-secondary)]">Message</span>
+          <span className="font-medium text-[var(--color-text-secondary)]">{tr('settings.message')}</span>
           <span className="break-words text-[var(--color-text-primary)]">{entry.message}</span>
           {entry.details && (
             <>
-              <span className="font-medium text-[var(--color-text-secondary)]">Details</span>
+              <span className="font-medium text-[var(--color-text-secondary)]">{tr('settings.details')}</span>
               <pre className="break-all whitespace-pre-wrap rounded-xl border border-border/40 bg-[var(--color-background-card)] p-3 font-mono text-[13px] text-[var(--color-text-primary)]">
                 {entry.details}
               </pre>
@@ -126,7 +136,7 @@ function AuditRow({ entry, isOpen, onToggle }: AuditRowProps) {
           )}
           {entry.duration && (
             <>
-              <span className="font-medium text-[var(--color-text-secondary)]">Duration</span>
+              <span className="font-medium text-[var(--color-text-secondary)]">{tr('settings.duration')}</span>
               <span className="font-mono text-[13px] text-[var(--color-text-primary)]">{entry.duration}</span>
             </>
           )}
@@ -137,6 +147,7 @@ function AuditRow({ entry, isOpen, onToggle }: AuditRowProps) {
 }
 
 export function AuditLogsPanel() {
+  const tr = useT()
   const {
     filteredLogs,
     loadingAuditLogs,
@@ -210,11 +221,11 @@ export function AuditLogsPanel() {
       if (!path) return
       const ok = await exportLogs(path)
       if (ok) {
-        toast.success('Audit logs exported', { description: path })
+        toast.success(tr('settings.auditExported'), { description: path })
       }
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : 'Export failed',
+        error instanceof Error ? error.message : tr('settings.exportFailed'),
       )
     }
   }
@@ -226,12 +237,12 @@ export function AuditLogsPanel() {
       setShowImportDialog(false)
       const count = await importLogs(path)
       if (count !== null) {
-        toast.success(`Imported ${count} entries`, { description: path })
+        toast.success(tr('settings.importedEntries', { count }), { description: path })
         void loadAuditLogs()
       }
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : 'Import failed',
+        error instanceof Error ? error.message : tr('devices.toastImportFailed'),
       )
     }
   }
@@ -239,20 +250,20 @@ export function AuditLogsPanel() {
   return (
     <SettingsSection
       icon={<ScrollText size={20} stroke={1.75} />}
-      title="Audit logs"
+      title={tr('settings.auditLogs')}
       action={
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => void handleExport()} disabled={auditLogs.length === 0} className={outlineButton}>
             <Download size={16} stroke={1.75} />
-            Export
+            {tr('settings.export')}
           </button>
           <button type="button" onClick={() => setShowImportDialog(true)} className={outlineButton}>
             <Upload size={16} stroke={1.75} />
-            Import
+            {tr('settings.import')}
           </button>
           <button type="button" onClick={() => void loadAuditLogs()} disabled={loadingAuditLogs} className={outlineButton}>
             <RefreshCw size={16} stroke={1.75} className={cn(loadingAuditLogs && 'animate-spin motion-reduce:animate-none')} />
-            Refresh
+            {tr('common.refresh')}
           </button>
           <button
             type="button"
@@ -261,7 +272,7 @@ export function AuditLogsPanel() {
             className="flex h-10 items-center gap-2 rounded-full border border-[var(--color-error)]/30 px-4 text-[14px] font-semibold text-[var(--color-text-error)] transition-[background-color,opacity] duration-150 hover:bg-[var(--color-error)]/10 focus-visible:outline-2 focus-visible:outline-[var(--color-error)] disabled:opacity-40 motion-reduce:transition-none"
           >
             <Trash2 size={16} stroke={1.75} />
-            Clear
+            {tr('settings.clear')}
           </button>
         </div>
       }
@@ -275,26 +286,26 @@ export function AuditLogsPanel() {
           same fix as the Files toolbar). */}
       <div className="m3-inset flex flex-wrap items-end gap-3 p-3">
         <input
-          placeholder="Search logs"
-          aria-label="Search logs"
+          placeholder={tr('settings.searchLogs')}
+          aria-label={tr('settings.searchLogs')}
           value={auditLogFilters.text}
           onChange={(event) => setAuditLogFilters({ text: event.target.value })}
           className="h-12 min-w-[220px] flex-1 rounded-full bg-[var(--color-background-card)] px-4 font-mono text-[14px] text-[var(--color-text-primary)] outline-none transition-colors placeholder:text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
         />
         <GlassSelect
-          label="Outcome"
+          label={tr('settings.outcome')}
           value={auditLogFilters.outcome}
           onValueChange={(value) =>
             setAuditLogFilters({ outcome: (value ?? 'all') as 'all' | 'succeeded' | 'failed' })
           }
           options={[
-            { value: 'all', label: 'All outcomes' },
-            { value: 'succeeded', label: 'Succeeded' },
-            { value: 'failed', label: 'Failed' },
+            { value: 'all', label: tr('settings.allOutcomes') },
+            { value: 'succeeded', label: tr('settings.succeeded') },
+            { value: 'failed', label: tr('settings.failed') },
           ]}
         />
         <GlassSelect
-          label="Operation"
+          label={tr('settings.operation')}
           value={auditLogFilters.operation || ALL_OPERATIONS_VALUE}
           onValueChange={(value) =>
             setAuditLogFilters({
@@ -302,17 +313,17 @@ export function AuditLogsPanel() {
             })
           }
           options={[
-            { value: ALL_OPERATIONS_VALUE, label: 'All operations' },
+            { value: ALL_OPERATIONS_VALUE, label: tr('settings.allOperations') },
             ...availableOperations.map((op) => ({ value: op, label: op })),
           ]}
         />
         <GlassSelect
-          label="Entry limit"
+          label={tr('settings.entryLimit')}
           value={String(auditLogLimit)}
           onValueChange={(value) => changeLimit(Number(value))}
           options={AUDIT_LOG_LIMIT_OPTIONS.map((value) => ({
             value: String(value),
-            label: `${value} entries`,
+            label: tr('settings.entriesCount', { count: value }),
           }))}
         />
         <div className="flex items-center gap-1 rounded-full border border-border/50 bg-[var(--color-background-card)]/60 p-1">
@@ -334,30 +345,30 @@ export function AuditLogsPanel() {
                 <span className={cn('transition-opacity', isActive ? 'opacity-100' : 'opacity-40')}>
                   {LEVEL_ICON[level]}
                 </span>
-                {level}
+                {tr(LEVEL_LABEL[level])}
               </button>
             )
           })}
         </div>
         <GlassTabs
-          aria-label="Sort order"
+          aria-label={tr('settings.sortOrderAria')}
           size="lg"
           value={auditLogFilters.sort}
           onValueChange={(v) => setAuditLogFilters({ sort: v as 'newest' | 'oldest' })}
           options={[
-            { value: 'newest', label: 'Newest' },
-            { value: 'oldest', label: 'Oldest' },
+            { value: 'newest', label: tr('settings.newest') },
+            { value: 'oldest', label: tr('settings.oldest') },
           ]}
         />
       </div>
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-border/40">
         <div className="grid grid-cols-12 gap-2 border-b border-border/40 bg-[var(--color-surface-inset)] px-4 py-3 text-[14px] font-semibold text-[var(--color-text-secondary)]">
-          <div className="col-span-2">Level</div>
-          <div className="col-span-3">Operation</div>
-          <div className="col-span-4">Message</div>
-          <div className="col-span-2">Time</div>
-          <div className="col-span-1 text-right">Result</div>
+          <div className="col-span-2">{tr('settings.level')}</div>
+          <div className="col-span-3">{tr('settings.operation')}</div>
+          <div className="col-span-4">{tr('settings.message')}</div>
+          <div className="col-span-2">{tr('settings.time')}</div>
+          <div className="col-span-1 text-right">{tr('settings.result')}</div>
         </div>
 
         <div
@@ -376,7 +387,7 @@ export function AuditLogsPanel() {
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
               <Filter size={24} stroke={1.75} className="mb-3 text-[var(--color-text-secondary)]/50" />
               <span className="text-[16px] font-semibold text-[var(--color-text-primary)]">
-                No matching logs
+                {tr('settings.noMatchingLogs')}
               </span>
               <span className="mt-1 max-w-md text-[14px] leading-relaxed text-[var(--color-text-secondary)]">
                 {auditLogFilters.levels.length < ALL_LEVELS.length ||
@@ -384,8 +395,8 @@ export function AuditLogsPanel() {
                 auditLogFilters.text ||
                 auditLogFilters.outcome !== 'all' ||
                 auditLogFilters.sort !== 'newest'
-                  ? 'Adjust the filters above to expand your search'
-                  : 'System activity logs will accumulate as operations execute'}
+                  ? tr('settings.adjustFilters')
+                  : tr('settings.logsAccumulate')}
               </span>
             </div>
           ) : (
@@ -431,19 +442,19 @@ export function AuditLogsPanel() {
 
       <div className="flex flex-col gap-2 pt-3 text-[14px] text-[var(--color-text-secondary)] sm:flex-row sm:items-center sm:justify-between">
         <span>
-          Showing {filteredLogs.length} of {auditLogs.length} entries (limit {auditLogLimit})
+          {tr('settings.showingEntries', { shown: filteredLogs.length, total: auditLogs.length, limit: auditLogLimit })}
         </span>
-        <span>Backend buffer keeps 1000 entries. Export to back up history</span>
+        <span>{tr('settings.backendBuffer')}</span>
       </div>
 
       <GlassDialog alert open={showClearDialog} onOpenChange={handleAlertOpenChange(setShowClearDialog)}>
         <GlassDialogContent>
-          <GlassDialogTitle>Clear all audit logs?</GlassDialogTitle>
-          <GlassDialogDescription>{`This will remove all audit log entries from local storage (${auditLogs.length} total). This action cannot be undone.`}</GlassDialogDescription>
+          <GlassDialogTitle>{tr('settings.clearAllLogsTitle')}</GlassDialogTitle>
+          <GlassDialogDescription>{tr('settings.clearAllLogsDesc', { count: auditLogs.length })}</GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose>Cancel</GlassDialogClose>
+            <GlassDialogClose>{tr('common.cancel')}</GlassDialogClose>
             <GlassDialogClose variant="destructive" value="confirm" onClick={handleClear}>
-              Clear logs
+              {tr('settings.clearLogs')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
@@ -451,14 +462,14 @@ export function AuditLogsPanel() {
 
       <GlassDialog alert open={showImportDialog} onOpenChange={handleAlertOpenChange(setShowImportDialog)}>
         <GlassDialogContent className={DIALOG_WIDE_CLASS}>
-          <GlassDialogTitle>Import audit logs?</GlassDialogTitle>
+          <GlassDialogTitle>{tr('settings.importLogsTitle')}</GlassDialogTitle>
           <GlassDialogDescription>
-            This will replace the current audit log with the contents of the selected JSON file. The backend keeps at most 1000 entries, anything beyond that will be dropped.
+            {tr('settings.importLogsDesc')}
           </GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose>Cancel</GlassDialogClose>
+            <GlassDialogClose>{tr('common.cancel')}</GlassDialogClose>
             <GlassDialogClose variant="solid" className={DIALOG_CONFIRM_CLASS} value="confirm" onClick={() => void handleImport()}>
-              Select file and import
+              {tr('settings.selectFileAndImport')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>

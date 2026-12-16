@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { IconTerminal } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
+import { useT } from '@/lib/i18n'
 
 interface TerminalViewProps {
   className?: string
@@ -13,6 +14,7 @@ const TERMINAL_VIRTUALIZATION_THRESHOLD = 1000
 const TERMINAL_ROW_HEIGHT = 24
 
 export function TerminalView({ className, output, onResize }: TerminalViewProps) {
+  const tr = useT()
   const containerRef = useRef<HTMLDivElement>(null)
   const lines = useMemo(() => output.split(/\r?\n/), [output])
   const shouldVirtualize = lines.length > TERMINAL_VIRTUALIZATION_THRESHOLD
@@ -102,9 +104,9 @@ export function TerminalView({ className, output, onResize }: TerminalViewProps)
           <div className="flex size-14 items-center justify-center rounded-2xl bg-[var(--color-background-card)] text-[var(--color-text-secondary)]">
             <IconTerminal size={24} stroke={1.75} />
           </div>
-          <p className="text-[16px] font-semibold text-[var(--color-text-primary)]">No output yet</p>
+          <p className="text-[16px] font-semibold text-[var(--color-text-primary)]">{tr('terminal.noOutput')}</p>
           <p className="max-w-xs text-center text-[14px] leading-relaxed text-[var(--color-text-secondary)]">
-            Connect a session and send a command to see output here
+            {tr('terminal.noOutputHint')}
           </p>
         </div>
       ) : shouldVirtualize ? (

@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@astryxdesign/core/Button'
 import { useDevices } from '@/hooks/useDevices'
 import type { DeviceInfo } from '@/lib/types'
+import { useT } from '@/lib/i18n'
 
 interface InfoCell {
   label: string
@@ -37,48 +38,49 @@ function isWireless(serial: string): boolean {
   return /^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(serial)
 }
 
-function buildCells(deviceInfo: DeviceInfo): InfoCell[] {
+function buildCells(deviceInfo: DeviceInfo, tr: ReturnType<typeof useT>): InfoCell[] {
   const cells: InfoCell[] = []
 
-  if (deviceInfo.model) cells.push({ label: 'Model', value: deviceInfo.model, icon: Smartphone })
-  if (deviceInfo.brand) cells.push({ label: 'Brand', value: deviceInfo.brand, icon: Tag })
-  if (deviceInfo.manufacturer) cells.push({ label: 'Maker', value: deviceInfo.manufacturer, icon: Factory })
-  if (deviceInfo.codename) cells.push({ label: 'Codename', value: deviceInfo.codename, icon: Info, mono: true })
-  if (deviceInfo.androidVersion) cells.push({ label: 'Android', value: deviceInfo.androidVersion, icon: Smartphone })
-  if (deviceInfo.sdkVersion) cells.push({ label: 'SDK', value: `API ${deviceInfo.sdkVersion}`, icon: Layers })
-  if (deviceInfo.buildId) cells.push({ label: 'Build ID', value: deviceInfo.buildId, icon: Hash, mono: true })
-  if (deviceInfo.securityPatch) cells.push({ label: 'Patch', value: deviceInfo.securityPatch, icon: Shield })
-  if (deviceInfo.abis) cells.push({ label: 'ABI', value: deviceInfo.abis, icon: Cpu, mono: true })
-  if (deviceInfo.serial) cells.push({ label: 'Serial', value: deviceInfo.serial, icon: Hash, mono: true })
-  if (deviceInfo.batteryLevel) cells.push({ label: 'Battery', value: deviceInfo.batteryLevel, icon: Battery })
-  if (deviceInfo.storageInfo) cells.push({ label: 'Storage', value: deviceInfo.storageInfo, icon: HardDrive, mono: true })
-  if (deviceInfo.ramTotal) cells.push({ label: 'RAM', value: deviceInfo.ramTotal, icon: MemoryStick })
-  if (deviceInfo.ipAddress) cells.push({ label: 'IP Address', value: deviceInfo.ipAddress, icon: Wifi, mono: true })
-  if (deviceInfo.rootStatus) cells.push({ label: 'Root', value: deviceInfo.rootStatus, icon: KeyRound })
-  cells.push({ label: 'Mode', value: isWireless(deviceInfo.serial) ? 'Wi-Fi' : 'USB', icon: Cable })
-  if (deviceInfo.transportId) cells.push({ label: 'Transport', value: deviceInfo.transportId, icon: Hash, mono: true })
-  if (deviceInfo.product) cells.push({ label: 'Product', value: deviceInfo.product, icon: Info, mono: true })
-  if (deviceInfo.device) cells.push({ label: 'Device', value: deviceInfo.device, icon: Info, mono: true })
-  if (deviceInfo.connectionLabel) cells.push({ label: 'Connection', value: deviceInfo.connectionLabel, icon: Wifi, mono: true })
+  if (deviceInfo.model) cells.push({ label: tr('devices.model'), value: deviceInfo.model, icon: Smartphone })
+  if (deviceInfo.brand) cells.push({ label: tr('devices.brand'), value: deviceInfo.brand, icon: Tag })
+  if (deviceInfo.manufacturer) cells.push({ label: tr('devices.maker'), value: deviceInfo.manufacturer, icon: Factory })
+  if (deviceInfo.codename) cells.push({ label: tr('devices.codename'), value: deviceInfo.codename, icon: Info, mono: true })
+  if (deviceInfo.androidVersion) cells.push({ label: tr('devices.android'), value: deviceInfo.androidVersion, icon: Smartphone })
+  if (deviceInfo.sdkVersion) cells.push({ label: tr('devices.sdk'), value: `API ${deviceInfo.sdkVersion}`, icon: Layers })
+  if (deviceInfo.buildId) cells.push({ label: tr('devices.buildId'), value: deviceInfo.buildId, icon: Hash, mono: true })
+  if (deviceInfo.securityPatch) cells.push({ label: tr('devices.patch'), value: deviceInfo.securityPatch, icon: Shield })
+  if (deviceInfo.abis) cells.push({ label: tr('devices.abi'), value: deviceInfo.abis, icon: Cpu, mono: true })
+  if (deviceInfo.serial) cells.push({ label: tr('devices.serial'), value: deviceInfo.serial, icon: Hash, mono: true })
+  if (deviceInfo.batteryLevel) cells.push({ label: tr('dashboard.battery'), value: deviceInfo.batteryLevel, icon: Battery })
+  if (deviceInfo.storageInfo) cells.push({ label: tr('devices.storage'), value: deviceInfo.storageInfo, icon: HardDrive, mono: true })
+  if (deviceInfo.ramTotal) cells.push({ label: tr('devices.ram'), value: deviceInfo.ramTotal, icon: MemoryStick })
+  if (deviceInfo.ipAddress) cells.push({ label: tr('dashboard.ipAddress'), value: deviceInfo.ipAddress, icon: Wifi, mono: true })
+  if (deviceInfo.rootStatus) cells.push({ label: tr('devices.root'), value: deviceInfo.rootStatus, icon: KeyRound })
+  cells.push({ label: tr('nav.mode'), value: isWireless(deviceInfo.serial) ? 'Wi-Fi' : 'USB', icon: Cable })
+  if (deviceInfo.transportId) cells.push({ label: tr('devices.transport'), value: deviceInfo.transportId, icon: Hash, mono: true })
+  if (deviceInfo.product) cells.push({ label: tr('devices.product'), value: deviceInfo.product, icon: Info, mono: true })
+  if (deviceInfo.device) cells.push({ label: tr('nav.device'), value: deviceInfo.device, icon: Info, mono: true })
+  if (deviceInfo.connectionLabel) cells.push({ label: tr('devices.connection'), value: deviceInfo.connectionLabel, icon: Wifi, mono: true })
 
   return cells
 }
 
 export function DeviceDetailPanel() {
+  const tr = useT()
   const reduced = useReducedMotion()
   const { activeSerial, deviceInfo, loading, refreshDevices } = useDevices()
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
-  const cells = deviceInfo ? buildCells(deviceInfo) : []
+  const cells = deviceInfo ? buildCells(deviceInfo, tr) : []
 
   async function handleCopy(label: string, value: string) {
     try {
       await navigator.clipboard.writeText(value)
       setCopiedKey(label)
-      toast.success(`Copied ${label}`)
+      toast.success(tr('devices.copiedLabel', { label }))
       window.setTimeout(() => setCopiedKey(null), 1200)
     } catch {
-      toast.error('Copy failed')
+      toast.error(tr('devices.copyFailed'))
     }
   }
 
@@ -87,7 +89,7 @@ export function DeviceDetailPanel() {
       <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="flex items-center gap-2.5 text-[18px] font-semibold text-[var(--color-text-primary)]">
           <span className="text-[var(--color-text-secondary)]"><Info className="h-3.5 w-3.5" /></span>
-          Device specifications
+          {tr('devices.specifications')}
         </h3>
         {activeSerial && (
           <Button
@@ -97,13 +99,13 @@ export function DeviceDetailPanel() {
             className="h-7 w-7 text-muted-foreground hover:text-foreground"
             onClick={refreshDevices}
             isDisabled={loading}
-            label="Refresh device details"
+            label={tr('devices.refreshDetailsAria')}
             icon={<RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />}
           />
         )}
       </div>
       {!deviceInfo ? (
-        <p className="text-[14px] text-muted-foreground py-4 text-center">No active device details.</p>
+        <p className="text-[14px] text-muted-foreground py-4 text-center">{tr('devices.noActiveDetails')}</p>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
           {cells.map((cell) => {

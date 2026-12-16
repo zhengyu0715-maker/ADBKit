@@ -1,6 +1,7 @@
 import type { ScrcpyCodecSupport } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { MarqueeText } from './MarqueeText'
+import { t, useT } from '@/lib/i18n'
 
 export function encoderTooltip(codec: {
   hardware: boolean
@@ -10,18 +11,19 @@ export function encoderTooltip(codec: {
   encoderName: string
 }): string {
   if (codec.aliasOf) {
-    return `OMX alias, routes to ${codec.aliasOf}`
+    return t('scrcpy.encoderAliasTooltip', { name: codec.aliasOf })
   }
   if (codec.hardware && codec.vendor) {
-    return `Vendor-specific hardware encoder, best performance`
+    return t('scrcpy.encoderVendorHwTooltip')
   }
   if (codec.hardware) {
-    return `Hardware-accelerated, low CPU usage`
+    return t('scrcpy.encoderHwTooltip')
   }
-  return `Software encoder, CPU-intensive, works everywhere`
+  return t('scrcpy.encoderSwTooltip')
 }
 
 export function EncoderRow({ codec }: { codec: ScrcpyCodecSupport }) {
+  const tr = useT()
   const isAlias = codec.aliasOf && codec.aliasOf.length > 0
   return (
     <div
@@ -36,7 +38,7 @@ export function EncoderRow({ codec }: { codec: ScrcpyCodecSupport }) {
           {codec.codec}
         </span>
         {codec.recommended && !isAlias && (
-          <span className="ml-auto shrink-0 text-[14px] font-semibold text-[var(--color-accent)]">Recommended</span>
+          <span className="ml-auto shrink-0 text-[14px] font-semibold text-[var(--color-accent)]">{tr('scrcpy.recommended')}</span>
         )}
         {!isAlias && (
           <span
@@ -61,18 +63,19 @@ export function EncoderRow({ codec }: { codec: ScrcpyCodecSupport }) {
 }
 
 export function EncoderLegend() {
+  const tr = useT()
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] leading-relaxed text-[var(--color-text-secondary)]">
       <span>
-        <span className="font-semibold text-[var(--color-text-success)]">HW</span> hardware
+        <span className="font-semibold text-[var(--color-text-success)]">HW</span> {tr('scrcpy.legendHardware')}
       </span>
       <span>
-        <span className="font-semibold">SW</span> software
+        <span className="font-semibold">SW</span> {tr('scrcpy.legendSoftware')}
       </span>
       <span>
-        <span className="font-semibold text-[var(--color-accent)]">Recommended</span> best pick
+        <span className="font-semibold text-[var(--color-accent)]">{tr('scrcpy.recommended')}</span> {tr('scrcpy.legendBestPick')}
       </span>
-      <span>Strikethrough = OMX alias (auto-routed)</span>
+      <span>{tr('scrcpy.legendAlias')}</span>
     </p>
   )
 }
