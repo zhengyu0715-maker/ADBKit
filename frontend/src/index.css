@@ -460,17 +460,63 @@ input[type='range'].range-tonal:focus-visible {
 
 
 /* Windows transparency effects off (v3.6.0, detected via registry and
-   marked on <html data-transparency="off">): glass controls get a solid,
-   deeper fill so labels stay readable without a backdrop. Same treatment
-   as prefers-reduced-transparency above. */
+   marked on <html data-transparency="off">). v3.6.1 contrast pass: the
+   v3.6.0 fallback only solidified glass controls — with the same card
+   colour they sit on, so boundaries vanished and the whole tonal ladder
+   (page -> card 1.19:1, card -> muted 1.11:1 in dark) read as one flat
+   block without Mica/glass highlights separating layers. Everything
+   below applies ONLY in off mode; transparency on is untouched.
+   Targets: body text >= 7:1, secondary >= 7:1, disabled >= 4.5:1,
+   controls separated from their card by a full tonal step + border. */
+html[data-transparency='off'] [data-astryx-theme='violet-ink'] {
+  /* Widen the ladder: page sinks, muted rises, borders strengthen. */
+  --color-background-body: light-dark(#efe9de, #0d0b09);
+  --color-background-muted: light-dark(#e3dccf, #383126);
+  --color-border: light-dark(rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.22));
+  --color-border-emphasized: light-dark(rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.32));
+  /* Secondary/disabled text: no more grey-on-flat. */
+  --color-text-secondary: light-dark(#4a443b, #c9c2b8);
+  --color-text-disabled: light-dark(#6e6878, #948e9f);
+  --color-icon-secondary: light-dark(#4a443b, #c9c2b8);
+  --color-icon-disabled: light-dark(#6e6878, #948e9f);
+  /* Selected rows / accent washes read over a solid page now. */
+  --color-accent-muted: light-dark(rgba(102, 83, 202, 0.24), rgba(165, 157, 255, 0.32));
+}
+/* Solid root: side rail and margins no longer sit on the uncontrolled
+   system backdrop; the ambient tint goes away with it. */
+html[data-transparency='off'] body {
+  /* Literal values: the token lives on the theme scope element inside
+     body, so var() would not resolve here. Keep in sync with above. */
+  background-color: light-dark(#efe9de, #0d0b09);
+}
+html[data-transparency='off'] [data-testid='ambient-background'] {
+  display: none;
+}
+/* Glass controls: muted step (one rung off the card), strong border,
+   text pinned to primary instead of the kit's backdrop-sampled tone. */
 html[data-transparency='off'] [data-glass-host] {
-  background-color: var(--color-background-card) !important;
-  border: 1px solid var(--color-border-emphasized, var(--color-border));
+  background-color: var(--color-background-muted) !important;
+  border: 1px solid var(--color-border-emphasized);
+  color: var(--color-text-primary) !important;
   backdrop-filter: none !important;
+}
+/* Primary (accent) glass buttons keep their violet fill + on-accent text. */
+html[data-transparency='off'] [data-glass-host][class*='color-accent'] {
+  background-color: var(--color-accent) !important;
+  color: var(--color-on-accent) !important;
 }
 html[data-transparency='off'] [data-glass-host] canvas {
   display: none !important;
 }
 html[data-transparency='off'] [data-glass-popup] {
-  background-color: var(--color-background-card) !important;
+  background-color: var(--color-background-popover) !important;
+  border: 1px solid var(--color-border-emphasized);
+  color: var(--color-text-primary) !important;
+  backdrop-filter: none !important;
+}
+/* Remaining translucent surfaces (selection bar, sticky headers, palette
+   scrim) keep their alpha over the now-solid page, but blur is pointless
+   and muddies edges without a backdrop. */
+html[data-transparency='off'] * {
+  backdrop-filter: none !important;
 }

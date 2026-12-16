@@ -12,6 +12,7 @@ import (
 	_ "image/gif"
 	"image/jpeg"
 	"image/png"
+	"os"
 	"path"
 	"strings"
 	"sync"
@@ -19,7 +20,10 @@ import (
 )
 
 // Image preview (v3.6.0): the Files page shows thumbnails and a preview
-// dialog. The backend reads the file over `adb exec-out cat`, decodes it,
+// dialog. The backend pulls the file to a temp file (v3.6.1: the original
+// `adb exec-out cat` path failed on the user's machine for every image,
+// thumbnails and preview alike, while pull — the sync protocol, no shell
+// quoting — is the same path Export to PC already proves), decodes it,
 // applies EXIF orientation, pre-scales to the requested bound and returns
 // a base64 data URL (same pattern as app icons). Thumbnails are therefore
 // small payloads, never the multi-MB original re-sent per row; results are
@@ -103,18 +107,10 @@ func (s *Service) ReadImagePreview(ctx context.Context, remotePath string, maxDi
 	if err != nil {
 		return "", err
 	}
-	result, err := core.RunCommand(ctx, core.ExecRequest{
-		Command: s.getBinPath().Adb,
-		Args:    []string{"-s", serial, "exec-out", "cat", quoteShellArg(normalizedPath)},
-		Timeout: 60 * time.Second,
-	})
+	data, err := s.pullImageBytes(ctx, serial, normalizedPath)
 	if err != nil {
-		return "", core.NewOperationError("image_preview", "Failed to read image", err.Error(), true)
+		return "", err
 	}
-	if result.ExitCode != 0 {
-		return "", core.NewOperationError("image_preview", "Failed to read image", strings.TrimSpace(result.Stderr), true)
-	}
-	data := []byte(result.Stdout)
 	if len(data) == 0 {
 		return "", core.NewOperationError("image_preview", "Image file is empty", normalizedPath, false)
 	}
@@ -129,17 +125,62 @@ func (s *Service) ReadImagePreview(ctx context.Context, remotePath string, maxDi
 	return dataURL, nil
 }
 
+// pullImageBytes fetches the remote image via `adb pull` into a temp
+// file and returns its bytes. Deliberately not Service.PullFile: that
+// registers the shared transfer-cancel func and emits progress, which
+// concurrent thumbnail loads would clobber. Same sync protocol, none of
+// the transfer bookkeeping.
+func (s *Service) pullImageBytes(ctx context.Context, serial, normalizedPath string) ([]byte, error) {
+	tmp, err := os.CreateTemp("", "adbkit-preview-*"+path.Ext(normalizedPath))
+	if err != nil {
+		return nil, core.NewOperationError("image_preview", "Failed to read image", err.Error(), true)
+	}
+	tmpPath := tmp.Name()
+	tmp.Close()
+	defer os.Remove(tmpPath)
+
+	result, err := core.RunCommand(ctx, core.ExecRequest{
+		Command: s.getBinPath().Adb,
+		Args:    []string{"-s", serial, "pull", normalizedPath, tmpPath},
+		Timeout: 60 * time.Second,
+	})
+	// RunCommand returns both result and err on non-zero exit; the stderr
+	// detail lives in result, so check it before the bare err.
+	if result != nil && result.ExitCode != 0 {
+		detail := strings.TrimSpace(result.Stderr)
+		if detail == "" {
+			detail = strings.TrimSpace(result.Stdout)
+		}
+		if detail == "" {
+			detail = fmt.Sprintf("adb pull exited with code %d", result.ExitCode)
+		}
+		return nil, core.NewOperationError("image_preview", "Failed to read image", detail, true)
+	}
+	if err != nil {
+		return nil, core.NewOperationError("image_preview", "Failed to read image", err.Error(), true)
+	}
+	if info, err := os.Stat(tmpPath); err == nil && info.Size() > previewMaxBytes {
+		return nil, core.NewOperationError("image_preview", "Image is too large to preview", fmt.Sprintf("%d bytes", info.Size()), false)
+	}
+	data, err := os.ReadFile(tmpPath)
+	if err != nil {
+		return nil, core.NewOperationError("image_preview", "Failed to read image", err.Error(), true)
+	}
+	return data, nil
+}
+
 func renderPreviewDataURL(data []byte, kind string, maxDim int) (string, error) {
 	if kind == "svg" {
 		return "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(data), nil
 	}
 	img, format, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
-		// webp/bmp/ico: Go stdlib cannot decode, but Chromium can display
-		// them. Serve the original bytes; the UI bounds them with CSS
-		// contain so they still cannot overflow.
+		// webp/bmp/ico and exotic JPEG/PNG/GIF variants Go stdlib rejects:
+		// Chromium can display them. Serve the original bytes (bounded, so
+		// a thumbnail row never ships a huge original); the UI bounds them
+		// with CSS contain so they still cannot overflow.
 		ext := sniffImageMIME(data)
-		if ext != "" {
+		if ext != "" && len(data) <= 8<<20 {
 			return "data:" + ext + ";base64," + base64.StdEncoding.EncodeToString(data), nil
 		}
 		return "", err
@@ -174,6 +215,12 @@ func sniffImageMIME(data []byte) string {
 		return "image/bmp"
 	case len(data) > 4 && data[0] == 0 && data[1] == 0 && data[2] == 1 && data[3] == 0:
 		return "image/x-icon"
+	case len(data) > 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF:
+		return "image/jpeg"
+	case len(data) > 8 && string(data[1:4]) == "PNG":
+		return "image/png"
+	case len(data) > 6 && (string(data[:6]) == "GIF87a" || string(data[:6]) == "GIF89a"):
+		return "image/gif"
 	}
 	return ""
 }

@@ -21,7 +21,7 @@ interface ImagePreviewDialogProps {
 export function ImagePreviewDialog({ images, index, onIndexChange, onClose }: ImagePreviewDialogProps) {
   const file = images[index]
   const [url, setUrl] = useState<string | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<string | null>(null)
 
   const step = useCallback(
     (delta: number) => {
@@ -45,7 +45,7 @@ export function ImagePreviewDialog({ images, index, onIndexChange, onClose }: Im
     if (!file) return
     let alive = true
     setUrl(null)
-    setFailed(false)
+    setFailed(null)
     // Progressive: thumbnail first (usually cached), then the bounded
     // full preview replaces it.
     loadThumbnail(file.path)
@@ -57,8 +57,10 @@ export function ImagePreviewDialog({ images, index, onIndexChange, onClose }: Im
       .then((u) => {
         if (alive) setUrl(u)
       })
-      .catch(() => {
-        if (alive) setFailed(true)
+      .catch((e: unknown) => {
+        // Surface the backend error detail (v3.6.1): a bare "could not
+        // load" made the v3.6.0 read-path failure undiagnosable.
+        if (alive) setFailed(e instanceof Error ? e.message : String(e))
       })
     return () => {
       alive = false
@@ -98,9 +100,10 @@ export function ImagePreviewDialog({ images, index, onIndexChange, onClose }: Im
 
         <div className="relative flex min-h-0 flex-1 items-center justify-center bg-[var(--color-background-muted)]">
           {failed ? (
-            <div className="flex flex-col items-center gap-2 py-16 text-[var(--color-text-secondary)]">
+            <div className="flex max-w-lg flex-col items-center gap-2 px-6 py-16 text-center text-[var(--color-text-secondary)]">
               <IconPhoto size={40} stroke={1.5} />
               <p className="text-[14px]">Could not load this image</p>
+              {failed && <p className="text-[12px] break-words">{failed}</p>}
             </div>
           ) : url ? (
             <img

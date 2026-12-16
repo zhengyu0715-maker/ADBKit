@@ -1,12 +1,17 @@
 package file
 
 import (
+	"ADBKit/internal/core"
 	"bytes"
+	"context"
 	"encoding/base64"
 	"image"
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -78,5 +83,63 @@ func TestExifOrientation6Rotates(t *testing.T) {
 	}
 	if got := out.Bounds(); got.Dx() != 2 || got.Dy() != 4 {
 		t.Errorf("rotated bounds = %v, want 2x4", got)
+	}
+}
+
+// v3.6.1: preview reads via `adb pull` to a temp file (exec-out failed on
+// the user's machine). Fake adb verifies the pull invocation and that a
+// pull failure surfaces its stderr detail instead of a bare message.
+func TestReadImagePreviewPullsViaAdbPull(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell-script fake adb")
+	}
+	dir := t.TempDir()
+	img := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	fixture := filepath.Join(dir, "fixture.png")
+	if err := os.WriteFile(fixture, buf.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	argsFile := filepath.Join(dir, "args.txt")
+	fakeAdb := filepath.Join(dir, "adb")
+	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + argsFile + "\ncp " + fixture + " \"$5\"\n"
+	if err := os.WriteFile(fakeAdb, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	svc := NewService(context.Background(),
+		func(context.Context) (string, error) { return "serial1", nil },
+		func() core.BinaryPaths { return core.BinaryPaths{Adb: fakeAdb} })
+	url, err := svc.ReadImagePreview(context.Background(), "/sdcard/DCIM/a.png", 96)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(url, "data:image/png;base64,") {
+		t.Errorf("url = %.40q, want png data URL", url)
+	}
+	args, _ := os.ReadFile(argsFile)
+	if got := strings.Fields(string(args)); len(got) != 5 || got[0] != "-s" || got[2] != "pull" || got[3] != "/sdcard/DCIM/a.png" {
+		t.Errorf("adb args = %q, want -s serial1 pull /sdcard/DCIM/a.png <tmp>", string(args))
+	}
+}
+
+func TestReadImagePreviewPullFailureSurfacesDetail(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell-script fake adb")
+	}
+	dir := t.TempDir()
+	fakeAdb := filepath.Join(dir, "adb")
+	script := "#!/bin/sh\necho 'adb: error: failed to stat remote object' >&2\nexit 1\n"
+	if err := os.WriteFile(fakeAdb, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	svc := NewService(context.Background(),
+		func(context.Context) (string, error) { return "serial1", nil },
+		func() core.BinaryPaths { return core.BinaryPaths{Adb: fakeAdb} })
+	_, err := svc.ReadImagePreview(context.Background(), "/sdcard/DCIM/missing.jpg", 96)
+	if err == nil || !strings.Contains(err.Error(), "failed to stat remote object") {
+		t.Errorf("err = %v, want stderr detail surfaced", err)
 	}
 }

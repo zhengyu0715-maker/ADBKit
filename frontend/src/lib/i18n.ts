@@ -230,7 +230,7 @@ const en = {
     updateWindowsOnly: 'Online update is only available for the Windows installer version',
     updateReleaseNotes: 'Release notes',
     releasePage: 'Open release page to download',
-    releasePageHint: 'If the update check cannot reach GitHub, download the installer from the release page instead.',
+    releasePageHint: 'Download the latest installer from the GitHub release page.',
   },
 }
 
@@ -451,7 +451,7 @@ const zh: Dictionary = {
     updateWindowsOnly: '在线更新仅支持 Windows 安装版',
     updateReleaseNotes: '更新说明',
     releasePage: '打开发布页下载安装',
-    releasePageHint: '检查更新连不上 GitHub 时，直接去发布页下载安装包。',
+    releasePageHint: '去 GitHub 发布页下载最新安装包。',
   },
 }
 

@@ -113,5 +113,7 @@ func (a *App) SelectBatFiles() ([]string, error) {
 }
 
 func (a *App) ReadImagePreview(remotePath string, maxDim int) (string, error) {
-	return a.fileSvc.ReadImagePreview(a.ctx, remotePath, maxDim)
+	return auditAction(a, "image_preview", func() (string, error) {
+		return a.fileSvc.ReadImagePreview(a.ctx, remotePath, maxDim)
+	})
 }
