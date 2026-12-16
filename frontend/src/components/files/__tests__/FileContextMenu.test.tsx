@@ -80,6 +80,7 @@ describe('FileRow context menu', () => {
       'Import files here',
       'Import folder here',
       'Get sizedu',
+      'Copy full path',
       'Move to…',
       'Rename',
       'Deletepermanent',
@@ -91,6 +92,7 @@ describe('FileRow context menu', () => {
     await openContextMenu('photo.jpg')
     expect(menuItemNames()).toEqual([
       'Export to PC',
+      'Copy full path',
       'Move to…',
       'Rename',
       'Deletepermanent',

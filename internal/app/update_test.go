@@ -69,7 +69,15 @@ func releaseServer(t *testing.T, body string, status int) *httptest.Server {
 
 func TestCheckForUpdate(t *testing.T) {
 	oldURL := releaseAPIURL
-	defer func() { releaseAPIURL = oldURL }()
+	oldWeb := releaseWebBaseURL
+	defer func() { releaseAPIURL = oldURL; releaseWebBaseURL = oldWeb }()
+	// Web fallback pointed at a dead local server so API error cases
+	// stay errors instead of hitting real github.com.
+	dead := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	t.Cleanup(dead.Close)
+	releaseWebBaseURL = dead.URL
 	app := &App{}
 
 	// v99.0 stays newer than any real appVersion, including release
@@ -227,5 +235,57 @@ func TestProxyBypassed(t *testing.T) {
 	}
 	if !proxyBypassed("nas.home", "*.home") {
 		t.Error("wildcard suffix should match")
+	}
+}
+
+func TestCheckForUpdateWebFallback(t *testing.T) {
+	oldURL := releaseAPIURL
+	oldWeb := releaseWebBaseURL
+	defer func() { releaseAPIURL = oldURL; releaseWebBaseURL = oldWeb }()
+
+	// API blocked, github.com works: latest redirects to the tag and the
+	// installer HEAD reports its size.
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/releases/latest":
+			w.Header().Set("Location", "https://github.com/zhengyu0715-maker/ADBKit/releases/tag/v99.0")
+			w.WriteHeader(http.StatusFound)
+		case "/releases/download/v99.0/ADBKit-v99.0-Setup.exe":
+			w.Header().Set("Content-Length", "12345678")
+			w.WriteHeader(http.StatusOK)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(web.Close)
+	releaseWebBaseURL = web.URL
+	releaseAPIURL = releaseServer(t, `{"message":"blocked"}`, http.StatusForbidden).URL
+
+	info, err := (&App{}).CheckForUpdate()
+	if err != nil {
+		t.Fatalf("web fallback error: %v", err)
+	}
+	if !info.Available || info.LatestVersion != "99.0" {
+		t.Errorf("unexpected info: %+v", info)
+	}
+	if info.AssetName != "ADBKit-v99.0-Setup.exe" || info.AssetSize != 12345678 {
+		t.Errorf("unexpected asset: %+v", info)
+	}
+	if !strings.HasSuffix(info.DownloadURL, "/releases/download/v99.0/ADBKit-v99.0-Setup.exe") {
+		t.Errorf("unexpected download URL: %s", info.DownloadURL)
+	}
+}
+
+func TestParseTagFromReleaseLocation(t *testing.T) {
+	cases := map[string]string{
+		"https://github.com/o/r/releases/tag/v3.6.0": "3.6.0",
+		"https://github.com/o/r/releases/tag/3.6.0":  "3.6.0",
+		"https://github.com/o/r/releases/latest":     "",
+		"":                                           "",
+	}
+	for in, want := range cases {
+		if got := parseTagFromReleaseLocation(in); got != want {
+			t.Errorf("parseTagFromReleaseLocation(%q) = %q, want %q", in, got, want)
+		}
 	}
 }

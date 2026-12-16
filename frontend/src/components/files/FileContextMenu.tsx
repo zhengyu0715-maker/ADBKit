@@ -8,6 +8,7 @@ import {
   IconFolderUp,
   IconCopy,
   IconDeviceUsb,
+  IconClipboard,
 } from "@tabler/icons-react"
 import { MenuContextTrigger } from '@ui-sdk/react/menu'
 import {
@@ -19,6 +20,7 @@ import {
   GlassMenuSeparator,
 } from '@/components/liquid-glass/glass-menu'
 import type { FileEntry } from '@/lib/types'
+import { copyFullPath } from '@/lib/copyPath'
 
 interface FileContextMenuProps {
   file: FileEntry
@@ -89,6 +91,10 @@ export function FileContextMenu({
             </GlassMenuItem>
           </>
         )}
+        <GlassMenuItem onSelect={() => void copyFullPath(file)}>
+          <IconClipboard />
+          Copy full path
+        </GlassMenuItem>
         <GlassMenuSeparator />
         <GlassMenuItem onSelect={() => onMove(file)}>
           <IconFolderDown />

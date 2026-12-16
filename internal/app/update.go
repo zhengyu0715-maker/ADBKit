@@ -30,6 +30,13 @@ const githubRepo = "ADBKit"
 // releaseAPIURL is a variable so tests can point it at a local server.
 var releaseAPIURL = "https://api.github.com/repos/" + githubOwner + "/" + githubRepo + "/releases/latest"
 
+// releaseWebBaseURL is the github.com (not api.github.com) repo base.
+// Company networks often cut api.github.com while github.com stays
+// reachable (2026-12-16), so the update check falls back to the web
+// redirect: GET <base>/releases/latest 302s to .../releases/tag/vX.Y.Z,
+// and the installer asset name/URL follow a fixed pattern.
+var releaseWebBaseURL = "https://github.com/" + githubOwner + "/" + githubRepo
+
 // updateHTTPClient is built per check so a proxy toggled while the app
 // runs is picked up. The transport honours the Windows system proxy
 // (see update_windows.go): Go's default client only reads proxy
@@ -199,6 +206,20 @@ func isInstallerAsset(name string) bool {
 }
 
 func (a *App) CheckForUpdate() (*UpdateInfo, error) {
+	info, err := checkForUpdateViaAPI()
+	if err == nil {
+		return info, nil
+	}
+	// api.github.com unreachable/blocked (company PC, 2026-12-16): retry
+	// over github.com only. If that also fails, report the API error,
+	// which is the more specific one.
+	if webInfo, webErr := checkForUpdateViaWeb(); webErr == nil {
+		return webInfo, nil
+	}
+	return nil, err
+}
+
+func checkForUpdateViaAPI() (*UpdateInfo, error) {
 	req, err := http.NewRequest(http.MethodGet, releaseAPIURL, nil)
 	if err != nil {
 		return nil, err
@@ -250,6 +271,85 @@ func (a *App) CheckForUpdate() (*UpdateInfo, error) {
 		return nil, errors.New("latest release has no installer to download")
 	}
 	return info, nil
+}
+
+// checkForUpdateViaWeb reads the latest tag from the github.com redirect
+// and constructs the installer URL from the fixed release asset pattern
+// (ADBKit-vX.Y.Z-Setup.exe). Asset size comes from a HEAD request so the
+// download verification keeps its exact-size check.
+func checkForUpdateViaWeb() (*UpdateInfo, error) {
+	client := newUpdateHTTPClient(15 * time.Second)
+	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		return http.ErrUseLastResponse
+	}
+	req, err := http.NewRequest(http.MethodGet, releaseWebBaseURL+"/releases/latest", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "ADBKit/"+appVersion)
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("checking for updates via github.com: %w", err)
+	}
+	defer resp.Body.Close()
+	latest := parseTagFromReleaseLocation(resp.Header.Get("Location"))
+	if latest == "" {
+		return nil, fmt.Errorf("github.com latest release redirect missing tag (status %s)", resp.Status)
+	}
+	cmp, err := compareVersions(latest, appVersion)
+	if err != nil {
+		return nil, fmt.Errorf("cannot compare versions: %w", err)
+	}
+	info := &UpdateInfo{
+		Available:        cmp > 0,
+		CurrentVersion:   appVersion,
+		LatestVersion:    latest,
+		InstallSupported: runtime.GOOS == "windows",
+	}
+	if !info.Available {
+		return info, nil
+	}
+	info.AssetName = "ADBKit-v" + latest + "-Setup.exe"
+	info.DownloadURL = releaseWebBaseURL + "/releases/download/v" + latest + "/" + info.AssetName
+	size, err := headAssetSize(info.DownloadURL)
+	if err != nil {
+		return nil, err
+	}
+	info.AssetSize = size
+	return info, nil
+}
+
+// parseTagFromReleaseLocation extracts "3.6.0" from a redirect Location
+// like https://github.com/owner/repo/releases/tag/v3.6.0.
+func parseTagFromReleaseLocation(location string) string {
+	u, err := url.Parse(location)
+	if err != nil {
+		return ""
+	}
+	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+	for i, part := range parts {
+		if part == "tag" && i+1 < len(parts) {
+			return strings.TrimPrefix(strings.TrimPrefix(parts[i+1], "v"), "V")
+		}
+	}
+	return ""
+}
+
+func headAssetSize(downloadURL string) (int64, error) {
+	req, err := http.NewRequest(http.MethodHead, downloadURL, nil)
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("User-Agent", "ADBKit/"+appVersion)
+	resp, err := newUpdateHTTPClient(30 * time.Second).Do(req)
+	if err != nil {
+		return 0, fmt.Errorf("checking installer size: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || resp.ContentLength <= 0 {
+		return 0, fmt.Errorf("installer not found at %s (status %s)", downloadURL, resp.Status)
+	}
+	return resp.ContentLength, nil
 }
 
 var allowedDownloadHosts = map[string]bool{

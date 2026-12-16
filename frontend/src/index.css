@@ -458,3 +458,19 @@ input[type='range'].range-tonal:focus-visible {
   --text-sm: 0.875rem;
 }
 
+
+/* Windows transparency effects off (v3.6.0, detected via registry and
+   marked on <html data-transparency="off">): glass controls get a solid,
+   deeper fill so labels stay readable without a backdrop. Same treatment
+   as prefers-reduced-transparency above. */
+html[data-transparency='off'] [data-glass-host] {
+  background-color: var(--color-background-card) !important;
+  border: 1px solid var(--color-border-emphasized, var(--color-border));
+  backdrop-filter: none !important;
+}
+html[data-transparency='off'] [data-glass-host] canvas {
+  display: none !important;
+}
+html[data-transparency='off'] [data-glass-popup] {
+  background-color: var(--color-background-card) !important;
+}

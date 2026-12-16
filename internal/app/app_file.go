@@ -111,3 +111,7 @@ func (a *App) SelectMultipleFiles() ([]string, error) {
 func (a *App) SelectBatFiles() ([]string, error) {
 	return a.diaSvc.SelectBatFiles()
 }
+
+func (a *App) ReadImagePreview(remotePath string, maxDim int) (string, error) {
+	return a.fileSvc.ReadImagePreview(a.ctx, remotePath, maxDim)
+}

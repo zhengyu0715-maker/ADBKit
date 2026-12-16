@@ -17,6 +17,9 @@ import { Breadcrumb } from '@/components/files/Breadcrumb'
 import { StorageBar } from '@/components/files/StorageBar'
 import { FileActionBar } from '@/components/files/FileActionBar'
 import { FileTable } from '@/components/files/FileTable'
+import { ImagePreviewDialog } from '@/components/files/ImagePreviewDialog'
+import { isPreviewableImage } from '@/lib/imagePreview'
+import type { FileEntry } from '@/lib/types'
 import { FileActionDialogs } from '@/components/files/FileActionDialogs'
 import { TransferProgressOverlay } from '@/components/files/TransferProgressOverlay'
 import { NoDeviceState } from '@/components/files/EmptyStates'
@@ -44,6 +47,14 @@ export default function FilesPage() {
   const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null)
   const [unblockResult, setUnblockResult] = useState<UnblockResult | null>(null)
   const [isUnblockDialogOpen, setIsUnblockDialogOpen] = useState(false)
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null)
+  const previewImages = fe.visibleFiles.filter(
+    (f) => f.type === 'file' && isPreviewableImage(f.name),
+  )
+  const openPreview = (file: FileEntry) => {
+    const idx = previewImages.findIndex((f) => f.path === file.path)
+    if (idx >= 0) setPreviewIndex(idx)
+  }
 
   useEffect(() => {
     if (!activeSerial) {
@@ -297,8 +308,18 @@ export default function FilesPage() {
           onRename={fe.openRenameDialog}
           onDelete={fe.openDeleteDialog}
           onGetSize={fe.getSizeForFile}
+          onPreview={openPreview}
         />
       </motion.div>
+
+      {previewIndex !== null && previewImages.length > 0 && (
+        <ImagePreviewDialog
+          images={previewImages}
+          index={Math.min(previewIndex, previewImages.length - 1)}
+          onIndexChange={setPreviewIndex}
+          onClose={() => setPreviewIndex(null)}
+        />
+      )}
 
       {/* Action Dialogs */}
       <FileActionDialogs

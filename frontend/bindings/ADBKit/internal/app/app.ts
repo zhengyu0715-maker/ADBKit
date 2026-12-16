@@ -177,6 +177,10 @@ export function EnablePackage(packageName: string): $CancellablePromise<string> 
     return $Call.ByID(1723531040, packageName);
 }
 
+export function EnableSystemTransparency(): $CancellablePromise<void> {
+    return $Call.ByID(1301607347);
+}
+
 export function EnableWirelessTCPIP(port: string, serial: string): $CancellablePromise<string> {
     return $Call.ByID(1129935974, port, serial);
 }
@@ -514,6 +518,10 @@ export function ReassertFloatWindow(): $CancellablePromise<void> {
     return $Call.ByID(3066144090);
 }
 
+export function ReadImagePreview(remotePath: string, maxDim: number): $CancellablePromise<string> {
+    return $Call.ByID(1087592756, remotePath, maxDim);
+}
+
 export function RebootDevice(serial: string, mode: string): $CancellablePromise<string> {
     return $Call.ByID(1236422188, serial, mode);
 }
@@ -740,6 +748,10 @@ export function StopScrcpyRecording(): $CancellablePromise<string> {
 
 export function StopScrcpySession(sessionID: string): $CancellablePromise<void> {
     return $Call.ByID(2897003951, sessionID);
+}
+
+export function SystemTransparencyEnabled(): $CancellablePromise<boolean> {
+    return $Call.ByID(2978834557);
 }
 
 export function TakeDeviceScreenshot(serial: string, outputPath: string): $CancellablePromise<string> {

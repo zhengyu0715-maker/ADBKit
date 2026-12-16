@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   IconDotsVertical,
   IconFolderOpen,
@@ -8,15 +10,10 @@ import {
   IconFolderDown,
   IconFolderUp,
   IconCopy,
-} from "@tabler/icons-react"
-import {
-  GlassDropdownMenu,
-  GlassDropdownMenuContent,
-  GlassDropdownMenuItem,
-  GlassDropdownMenuSeparator,
-  GlassDropdownMenuTrigger,
-} from '@/components/liquid-glass/glass-dropdown-menu'
+  IconClipboard,
+} from '@tabler/icons-react'
 import type { FileEntry } from '@/lib/types'
+import { copyFullPath } from '@/lib/copyPath'
 
 interface FileActionsProps {
   file: FileEntry
@@ -31,6 +28,12 @@ interface FileActionsProps {
   onGetSize: (file: FileEntry) => void
 }
 
+// Row ⋮ menu (v3.6.0 fix): the glass dropdown opened in the DOM but was
+// invisible in the real WebView2 window inside the virtualized,
+// overflow-auto file table (positioning/clipping/glass surface). This
+// menu renders through a portal to document.body with fixed positioning
+// from the button rect and a solid surface, so nothing in the table can
+// clip or hide it. Same items/order as before, plus Copy full path.
 export function FileActions({
   file,
   isBusy,
@@ -43,74 +46,143 @@ export function FileActions({
   onDelete,
   onGetSize,
 }: FileActionsProps) {
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState<{ top: number; right: number }>({ top: 0, right: 0 })
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const close = useCallback(() => setOpen(false), [])
+
+  const toggle = () => {
+    if (!open && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect()
+      const menuHeight = file.type === 'directory' ? 430 : 300
+      const top = rect.bottom + menuHeight > window.innerHeight
+        ? Math.max(8, rect.top - menuHeight)
+        : rect.bottom + 6
+      setPos({ top, right: Math.max(8, window.innerWidth - rect.right) })
+    }
+    setOpen((v) => !v)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        menuRef.current && !menuRef.current.contains(e.target as Node) &&
+        buttonRef.current && !buttonRef.current.contains(e.target as Node)
+      ) {
+        close()
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [open, close])
+
+  const run = (fn: (file: FileEntry) => void) => () => {
+    close()
+    fn(file)
+  }
+
+  const item = (
+    label: ReactNode,
+    icon: ReactNode,
+    onClick: () => void,
+    destructive = false,
+  ) => (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className={`flex h-10 w-full items-center gap-2.5 rounded-2xl px-3.5 text-left text-[15px] font-medium whitespace-nowrap outline-none transition-colors hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] [&_svg]:size-4 [&_svg]:shrink-0 ${
+        destructive
+          ? 'text-red-600 dark:text-red-400'
+          : 'text-[var(--color-text-primary)]'
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
+  )
+
   return (
-    <GlassDropdownMenu>
-      <GlassDropdownMenuTrigger asChild>
-        <button
-          type="button"
-          disabled={isBusy}
-          aria-label={`Actions for ${file.name}`}
-          className="flex size-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
-        >
-          <IconDotsVertical size={18} stroke={1.75} />
-        </button>
-      </GlassDropdownMenuTrigger>
-      <GlassDropdownMenuContent align="end">
-        <div className="border-b border-border/40 px-4 pb-2.5 pt-2">
-          <p className="truncate text-[14px] font-bold tracking-tight text-[var(--color-text-primary)]">
-            {file.name}
-          </p>
-          <p className="mt-0.5 truncate text-[14px] tabular text-[var(--color-text-secondary)]">
-            {file.type === 'directory' ? 'Folder' : `${file.sizeHuman} · ${file.modifiedAt}`}
-          </p>
-        </div>
-        {file.type === 'directory' && (
-          <GlassDropdownMenuItem onSelect={() => onOpen(file)}>
-            <IconFolderOpen />
-            Open
-          </GlassDropdownMenuItem>
-        )}
-        <GlassDropdownMenuItem onSelect={() => onPull(file)}>
-          <IconDownload />
-          Export to PC
-        </GlassDropdownMenuItem>
-        {file.type === 'directory' && (
-          <>
-            <GlassDropdownMenuItem onSelect={() => onPush(file)}>
-              <IconCopy />
-              Import files here
-            </GlassDropdownMenuItem>
-            <GlassDropdownMenuItem onSelect={() => onPushFolder(file)}>
-              <IconFolderUp />
-              Import folder here
-            </GlassDropdownMenuItem>
-            <GlassDropdownMenuItem onSelect={() => onGetSize(file)}>
-              <IconDeviceUsb />
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        disabled={isBusy}
+        aria-label={`Actions for ${file.name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={toggle}
+        className="flex size-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-40"
+      >
+        <IconDotsVertical size={18} stroke={1.75} />
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            aria-label={`Actions for ${file.name}`}
+            style={{ top: pos.top, right: pos.right }}
+            className="fixed z-50 min-w-56 rounded-3xl border border-border/60 bg-[var(--color-background-card)] p-1.5 shadow-2xl"
+          >
+            <div className="border-b border-border/40 px-4 pb-2.5 pt-2">
+              <p className="truncate text-[14px] font-bold tracking-tight text-[var(--color-text-primary)]">
+                {file.name}
+              </p>
+              <p className="mt-0.5 truncate text-[14px] tabular text-[var(--color-text-secondary)]">
+                {file.type === 'directory' ? 'Folder' : `${file.sizeHuman} · ${file.modifiedAt}`}
+              </p>
+            </div>
+            {file.type === 'directory' && item('Open', <IconFolderOpen />, run(onOpen))}
+            {item('Export to PC', <IconDownload />, run(onPull))}
+            {file.type === 'directory' && (
+              <>
+                {item('Import files here', <IconCopy />, run(onPush))}
+                {item('Import folder here', <IconFolderUp />, run(onPushFolder))}
+                {item(
+                  <span className="flex w-full items-center gap-2">
+                    Get size
+                    <span className="ml-auto text-[14px] text-[var(--color-text-secondary)]">du</span>
+                  </span>,
+                  <IconDeviceUsb />,
+                  run(onGetSize),
+                )}
+              </>
+            )}
+            {item('Copy full path', <IconClipboard />, () => {
+              close()
+              void copyFullPath(file)
+            })}
+            <div className="mx-3.5 my-1 h-px bg-current/15" />
+            {item('Move to…', <IconFolderDown />, run(onMove))}
+            {item('Rename', <IconPencil />, run(onRename))}
+            <div className="mx-3.5 my-1 h-px bg-current/15" />
+            {item(
               <span className="flex w-full items-center gap-2">
-                Get size
-                <span className="ml-auto text-[14px] text-[var(--color-text-secondary)]">du</span>
-              </span>
-            </GlassDropdownMenuItem>
-          </>
+                Delete
+                <span className="ml-auto text-[14px] opacity-70">permanent</span>
+              </span>,
+              <IconTrash />,
+              run(onDelete),
+              true,
+            )}
+          </div>,
+          document.body,
         )}
-        <GlassDropdownMenuSeparator />
-        <GlassDropdownMenuItem onSelect={() => onMove(file)}>
-          <IconFolderDown />
-          Move to…
-        </GlassDropdownMenuItem>
-        <GlassDropdownMenuItem onSelect={() => onRename(file)}>
-          <IconPencil />
-          Rename
-        </GlassDropdownMenuItem>
-        <GlassDropdownMenuSeparator />
-        <GlassDropdownMenuItem destructive onSelect={() => onDelete(file)}>
-          <IconTrash />
-          <span className="flex w-full items-center gap-2">
-            Delete
-            <span className="ml-auto text-[14px] opacity-70">permanent</span>
-          </span>
-        </GlassDropdownMenuItem>
-      </GlassDropdownMenuContent>
-    </GlassDropdownMenu>
+    </>
   )
 }

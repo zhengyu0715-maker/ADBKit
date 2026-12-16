@@ -11,6 +11,7 @@ import { useDeviceSync } from '@/hooks/useDeviceSync'
 import { normalizeLanguage, useI18nStore, useT, type TranslationKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useSuppressNativeContextMenu } from '@/lib/useSuppressNativeContextMenu'
+import { TransparencyPrompt } from './TransparencyPrompt'
 
 const CommandPalette = lazy(() =>
   import('@/components/common/CommandPalette').then(({ CommandPalette: Component }) => ({ default: Component })),
@@ -164,6 +165,7 @@ export function AppShell() {
         <Suspense fallback={null}>
           <CommandPalette />
         </Suspense>
+        <TransparencyPrompt />
       </div>
     </>
   )

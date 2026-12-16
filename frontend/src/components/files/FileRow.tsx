@@ -12,6 +12,9 @@ import {
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { FileActions } from './FileActions'
 import { FileContextMenu } from './FileContextMenu'
+import { FileThumbnail } from './FileThumbnail'
+import { imagePreviewKind, isPreviewableImage } from '@/lib/imagePreview'
+import { toast } from '@/lib/toast'
 import type { FileEntry } from '@/lib/types'
 
 const GRID = 'grid grid-cols-[44px_minmax(0,1fr)_110px_120px_150px_48px]'
@@ -29,6 +32,7 @@ interface FileRowProps {
   onRename: (file: FileEntry) => void
   onDelete: (file: FileEntry) => void
   onGetSize: (file: FileEntry) => void
+  onPreview?: (file: FileEntry) => void
 }
 
 function FileIcon({ name, type }: { name: string; type: FileEntry['type'] }) {
@@ -90,6 +94,7 @@ export function FileRow({
   onRename,
   onDelete,
   onGetSize,
+  onPreview,
 }: FileRowProps) {
   return (
     <FileContextMenu
@@ -114,6 +119,12 @@ export function FileRow({
       } ${isBusy ? 'pointer-events-none opacity-60' : ''}`}
       onDoubleClick={() => {
         if (file.type === 'directory') onOpen(file)
+        else if (isPreviewableImage(file.name)) onPreview?.(file)
+        else if (imagePreviewKind(file.name) === 'heic') {
+          toast.info('HEIC preview is not supported yet', {
+            description: 'Export the file to your computer to view it.',
+          })
+        }
       }}
       onKeyDown={(e) => {
         // Keyboard parity with the mouse (audit #10): Enter opens a
@@ -122,6 +133,9 @@ export function FileRow({
         if (e.key === 'Enter' && file.type === 'directory') {
           e.preventDefault()
           onOpen(file)
+        } else if (e.key === 'Enter' && isPreviewableImage(file.name)) {
+          e.preventDefault()
+          onPreview?.(file)
         } else if (e.key === ' ') {
           e.preventDefault()
           onSelect(file.path)
@@ -141,7 +155,11 @@ export function FileRow({
 
       <div className="min-w-0 pr-3">
         <div className="flex min-w-0 items-center gap-3">
-          <FileIcon name={file.name} type={file.type} />
+          {file.type === 'file' && isPreviewableImage(file.name) ? (
+            <FileThumbnail path={file.path} name={file.name} />
+          ) : (
+            <FileIcon name={file.name} type={file.type} />
+          )}
           <p className="truncate text-[15px] font-semibold leading-tight text-[var(--color-text-primary)]">
             {file.name}
           </p>

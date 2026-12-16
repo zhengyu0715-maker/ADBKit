@@ -69,6 +69,7 @@ interface FileTableProps {
   onRename: (file: FileEntry) => void
   onDelete: (file: FileEntry) => void
   onGetSize: (file: FileEntry) => void
+  onPreview?: (file: FileEntry) => void
 }
 
 export function FileTable({
@@ -90,6 +91,7 @@ export function FileTable({
   onRename,
   onDelete,
   onGetSize,
+  onPreview,
 }: FileTableProps) {
   const parentRef = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
@@ -215,6 +217,7 @@ export function FileTable({
                   onRename={onRename}
                   onDelete={onDelete}
                   onGetSize={onGetSize}
+                  onPreview={onPreview}
                 />
               </div>
             )

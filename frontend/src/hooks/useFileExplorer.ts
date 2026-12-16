@@ -44,7 +44,7 @@ function cacheKey(path: string, showHidden: boolean): string {
 }
 
 function compareNames(a: FileEntry, b: FileEntry) {
-  return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+  return a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
 }
 
 function compareDates(a: FileEntry, b: FileEntry) {

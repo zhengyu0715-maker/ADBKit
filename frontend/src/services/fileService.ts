@@ -20,6 +20,7 @@ import {
   CancelFileTransfer,
   ListSdCards,
   UnblockPath,
+  ReadImagePreview,
 } from '../../bindings/ADBKit/internal/app/app'
 import { Events } from '@wailsio/runtime'
 import type { FileEntry, StorageInfo, SdCard, UnblockResult } from '@/lib/types'
@@ -134,4 +135,10 @@ export async function unblockPath(remotePath: string): Promise<UnblockResult> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const raw = await (UnblockPath as (...args: unknown[]) => Promise<unknown>)(remotePath)
   return raw as UnblockResult
+}
+
+// readImagePreview returns a pre-scaled data URL (backend decodes, applies
+// EXIF orientation and bounds the size; see internal/file/preview.go).
+export async function readImagePreview(remotePath: string, maxDim: number): Promise<string> {
+  return ReadImagePreview(remotePath, maxDim)
 }
