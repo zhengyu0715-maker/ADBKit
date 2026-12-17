@@ -23,7 +23,7 @@ var (
 	// "120 hz": a number (decimals allowed) followed by a unit word.
 	leadingNumberUnit = regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*([A-Za-z%]+)`)
 	// firstNumber finds the first number anywhere in a name, used for
-	// the in-group descending sort ("类DC 165hz" → 165).
+	// the in-group ascending sort ("类DC 165hz" → 165).
 	firstNumber = regexp.MustCompile(`\d+(?:\.\d+)?`)
 )
 
@@ -65,14 +65,15 @@ func firstNumberValue(name string) (float64, bool) {
 }
 
 // sortEntries orders one group's buttons: numbered names first by their
-// first number descending (decimals count), then unnumbered names
-// alphabetically. Equal numbers fall back to alphabetical order.
+// first number ascending (decimals count, small on top / left), then
+// unnumbered names alphabetically. Equal numbers fall back to
+// alphabetical order.
 func sortEntries(entries []BatEntry) {
 	sort.SliceStable(entries, func(i, j int) bool {
 		numI, hasI := firstNumberValue(entries[i].Name)
 		numJ, hasJ := firstNumberValue(entries[j].Name)
 		if hasI && hasJ && numI != numJ {
-			return numI > numJ
+			return numI < numJ
 		}
 		if hasI != hasJ {
 			return hasI

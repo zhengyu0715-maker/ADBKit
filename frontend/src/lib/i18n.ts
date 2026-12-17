@@ -118,6 +118,8 @@ const en = {
     refreshOverlay: 'Refresh overlay',
     installApk: 'Install APK',
     customCommands: 'Custom commands',
+    customCommandsNoDevice:
+      'No device connected — you can import and organise commands now; connect a device to run them.',
     floatWindow: 'Floating window',
     importBatFiles: 'Import .bat files',
     renameTab: 'Rename tab',
@@ -1293,6 +1295,7 @@ const zh: Dictionary = {
     refreshOverlay: '刷新率浮窗',
     installApk: '安装 APK',
     customCommands: '自定义命令',
+    customCommandsNoDevice: '未连接设备——可先导入和整理指令，连接设备后即可执行。',
     floatWindow: '悬浮窗',
     importBatFiles: '导入 .bat 文件',
     renameTab: '重命名标签',

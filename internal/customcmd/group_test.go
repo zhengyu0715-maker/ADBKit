@@ -73,13 +73,13 @@ func TestGroupEntries_OrderAndSorting(t *testing.T) {
 		byGroup[group.Name] = group
 	}
 
-	if got, want := entryNames(byGroup["nit"]), []string{"2000nit HBM", "800nit", "51.2nit", "1nit"}; !reflect.DeepEqual(got, want) {
+	if got, want := entryNames(byGroup["nit"]), []string{"1nit", "51.2nit", "800nit", "2000nit HBM"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("nit order = %v; want %v", got, want)
 	}
-	if got, want := entryNames(byGroup["类DC"]), []string{"类DC 165hz", "类DC 60hz", "类DC 1hz 1+18"}; !reflect.DeepEqual(got, want) {
+	if got, want := entryNames(byGroup["类DC"]), []string{"类DC 1hz 1+18", "类DC 60hz", "类DC 165hz"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("类DC order = %v; want %v", got, want)
 	}
-	if got, want := entryNames(byGroup["peak"]), []string{"peak on 20%", "peak on 1%", "peak off"}; !reflect.DeepEqual(got, want) {
+	if got, want := entryNames(byGroup["peak"]), []string{"peak on 1%", "peak on 20%", "peak off"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("peak order = %v; want %v", got, want)
 	}
 	if got, want := entryNames(byGroup["OD"]), []string{"OD OFF", "OD ON"}; !reflect.DeepEqual(got, want) {

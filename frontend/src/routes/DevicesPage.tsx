@@ -7,6 +7,7 @@ import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import { DeviceInspector } from '@/components/devices/DeviceInspector'
+import { CustomCommandsCard } from '@/components/devices/CustomCommandsCard'
 import { ConnectionPanel } from '@/components/dashboard/ConnectionPanel'
 import { DeviceManagerSheet } from '@/components/devices/DeviceManagerSheet'
 import { RenameDialog } from '@/components/devices/RenameDialog'
@@ -52,7 +53,7 @@ export default function DevicesPage() {
             <DeviceInspector snapshot={snapshot} monitorError={monitorError} onRename={() => setRenameOpen(true)} />
           </motion.div>
         ) : (
-          <div className="m3-surface flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+          <div className="m3-surface flex flex-col items-center justify-center gap-4 p-8 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-background-muted)] text-[var(--color-text-secondary)]">
               <IconDeviceMobile size={32} stroke={1.5} />
             </div>
@@ -73,6 +74,10 @@ export default function DevicesPage() {
             />
           </div>
         )}
+        {/* Custom commands are stored globally, not per device: the
+            card always renders so tabs can be imported/organised
+            before any phone is connected. */}
+        <CustomCommandsCard />
         </div>
       </div>
 

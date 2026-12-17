@@ -119,6 +119,7 @@ vi.mock('@/services/fileService', () => ({
   renameFile: vi.fn().mockResolvedValue('OK'),
   getStorageInfo: vi.fn().mockResolvedValue({}),
   selectSaveFile: vi.fn().mockResolvedValue(''),
+  selectBatFiles: vi.fn().mockResolvedValue([]),
   cancelTransfer: vi.fn(),
 }))
 
@@ -196,3 +197,21 @@ export function renderRoute(node: ReactElement, initialPath = '/') {
     </QueryClientProvider>,
   )
 }
+
+vi.mock('@/services/customCmdService', () => ({
+  getBatTabs: vi.fn().mockResolvedValue([]),
+  addBatTab: vi.fn().mockResolvedValue({ id: 'tab', name: 'Tab', groups: [] }),
+  renameBatTab: vi.fn().mockResolvedValue(undefined),
+  deleteBatTab: vi.fn().mockResolvedValue(undefined),
+  runBatFile: vi.fn().mockResolvedValue({ success: true, results: [] }),
+}))
+
+vi.mock('@/services/floatWindowService', () => ({
+  getFloatSelection: vi.fn().mockResolvedValue({ tabId: '', paths: [] }),
+  setFloatSelection: vi.fn().mockResolvedValue(undefined),
+  showFloatWindow: vi.fn().mockResolvedValue(undefined),
+  hideFloatWindow: vi.fn().mockResolvedValue(undefined),
+  isFloatWindowVisible: vi.fn().mockResolvedValue(false),
+  onFloatWindowShown: vi.fn().mockReturnValue(() => {}),
+  onFloatWindowHidden: vi.fn().mockReturnValue(() => {}),
+}))
