@@ -21,6 +21,8 @@ import type { BatTabView } from '@/lib/types'
 
 interface FloatEntry {
   name: string
+  displayName: string
+  serial: number
   path: string
 }
 
@@ -108,16 +110,33 @@ export function FloatPage() {
       setHasSelection(selection.tabId !== '' && selection.paths.length > 0)
       const tab = tabs.find((candidate) => candidate.id === selection.tabId)
       setTabName(tab?.name ?? '')
-      const byPath = new Map<string, string>()
+      const byPath = new Map<string, FloatEntry>()
       for (const group of tab?.groups ?? []) {
-        for (const entry of group.entries) byPath.set(entry.path, entry.name)
+        for (const entry of group.entries) {
+          byPath.set(entry.path, {
+            name: entry.name,
+            displayName: entry.displayName || entry.name,
+            serial: entry.serial ?? 0,
+            path: entry.path,
+          })
+        }
       }
-      // Keep the saved tick order, drop entries that no longer exist.
-      setEntries(
-        selection.paths
-          .filter((p) => byPath.has(p))
-          .map((p) => ({ name: byPath.get(p) as string, path: p })),
-      )
+      // Drop entries that no longer exist. Serial-numbered commands
+      // sort by serial ascending (same order as the main card's
+      // serial zone); categorised commands keep the saved tick order
+      // after them. The panel stays two columns either way.
+      const picked = selection.paths
+        .filter((p) => byPath.has(p))
+        .map((p) => byPath.get(p) as FloatEntry)
+      const serialPicked = picked
+        .filter((entry) => entry.serial > 0)
+        .sort(
+          (a, b) =>
+            a.serial - b.serial ||
+            a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
+        )
+      const categoryPicked = picked.filter((entry) => entry.serial === 0)
+      setEntries([...serialPicked, ...categoryPicked])
     } catch {
       // Poll failures (e.g. backend busy) leave the last good state.
     } finally {
@@ -232,13 +251,14 @@ export function FloatPage() {
                 size="md"
                 icon={<IconPlayerPlay size={15} stroke={1.75} />}
                 iconPosition="start"
+                title={entry.name}
                 disabled={!hasDevice || runningPath !== null}
                 aria-busy={runningPath === entry.path}
                 onClick={() => void handleRun(entry)}
                 className="w-full justify-start"
               >
                 <span className="truncate">
-                  {runningPath === entry.path ? t('float.running') : entry.name}
+                  {runningPath === entry.path ? t('float.running') : entry.displayName}
                 </span>
               </GlassButton>
             ))}

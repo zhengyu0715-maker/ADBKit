@@ -195,9 +195,9 @@ export function CustomCommandsCard() {
   }
 
   // One column per category (a dominant category splits into two or
-  // three, see customCommandLayout); the columns share the card width
-  // equally and only scroll sideways when even 110px columns no
-  // longer fit.
+  // three; the serial zone chunks at 8 per column, see
+  // customCommandLayout); the columns share the card width equally
+  // and only scroll sideways when even 110px columns no longer fit.
   const columnGroups = activeBatTab ? layoutCommandGroups(activeBatTab.groups) : []
   const totalColumns = columnGroups.reduce((sum, group) => sum + group.columns.length, 0)
 
@@ -377,7 +377,10 @@ export function CustomCommandsCard() {
                                 className="inline-flex h-10 w-full cursor-pointer items-center justify-start gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-background-card)] px-4 text-left text-[14px] font-semibold whitespace-nowrap text-[var(--color-text-primary)] outline-none transition-colors duration-150 hover:bg-[var(--color-background-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 <IconPlayerPlay size={16} stroke={1.75} className="shrink-0" />
-                                <span className="min-w-0 truncate">{entry.name}</span>
+                                {/* Shortened label (shared segments
+                                    stripped by the backend); the full
+                                    file name stays in the title. */}
+                                <span className="min-w-0 truncate">{entry.displayName || entry.name}</span>
                               </button>
                             ))}
                           </div>

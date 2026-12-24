@@ -166,12 +166,20 @@ export interface AutoInstallSettings {
 
 export interface BatEntry {
   name: string
+  /** Shortened button label computed by the backend (shared
+   * "_"-segments stripped); falls back to name when absent. */
+  displayName?: string
+  /** Leading sequence number for serial-numbered files; 0/absent
+   * when the name carries none. */
+  serial?: number
   path: string
   commandCount: number
 }
 
 export interface BatGroup {
   name: string
+  /** True for the uncategorised serial-numbered zone. */
+  serial?: boolean
   entries: BatEntry[]
 }
 

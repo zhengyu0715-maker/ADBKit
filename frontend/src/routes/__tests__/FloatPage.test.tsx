@@ -171,4 +171,43 @@ describe('FloatPage', () => {
       expect(mocks.hideFloatWindow).toHaveBeenCalledTimes(1),
     )
   })
+
+  it('shows shortened serial labels sorted by serial, categories keep tick order', async () => {
+    mocks.getBatTabs.mockResolvedValue([
+      {
+        id: 't1',
+        name: 'CPD2691脚本',
+        groups: [
+          {
+            name: '序号',
+            serial: true,
+            entries: [
+              { name: '002_CPD2691_IL97712A_1nit亮度', displayName: '002_1nit亮度', serial: 2, path: '/a/002.bat', commandCount: 1 },
+              { name: '001_CPD2691_IL97712A_0.75nit亮度', displayName: '001_0.75nit亮度', serial: 1, path: '/a/001.bat', commandCount: 1 },
+            ],
+          },
+          {
+            name: 'OD',
+            entries: [
+              { name: 'OD ON', displayName: 'OD ON', serial: 0, path: '/a/od.bat', commandCount: 1 },
+            ],
+          },
+        ],
+      },
+    ])
+    // Ticked category-first and serials out of order on purpose.
+    mocks.getFloatSelection.mockResolvedValue({
+      tabId: 't1',
+      paths: ['/a/od.bat', '/a/002.bat', '/a/001.bat'],
+    })
+    render(<FloatPage />)
+
+    const first = await screen.findByRole('button', { name: '001_0.75nit亮度' })
+    expect(first).toHaveAttribute('title', '001_CPD2691_IL97712A_0.75nit亮度')
+    const labels = screen
+      .getAllByRole('button')
+      .map((b) => b.textContent)
+      .filter((text) => text && (text.includes('nit') || text.includes('OD')))
+    expect(labels).toEqual(['001_0.75nit亮度', '002_1nit亮度', 'OD ON'])
+  })
 })

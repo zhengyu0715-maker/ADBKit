@@ -12,21 +12,30 @@ export interface BatCommandResult {
 }
 
 /**
- * BatEntry describes one importable .bat file: its display name is the
- * file name without the .bat extension, and CommandCount is how many adb
- * command lines were found inside.
+ * BatEntry describes one importable .bat file: Name is the file name
+ * without the .bat extension, DisplayName is the shortened label shown
+ * on the button (shared "_"-segments stripped, see applyDisplayNames;
+ * equal to Name when nothing could be stripped), Serial is the leading
+ * sequence number for serial-numbered files (0 when the name carries
+ * none), and CommandCount is how many adb command lines were found
+ * inside.
  */
 export interface BatEntry {
     "name": string;
+    "displayName": string;
+    "serial": number;
     "path": string;
     "commandCount": number;
 }
 
 /**
- * BatGroup is one named bucket of dispatch buttons inside a tab.
+ * BatGroup is one named bucket of dispatch buttons inside a tab. The
+ * serial zone (Serial true) holds serial-numbered files uncategorised
+ * in ascending serial order; every other group is a category bucket.
  */
 export interface BatGroup {
     "name": string;
+    "serial": boolean;
     "entries": BatEntry[] | null;
 }
 

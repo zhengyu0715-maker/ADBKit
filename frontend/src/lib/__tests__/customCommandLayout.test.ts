@@ -69,3 +69,51 @@ describe('layoutCommandGroups', () => {
     expect(layoutCommandGroups([group('nit', 0)])).toEqual([])
   })
 })
+
+describe('layoutCommandGroups serial zone', () => {
+  function serialGroup(count: number): BatGroup {
+    return {
+      name: '序号',
+      serial: true,
+      entries: Array.from({ length: count }, (_, i) => ({
+        name: `${String(i + 1).padStart(3, '0')}_CPD2691_IL97712A_${i + 1}nit亮度`,
+        displayName: `${String(i + 1).padStart(3, '0')}_${i + 1}nit亮度`,
+        serial: i + 1,
+        path: `C:/bat/${i + 1}.bat`,
+        commandCount: 1,
+      })),
+    }
+  }
+
+  it('chunks 36 serial files into columns of at most 8 (8+8+8+8+4)', () => {
+    const layout = layoutCommandGroups([serialGroup(36)])
+    expect(layout).toHaveLength(1)
+    expect(layout[0].serial).toBe(true)
+    expect(layout[0].columns.map((c) => c.length)).toEqual([8, 8, 8, 8, 4])
+    expect(layout[0].columns[0][0].serial).toBe(1)
+    expect(layout[0].columns[0].at(-1)?.serial).toBe(8)
+    expect(layout[0].columns[1][0].serial).toBe(9)
+    expect(layout[0].columns[4].at(-1)?.serial).toBe(36)
+  })
+
+  it('keeps a small serial zone in one column', () => {
+    const layout = layoutCommandGroups([serialGroup(5)])
+    expect(layout[0].columns.map((c) => c.length)).toEqual([5])
+  })
+
+  it('does not let the serial zone inflate the category average', () => {
+    // Categories: nit 18, OD 3, hz 3 -> average 8, nit splits in two,
+    // exactly as without the 36-file serial zone beside them.
+    const layout = layoutCommandGroups([
+      serialGroup(36),
+      group('nit', 18),
+      group('OD', 3),
+      group('hz', 3),
+    ])
+    expect(layout.map((g) => g.name)).toEqual(['序号', 'nit', 'OD', 'hz'])
+    expect(layout[0].columns).toHaveLength(5)
+    expect(layout[1].columns.map((c) => c.length)).toEqual([9, 9])
+    expect(layout[2].columns).toHaveLength(1)
+    expect(layout[3].columns).toHaveLength(1)
+  })
+})

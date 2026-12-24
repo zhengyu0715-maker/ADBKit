@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { CustomCommandsCard } from '../CustomCommandsCard'
 import { useDeviceStore } from '@/stores/useDeviceStore'
 
@@ -106,5 +106,35 @@ describe('CustomCommandsCard without a device', () => {
     expect(button).toBeEnabled()
     fireEvent.click(button)
     await waitFor(() => expect(mocks.runBatFile).toHaveBeenCalledWith('ABC', 'C:/bat/1nit.bat'))
+  })
+
+  it('renders the serial zone with shortened labels and full-name titles', async () => {
+    mocks.getBatTabs.mockResolvedValue([
+      {
+        id: 'tab-serial',
+        name: 'CPD2691脚本',
+        groups: [
+          {
+            name: '序号',
+            serial: true,
+            entries: [
+              {
+                name: '001_CPD2691_IL97712A_0.75nit亮度',
+                displayName: '001_0.75nit亮度',
+                serial: 1,
+                path: 'C:/bat/001.bat',
+                commandCount: 1,
+              },
+            ],
+          },
+        ],
+      },
+    ])
+    render(<CustomCommandsCard />)
+    const button = await screen.findByRole('button', { name: '001_0.75nit亮度' })
+    expect(button).toHaveAttribute('title', '001_CPD2691_IL97712A_0.75nit亮度')
+    expect(screen.getByText('序号')).toBeInTheDocument()
+    // Flush the floating-window selection effect before unmount.
+    await act(async () => {})
   })
 })

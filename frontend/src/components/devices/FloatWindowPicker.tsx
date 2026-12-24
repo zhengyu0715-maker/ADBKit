@@ -168,7 +168,8 @@ function PickerBody({
                       type="button"
                       role="checkbox"
                       aria-checked={checked}
-                      aria-label={entry.name}
+                      aria-label={entry.displayName || entry.name}
+                      title={entry.name}
                       disabled={disabled}
                       onClick={() => toggleTick(entry.path, !checked)}
                       className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 text-left outline-none transition-colors hover:bg-[var(--color-surface-inset)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
@@ -184,7 +185,7 @@ function PickerBody({
                         {checked && <IconCheck size={14} stroke={3} />}
                       </span>
                       <span className="min-w-0 truncate text-[14px] font-medium text-[var(--color-text-primary)]">
-                        {entry.name}
+                        {entry.displayName || entry.name}
                       </span>
                     </button>
                   )
